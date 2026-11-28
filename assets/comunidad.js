@@ -618,6 +618,17 @@
         else { sw = R.naturalWidth; sh = sw / rf; sy0 = (R.naturalHeight - sh) / 2; }
       }
 
+      // cuánto de cada celda ocupa la foto real (su transparencia): así los mosaicos vacíos no se despegan
+      var llenas = null;
+      if (R) {
+        try {
+          var mc = document.createElement("canvas"); mc.width = COLS; mc.height = FILAS;
+          var mg = mc.getContext("2d");
+          mg.drawImage(R, sx0, sy0, sw, sh, 0, 0, COLS, FILAS);
+          llenas = mg.getImageData(0, 0, COLS, FILAS).data;
+        } catch (err) { llenas = null; }
+      }
+
       tiles.forEach(function (t) {
         var u = (t.c + .5) / COLS, v = (t.r + .5) / FILAS;
         var gx = fx + (t.c + .5) * tam, gy = fy + (t.r + .5) * tam;
@@ -625,6 +636,7 @@
         var cab = Math.pow((u - .5) / .3, 2) + Math.pow((v - .36) / .27, 2) < 1 ||
                   (v > .6 && v < .78 && Math.abs(u - .5) < .12) ||
                   (v >= .74 && Math.abs(u - .5) < .14 + (v - .74) * 1.7);
+        if (llenas) cab = llenas[(t.r * COLS + t.c) * 4 + 3] > 115;
         t.cab = cab;
         // color de la cabeza dibujada (cuando no hay foto)
         var luz = 1 - Math.min(1, Math.hypot(u - .5, v - .38) / .42);
@@ -904,14 +916,19 @@
       if (img.bordesT && bordesV > .01) {
         ctx.globalCompositeOperation = "lighter";
         enMarco(img.bordesT, bordesV * .45);
-        var ciclo = (tm % 4600) / 4600, sy = fy - fh * .1 + ciclo * fh * 1.2, banda = fh * .07;
-        ctx.save();
-        ctx.beginPath(); ctx.rect(fx - 40, sy - banda, fw + 80, banda * 2); ctx.clip();
-        enMarco(img.bordesT, bordesV);
-        enMarco(img.bordesT, bordesV * .8);
-        ctx.restore();
-        ctx.globalAlpha = .4 * bordesV; ctx.fillStyle = C.azul20;
-        ctx.fillRect(fx - 30, sy, fw + 60, 1.2);
+        // la franja se arma con tiras finas cuya intensidad cae suave hacia los bordes (sin cortes rectos)
+        var ciclo = (tm % 4600) / 4600, sy = fy - fh * .12 + ciclo * fh * 1.24, banda = fh * .09, tiras = 14;
+        for (var ti = 0; ti < tiras; ti++) {
+          var d0 = (ti / tiras) * 2 - 1, d1 = ((ti + 1) / tiras) * 2 - 1, dm = (d0 + d1) / 2;
+          var peso = Math.exp(-dm * dm * 3.2);
+          ctx.save();
+          ctx.beginPath(); ctx.rect(fx - 40, sy + d0 * banda, fw + 80, (d1 - d0) * banda + .5); ctx.clip();
+          enMarco(img.bordesT, bordesV * 1.6 * peso);
+          ctx.restore();
+        }
+        var gl = ctx.createLinearGradient(fx, 0, fx + fw, 0);
+        gl.addColorStop(0, "rgba(204,221,241,0)"); gl.addColorStop(.5, "rgba(204,221,241," + .3 * bordesV + ")"); gl.addColorStop(1, "rgba(204,221,241,0)");
+        ctx.fillStyle = gl; ctx.fillRect(fx, sy, fw, 1);
         ctx.globalAlpha = 1;
         ctx.globalCompositeOperation = "source-over";
       }
@@ -946,10 +963,20 @@
           if ("letterSpacing" in ctx) ctx.letterSpacing = ".08em";
           ctx.textBaseline = "middle";
           ctx.textAlign = "center";
-          var mitad = ctx.measureText(n.n.txt[etSal > etDisc ? 1 : 0].toUpperCase()).width / 2 + 10;
+          var ancho = ctx.measureText(n.n.txt[etSal > etDisc ? 1 : 0].toUpperCase()).width;
+          var mitad = ancho / 2 + 10;
           var lx = Math.max(mitad, Math.min(W - mitad, n.x)), ly = n.y - 24;
+          // en el celular los nodos de arriba quedan juntos: cada etiqueta va hacia afuera de su nodo si entra
+          if (movil) {
+            var izq = n.x < cx;
+            if (izq && n.x - 14 - ancho > 6) { ctx.textAlign = "right"; lx = n.x - 14; ly = n.y - 12; }
+            else if (!izq && n.x + 14 + ancho < W - 6) { ctx.textAlign = "left"; lx = n.x + 14; ly = n.y - 12; }
+          }
+          // sombra oscura: la etiqueta se lee aunque pase sobre el pelo o un mosaico claro
+          ctx.shadowColor = "rgba(29,21,25,.95)"; ctx.shadowBlur = 8;
           if (etDisc > .01) { ctx.globalAlpha = etDisc * nodosV; ctx.fillStyle = C.azul20; ctx.fillText(n.n.txt[0].toUpperCase(), lx, ly); }
           if (etSal > .01) { ctx.globalAlpha = etSal * nodosV; ctx.fillStyle = C.blanco; ctx.fillText(n.n.txt[1].toUpperCase(), lx, ly); }
+          ctx.shadowBlur = 0; ctx.shadowColor = "transparent";
           if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
         });
         ctx.globalAlpha = 1;
