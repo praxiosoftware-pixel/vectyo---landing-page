@@ -584,7 +584,7 @@
         fw = Math.min(W * .78, H * .46 * COLS / FILAS);
         cx = W / 2; cy = H * (W >= 600 ? .36 : .32); // en tablet baja un poco: hay más aire
       } else {
-        fw = Math.min(W * .34, H * .74 * COLS / FILAS);
+        fw = Math.min(W * .38, H * .84 * COLS / FILAS); // la foto trae aire arriba y abajo, así que el marco puede ser más alto
         cx = W * .66; cy = H * .5;
       }
       fh = fw * FILAS / COLS; tam = fw / COLS; fx = cx - fw / 2; fy = cy - fh / 2;
