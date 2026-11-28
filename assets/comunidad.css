@@ -1,0 +1,202 @@
+/* ==========================================================
+   Vectyo · Comunidad (nosotros.html)
+   1. Intro: un punto de luz se multiplica, se conecta en red, la red forma
+      el chevron y la cámara entra por su hueco hasta la web.
+   2. Hero: red de nodos que reacciona al mouse (foto comunidad-muro de fondo).
+   3. Relato: escena fija de 5 actos que avanza con el scroll
+      (rostro → hilos → mosaicos que flotan → dispersión con glitch → chevron).
+   4. Dos formas de entrar a la red.
+   Lógica en comunidad.js. Fotos: "fotos artlist/PROMPTS.md" (sección Comunidad).
+   ========================================================== */
+
+/* ---------- 1. Intro ---------- */
+.cm-intro { display: none; }
+/* el bloqueo y el desenfoque solo si el JS cargó: si falla, la web queda usable */
+html.cm-intro-on.cm-js { overflow: hidden; }
+html.cm-intro-on .cm-intro {
+  position: fixed; inset: 0; z-index: 9999; display: block;
+  background: #1d1519; cursor: pointer;
+  transform-origin: var(--ox, 50%) var(--oy, 50%);
+  will-change: transform, filter, opacity;
+  -webkit-user-select: none; user-select: none;
+}
+.cm-intro canvas { display: block; width: 100%; height: 100%; }
+/* si el JS no carga, la capa se va sola */
+html.cm-intro-on:not(.cm-js) .cm-intro { animation: cm-respaldo .6s 1s forwards; }
+@keyframes cm-respaldo { to { opacity: 0; visibility: hidden; } }
+
+html.cm-intro-on.cm-js main { filter: blur(10px); transform: scale(1.06); transform-origin: 50% 30%; }
+html.cm-intro-on.cm-js .header { opacity: 0; }
+html.cm-intro-on .cm-intro.is-zoom {
+  transform: scale(var(--zoom, 14)); filter: blur(14px); opacity: 0;
+  transition: transform 1.4s cubic-bezier(.75, 0, .2, 1), filter .9s .4s ease-in, opacity .7s .7s ease;
+}
+html.cm-intro-on.cm-revelar main { filter: blur(0); transform: none; transition: filter 1s .4s ease, transform 1.6s .2s cubic-bezier(.2, .7, .2, 1); }
+html.cm-intro-on.cm-revelar .header { opacity: 1; transition: opacity .8s 1s ease; }
+
+/* ---------- 2. Hero ---------- */
+.cm-hero {
+  position: relative; isolation: isolate; overflow: hidden;
+  min-height: 100vh; min-height: 100svh;
+  display: flex; align-items: center;
+  padding: calc(var(--isla) + 48px) 0 130px;
+}
+/* la foto se dibuja dentro del canvas (comunidad.js) con sus hilos de luz; esto es el velo para leer el texto */
+.cm-hero__red { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; opacity: 0; transition: opacity 1.4s ease; }
+html.js .cm-hero__red { opacity: 1; }
+.cm-hero__foto {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    linear-gradient(90deg, var(--fondo) 0%, rgb(29 21 25 / .88) 28%, rgb(29 21 25 / .3) 55%, transparent 75%),
+    linear-gradient(0deg, var(--fondo) 0%, transparent 26%),
+    linear-gradient(180deg, rgb(29 21 25 / .6) 0%, transparent 18%);
+}
+@media (max-width: 759px), (orientation: portrait) and (max-width: 1100px) {
+  /* en el celular la foto queda arriba a la vista y el texto abajo */
+  .cm-hero { align-items: flex-end; padding-top: calc(var(--isla) + 30vh); padding-bottom: 110px; }
+  .cm-hero__foto { background: linear-gradient(180deg, rgb(29 21 25 / .35) 0%, transparent 14%, rgb(29 21 25 / .25) 34%, rgb(29 21 25 / .9) 52%, var(--fondo) 100%); }
+}
+.cm-hero__texto h1 { font-size: clamp(44px, 7vw, 96px); max-width: 920px; margin: 0 0 26px; }
+.cm-hero__texto .lead { max-width: 560px; margin: 0; }
+.cm-hero__texto .actions { margin-top: 36px; }
+.cm-hero__bajar {
+  position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+  font: 500 11.5px/1 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--meta); text-decoration: none; transition: color var(--t) var(--ease);
+}
+.cm-hero__bajar:hover { color: var(--azul-20); }
+.cm-hero__bajar i { position: relative; width: 1px; height: 46px; background: rgb(255 255 255 / .15); overflow: hidden; }
+.cm-hero__bajar i::after {
+  content: ""; position: absolute; left: 0; top: -40%; width: 100%; height: 40%;
+  background: var(--azul-20); animation: cm-bajar 1.8s cubic-bezier(.6, 0, .3, 1) infinite;
+}
+@keyframes cm-bajar { to { top: 100%; } }
+
+/* ---------- 3. Relato (escena fija + 5 actos) ---------- */
+.cm-relato { position: relative; background: var(--fondo); }
+.cm-relato__lienzo { display: none; }
+.cm-relato__progreso { display: none; }
+
+/* Versión quieta (sin JS o con "reducir animaciones"): los actos uno debajo del otro */
+.cm-relato__actos {
+  list-style: none; margin: 0 auto; padding: clamp(64px, 8vw, 110px) var(--gutter);
+  max-width: var(--max); display: grid; gap: 44px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+.cm-acto h2 { font-size: clamp(28px, 3.4vw, 46px); margin: 0 0 16px; }
+.cm-acto p:last-child { margin: 0; color: var(--suave); font-size: clamp(16px, 1.3vw, 18px); text-wrap: pretty; }
+.cm-acto__num {
+  display: flex; align-items: center; gap: 12px; margin: 0 0 18px;
+  font: 500 12px/1 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; color: var(--azul-20);
+}
+.cm-acto__num span {
+  display: inline-grid; place-items: center; min-width: 34px; height: 24px; padding: 0 8px;
+  border: 1px solid rgb(204 221 241 / .4); border-radius: 6px; color: #fff;
+}
+
+/* Versión animada */
+html.js .cm-relato:not(.cm-relato--quieto) { height: 620vh; }
+html.js .cm-relato:not(.cm-relato--quieto) .cm-relato__escena {
+  position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden;
+}
+html.js .cm-relato:not(.cm-relato--quieto) .cm-relato__lienzo {
+  display: block; position: absolute; inset: 0; width: 100%; height: 100%;
+}
+/* velo para que el texto se lea sobre la animación */
+html.js .cm-relato:not(.cm-relato--quieto) .cm-relato__escena::before {
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background:
+    linear-gradient(90deg, rgb(29 21 25 / .92) 0%, rgb(29 21 25 / .6) 30%, transparent 52%),
+    linear-gradient(0deg, var(--fondo) 0%, transparent 10%),
+    linear-gradient(180deg, var(--fondo) 0%, transparent 10%);
+}
+html.js .cm-relato:not(.cm-relato--quieto) .cm-relato__actos {
+  position: absolute; z-index: 2; margin: 0; padding: 0; display: block;
+  left: max(var(--gutter), calc((100vw - var(--max)) / 2 + var(--gutter)));
+  top: 50%; width: min(440px, 36vw); height: 0;
+}
+html.js .cm-relato:not(.cm-relato--quieto) .cm-acto {
+  position: absolute; left: 0; right: 0; top: 0; transform: translateY(calc(-50% + 34px));
+  opacity: 0; filter: blur(8px); pointer-events: none;
+  transition: opacity .6s var(--ease), transform .8s var(--ease), filter .6s var(--ease);
+}
+html.js .cm-relato:not(.cm-relato--quieto) .cm-acto.is-pasado { transform: translateY(calc(-50% - 34px)); }
+html.js .cm-relato:not(.cm-relato--quieto) .cm-acto.is-activo {
+  opacity: 1; filter: none; transform: translateY(-50%); pointer-events: auto;
+  transition-delay: .12s;
+}
+html.js .cm-relato:not(.cm-relato--quieto) .cm-relato__progreso {
+  position: absolute; z-index: 2; right: var(--gutter); top: 50%; transform: translateY(-50%);
+  display: grid; gap: 10px;
+}
+.cm-relato__progreso span { display: block; width: 2px; height: 30px; border-radius: 2px; background: rgb(255 255 255 / .16); transition: background .4s ease, height .4s var(--ease); }
+.cm-relato__progreso span.is-activo { background: var(--azul-20); height: 48px; }
+
+@media (max-width: 759px), (orientation: portrait) and (max-width: 1100px) {
+  html.js .cm-relato:not(.cm-relato--quieto) { height: 560vh; }
+  html.js .cm-relato:not(.cm-relato--quieto) .cm-relato__escena::before {
+    background:
+      linear-gradient(0deg, var(--fondo) 0%, rgb(29 21 25 / .94) 30%, rgb(29 21 25 / .4) 46%, transparent 58%),
+      linear-gradient(180deg, var(--fondo) 0%, transparent 12%);
+  }
+  html.js .cm-relato:not(.cm-relato--quieto) .cm-relato__actos {
+    left: var(--gutter); right: var(--gutter); width: auto; top: auto;
+    bottom: calc(40px + env(safe-area-inset-bottom, 0px));
+  }
+  html.js .cm-relato:not(.cm-relato--quieto) .cm-acto { top: auto; bottom: 0; transform: translateY(30px); }
+  html.js .cm-relato:not(.cm-relato--quieto) .cm-acto.is-pasado { transform: translateY(-30px); }
+  html.js .cm-relato:not(.cm-relato--quieto) .cm-acto.is-activo { transform: none; }
+  .cm-acto h2 { font-size: 28px; margin-bottom: 12px; }
+  .cm-acto p:last-child { font-size: 15.5px; }
+  html.js .cm-relato:not(.cm-relato--quieto) .cm-relato__progreso {
+    right: auto; left: var(--gutter); top: auto; bottom: auto; transform: none;
+    top: calc(var(--isla) + 6px); grid-auto-flow: column; gap: 6px;
+  }
+  .cm-relato__progreso span { width: 22px; height: 2px; }
+  .cm-relato__progreso span.is-activo { width: 40px; height: 2px; }
+}
+
+/* tablet en vertical: mismo diseño apilado, con texto más grande */
+@media (orientation: portrait) and (min-width: 600px) and (max-width: 1100px) {
+  html.js .cm-relato:not(.cm-relato--quieto) .cm-relato__actos { right: auto; width: min(620px, calc(100% - 2 * var(--gutter))); bottom: 64px; }
+  .cm-acto h2 { font-size: 38px; }
+  .cm-acto p:last-child { font-size: 18px; }
+}
+
+/* ---------- 4. Dos formas de entrar ---------- */
+.cm-entrar__grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: clamp(20px, 3vw, 36px); align-items: stretch; }
+.cm-entrar__foto { position: relative; min-height: 340px; }
+.cm-entrar__foto .foto { position: absolute; inset: 0; aspect-ratio: auto !important; margin: 0; border-radius: var(--r-card); overflow: hidden; }
+.cm-entrar__foto .foto img { width: 100%; height: 100%; object-fit: cover; }
+.cm-puertas { display: grid; gap: clamp(16px, 2vw, 22px); }
+.cm-puerta {
+  position: relative; overflow: hidden; isolation: isolate;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 14px;
+  padding: clamp(26px, 3vw, 36px); border-radius: var(--r-card);
+  background: var(--superficie-2); border: 1px solid var(--linea);
+}
+/* corte diagonal de la marca en la esquina */
+.cm-puerta::before {
+  content: ""; position: absolute; z-index: -1; right: -1px; top: -1px; width: 120px; height: 92px;
+  background: var(--azul); clip-path: polygon(100% 0, 100% 100%, 24% 0); opacity: .9;
+}
+.cm-puerta--negocio::before { background: var(--ciruela); }
+.cm-puerta h3 { font-size: clamp(22px, 2vw, 28px); }
+.cm-puerta p { margin: 0; color: var(--suave); }
+.cm-puerta .btn { margin-top: 8px; }
+.cm-puerta__para {
+  margin: 0; font: 500 12px/1 "JetBrains Mono", ui-monospace, monospace;
+  letter-spacing: .12em; text-transform: uppercase; color: var(--azul-20);
+}
+.cm-puerta__chips { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
+.cm-puerta__chips li {
+  padding: 6px 12px; border-radius: var(--r-pill); font-size: 13px; color: var(--suave);
+  border: 1px solid rgb(255 255 255 / .14); background: rgb(255 255 255 / .03);
+}
+.cm-origen { display: flex; align-items: center; gap: 14px; margin: clamp(40px, 5vw, 64px) 0 0; color: var(--meta); font-size: 15px; }
+.cm-origen__chevron svg { width: 26px; color: #fff; }
+@media (max-width: 860px) {
+  .cm-entrar__grid { grid-template-columns: 1fr; }
+  .cm-entrar__foto { min-height: 0; }
+  .cm-entrar__foto .foto { position: relative; aspect-ratio: 4 / 3 !important; }
+}
