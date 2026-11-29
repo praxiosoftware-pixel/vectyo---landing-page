@@ -288,7 +288,38 @@ select option { background: var(--superficie-max); color: var(--tinta); }
 .codigo-amigo { display: inline-block; font: 600 1.7rem var(--f-mono); letter-spacing: .14em; padding: 8px 16px; margin: 2px 0 10px; border-radius: var(--radio-chico); background: var(--acento-suave); color: var(--tinta); box-shadow: inset 0 0 0 1px var(--linea), var(--brillo); }
 .red-codigo-otro input { text-transform: uppercase; font-family: var(--f-mono); letter-spacing: .1em; }
 @media (max-width: 900px) { .red-codigo { grid-template-columns: 1fr; } .red-codigo-otro { padding-left: 0; border-left: 0; padding-top: 16px; border-top: 1px solid var(--linea); } }
-.red-pestanas { margin: 4px 0 16px; max-width: 560px; }
+/* ---------- Red: una sola hoja con solapas ----------
+   Las pestañas son solapas pegadas arriba de la hoja. La activa tiene el mismo fondo que la hoja
+   y se une a ella con dos curvas invertidas (como una carpeta). Fondo: --superficie-max (blanco en Vectyo). */
+.red-hoja { --hoja: var(--superficie-max); --curva: 16px; margin-top: 6px; }
+.red-pestanas { margin: 0; max-width: none; }
+.red-pestanas .segmento { display: flex; gap: 4px; padding: 0 0 0 0; background: transparent; border-radius: 0; box-shadow: none; }
+.red-pestanas .segmento label { flex: 0 0 auto; }
+.red-pestanas .segmento span {
+  position: relative; min-height: 48px; padding: 10px 26px; border-radius: var(--curva) var(--curva) 0 0;
+  background: rgb(var(--neutro-rgb) / .1); color: var(--pizarra); box-shadow: none; white-space: nowrap;
+}
+.red-pestanas .segmento span:hover { background: rgb(var(--neutro-rgb) / .16); }
+.red-pestanas .segmento input:checked + span { background: var(--hoja); color: var(--tinta); box-shadow: none; z-index: 1; }
+/* curvas invertidas que unen la solapa activa con la hoja */
+.red-pestanas .segmento input:checked + span::before,
+.red-pestanas .segmento input:checked + span::after {
+  content: ""; position: absolute; bottom: 0; width: var(--curva); height: var(--curva); pointer-events: none;
+}
+.red-pestanas .segmento input:checked + span::before { left: calc(var(--curva) * -1); background: radial-gradient(circle at 0 0, transparent calc(var(--curva) - .5px), var(--hoja) var(--curva)); }
+.red-pestanas .segmento input:checked + span::after { right: calc(var(--curva) * -1); background: radial-gradient(circle at 100% 0, transparent calc(var(--curva) - .5px), var(--hoja) var(--curva)); }
+.red-pestanas .segmento label:first-child input:checked + span::before { display: none; } /* la primera arranca en el borde de la hoja */
+.red-hoja-cuerpo {
+  position: relative; background: var(--hoja); border-radius: 0 26px 26px 26px;
+  padding: clamp(18px, 2.4vw, 30px); box-shadow: 0 18px 44px -18px rgb(var(--tinta-rgb) / .22);
+}
+/* adentro de la hoja, los bloques dejan de ser tarjetas sueltas: se separan con una línea */
+.red-hoja-cuerpo > .panel, .red-hoja-cuerpo > div > .panel {
+  background: transparent; box-shadow: none; border: 0; border-radius: 0; padding: 0;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.red-hoja-cuerpo .red-codigo { padding-bottom: 22px; margin-bottom: 22px; border-bottom: 1px solid var(--linea); }
+.red-hoja-cuerpo > div > .panel + .panel { margin-top: 22px; padding-top: 22px; border-top: 1px solid var(--linea); }
 .personas { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
 .persona { border-radius: var(--radio); overflow: hidden; display: flex; flex-direction: column; }
 .persona-cab { position: relative; display: block; }
@@ -402,7 +433,8 @@ select option { background: var(--superficie-max); color: var(--tinta); }
 .red-codigo .acciones .btn { flex: 0 0 auto; white-space: nowrap; }
 .red-pestanas .segmento span { white-space: nowrap; }
 @media (max-width: 520px) {
-  .red-pestanas .segmento span { font-size: .8rem; padding: 6px 6px; }
+  .red-pestanas .segmento label { flex: 1 1 0; min-width: 0; }
+  .red-pestanas .segmento span { font-size: .8rem; padding: 8px 6px; }
   .red-codigo .codigo-amigo { font-size: 1.4rem; }
   .red-codigo-otro .sumar-integrante input { min-width: 0; }
 }

@@ -912,11 +912,13 @@ async function vistaRed() {
   seg.addEventListener('change', (ev) => { ver = ev.target.value; history.replaceState(null, '', '#/red?ver=' + ver); pintar(); });
   buscar.addEventListener('input', pintar);
   pintar();
+  // Toda la Red va dentro de una sola hoja (blanca en el estilo Vectyo): las pestañas
+  // quedan pegadas arriba, como solapas, y la activa se funde con la hoja con una curva suave.
   poner($main,
     h('div', { class: 'encabezado' }, h('h1', { text: 'Red' }), h('span', { class: 'suave chico', text: 'Las personas que trabajan en Vectyo' })),
-    panelCodigo,
-    h('div', { class: 'red-pestanas' }, seg),
-    cont);
+    h('div', { class: 'red-hoja' },
+      h('div', { class: 'red-pestanas' }, seg),
+      h('div', { class: 'red-hoja-cuerpo' }, panelCodigo, cont)));
 }
 
 async function vistaPersona(id) {
