@@ -2,7 +2,7 @@
    Vectyo · Comunidad (nosotros.html)
    1. Intro: un punto de luz se multiplica, se conecta en red, la red forma
       el chevron y la cámara entra por su hueco hasta la web.
-   2. Hero: red de nodos que reacciona al mouse (foto comunidad-muro de fondo).
+   2. Hero: solo el video del muro (assets/video/comunidad-muro.mp4), sin efectos encima.
    3. Relato: escena fija de 5 actos que avanza con el scroll
       (rostro → hilos → mosaicos que flotan → dispersión con glitch → chevron).
    4. Dos formas de entrar a la red.
@@ -42,8 +42,8 @@ html.cm-intro-on.cm-revelar .header { opacity: 1; transition: opacity .8s 1s eas
   padding: calc(var(--isla) + 48px) 0 130px;
 }
 /* la foto se dibuja dentro del canvas (comunidad.js) con sus hilos de luz; esto es el velo para leer el texto */
-.cm-hero__red { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; opacity: 0; transition: opacity 1.4s ease; }
-html.js .cm-hero__red { opacity: 1; }
+/* solo el video, a pantalla completa (la cabeza queda a la derecha del texto) */
+.cm-hero__video { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 72% 40%; background: var(--fondo); }
 .cm-hero__foto {
   position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background:
@@ -54,6 +54,7 @@ html.js .cm-hero__red { opacity: 1; }
 @media (max-width: 759px), (orientation: portrait) and (max-width: 1100px) {
   /* en el celular la foto queda arriba a la vista y el texto abajo */
   .cm-hero { align-items: flex-end; padding-top: calc(var(--isla) + 30vh); padding-bottom: 110px; }
+  .cm-hero__video { object-position: 69% 30%; }   /* la cámara se acerca: así la cabeza no sale del cuadro */
   .cm-hero__foto { background: linear-gradient(180deg, rgb(29 21 25 / .35) 0%, transparent 14%, rgb(29 21 25 / .25) 34%, rgb(29 21 25 / .9) 52%, var(--fondo) 100%); }
 }
 .cm-hero__texto h1 { font-size: clamp(44px, 7vw, 96px); max-width: 920px; margin: 0 0 26px; }

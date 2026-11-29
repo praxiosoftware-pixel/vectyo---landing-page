@@ -225,11 +225,7 @@
   }
 
   /* =========================================================
-     2. Hero: el muro cobra vida
-        · si hay data-video, es un video (10 s de ida y 10 de vuelta, en loop) dibujado en el canvas
-          con etalonaje en los colores de la marca, haces de luz diagonales, grano y un glitch breve;
-          la cabeza se sigue cuadro a cuadro (data-cabeza-video) porque la cámara se acerca.
-          Mientras carga, o si la persona pidió reducir animaciones, se ve la foto (data-foto).
+     2. Hero: la foto del muro cobra vida
         · la foto se mueve apenas con el mouse (paralaje) y "respira"
         · desde la cabeza salen hilos de luz hacia el muro; cuando llegan,
           la hoja se ilumina y por el hilo vuelve una señal
@@ -247,54 +243,9 @@
 
     if (foto) {
       var carga = new Image();
-      carga.onload = function () { if (!vid) { im = carga; W = 0; medir(); if (reducir) cuadro(0); } };
+      carga.onload = function () { im = carga; W = 0; medir(); if (reducir) cuadro(0); };
       carga.src = foto;
     }
-
-    /* ---------- video del muro ---------- */
-    var vid = null, v = null, CAB_V = null, DUR_IDA = 0;
-    var fuenteVideo = sec.getAttribute("data-video");
-    if (fuenteVideo && !reducir) {
-      CAB_V = (sec.getAttribute("data-cabeza-video") || "").split(";").filter(Boolean).map(function (p) {
-        var a = p.split(":"), b = a[1].split(",").map(Number);
-        return [Number(a[0]), b[0], b[1]];
-      });
-      DUR_IDA = CAB_V.length ? CAB_V[CAB_V.length - 1][0] : 0;
-      v = document.createElement("video");
-      v.muted = true; v.defaultMuted = true; v.loop = true; v.playsInline = true; v.autoplay = true; v.preload = "auto";
-      v.setAttribute("muted", ""); v.setAttribute("playsinline", ""); v.setAttribute("aria-hidden", "true");
-      v.addEventListener("playing", function () { if (!vid) { vid = v; im = v; W = 0; medir(); } }, { once: true });
-      v.src = fuenteVideo;
-      var intento = v.play();
-      if (intento && intento.catch) intento.catch(function () { /* sin autoplay: queda la foto */ });
-    }
-    /* dónde está la cabeza ahora (el archivo va de ida y vuelve: se espeja el tiempo) */
-    function cabezaAhora() {
-      if (!vid || !CAB_V || !CAB_V.length) return cab;
-      var t = vid.currentTime, d = vid.duration || DUR_IDA * 2;
-      var ida = d / 2;
-      t = t <= ida ? t : d - t;
-      t = t * DUR_IDA / ida;
-      for (var i = 1; i < CAB_V.length; i++) {
-        if (t <= CAB_V[i][0]) {
-          var a = CAB_V[i - 1], b = CAB_V[i], k = suave(lim((t - a[0]) / (b[0] - a[0])));
-          return [lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
-        }
-      }
-      return [CAB_V[CAB_V.length - 1][1], CAB_V[CAB_V.length - 1][2]];
-    }
-    /* grano: 4 texturas de ruido que se van alternando */
-    var granos = [];
-    function grano(i) {
-      if (!granos.length) for (var g = 0; g < 4; g++) {
-        var c = document.createElement("canvas"); c.width = c.height = 160;
-        var x = c.getContext("2d"), d = x.createImageData(160, 160);
-        for (var k = 0; k < d.data.length; k += 4) { var n = 110 + Math.random() * 120; d.data[k] = d.data[k + 1] = d.data[k + 2] = n; d.data[k + 3] = 255; }
-        x.putImageData(d, 0, 0); granos.push(ctx.createPattern(c, "repeat"));
-      }
-      return granos[i % 4];
-    }
-    var cuadroN = 0, glitchHasta = 0, proximoGlitch = 0;
 
     function medir() {
       var nw = sec.clientWidth, nh = sec.clientHeight;
@@ -306,12 +257,12 @@
       nodos.length = n;
       D = movil ? 110 : 150;
       if (im) {
-        var iw = im.videoWidth || im.naturalWidth, ih = im.videoHeight || im.naturalHeight, s = Math.max(W / iw, H / ih) * 1.07;
+        var iw = im.naturalWidth, ih = im.naturalHeight, s = Math.max(W / iw, H / ih) * 1.07;
         var dw = iw * s, dh = ih * s;
         var x = (movil ? .6 : .7) * W - cab[0] * dw;
         x = Math.min(0, Math.max(W - dw, x));
         mapa = { x: x, y: (H - dh) / 2, w: dw, h: dh };
-        if (!hilos.length || vid) { hilos.length = 0; for (var i = 0; i < (movil ? 14 : 24); i++) hilos.push(nuevoHilo(performance.now() - Math.random() * 6000)); }
+        if (!hilos.length) for (var i = 0; i < (movil ? 14 : 24); i++) hilos.push(nuevoHilo(performance.now() - Math.random() * 6000));
       }
     }
     function nuevo() {
@@ -326,17 +277,6 @@
     /* un hilo: de la cabeza a una hoja del muro (en coordenadas de la foto, de 0 a 1) */
     function nuevoHilo(t0) {
       var lado = Math.random();
-      if (vid) {   /* con video: hojas del muro a los dos lados de la cabeza, donde está el muro en ese momento */
-        var cv0 = cabezaAhora();
-        var cerca = lim((.745 - cv0[0]) / (.745 - .552));     /* 0 al principio, 1 con la cámara cerca */
-        var muroIzq = lerp(.42, .08, cerca);
-        return {
-          t0: t0, dur: 5200 + Math.random() * 3500,
-          u: lado < .5 ? lerp(muroIzq, cv0[0] - .1, Math.random()) : lerp(cv0[0] + .1, .99, Math.random()),
-          v: lerp(.03, .55, Math.random()),
-          col: azar(COLORES), curva: (Math.random() - .5) * .25, ancho: .6 + Math.random() * .9
-        };
-      }
       return {
         t0: t0, dur: 5200 + Math.random() * 3500,
         u: lado < .5 ? lerp(.47, .66, Math.random()) : lerp(.76, .99, Math.random()),
@@ -347,21 +287,13 @@
     function aPantalla(u, v) { return [mapa.x + u * mapa.w + par.x, mapa.y + v * mapa.h + par.y]; }
 
     function dibujarFoto(t) {
-      var cabA = vid ? cabezaAhora() : cab;
-      if (vid) {   /* la cámara del video se acerca: el encuadre sigue a la cabeza (en la compu casi no se nota) */
-        var x = (movil ? .55 : .7) * W - cabA[0] * mapa.w;
-        mapa.x = Math.min(0, Math.max(W - mapa.w, x));
-      }
       var resp = 1 + Math.sin(t * .00025) * .008; // respira
       ctx.save();
       ctx.translate(W / 2, H / 2); ctx.scale(resp, resp); ctx.translate(-W / 2, -H / 2);
-      if (vid) ctx.filter = "saturate(.72) contrast(1.12) brightness(.9)";
       ctx.drawImage(im, mapa.x + par.x, mapa.y + par.y, mapa.w, mapa.h);
-      ctx.filter = "none";
       ctx.restore();
-      if (vid) efectosVideo(t);
 
-      var c = aPantalla(cabA[0], cabA[1]);
+      var c = aPantalla(cab[0], cab[1]);
       ctx.globalCompositeOperation = "lighter";
       hilos.forEach(function (h, i) {
         var f = (t - h.t0) / h.dur;
@@ -400,42 +332,6 @@
       var gc = ctx.createRadialGradient(c[0], c[1], 0, c[0], c[1], rc * 2);
       gc.addColorStop(0, "rgba(204,221,241,.4)"); gc.addColorStop(.4, "rgba(0,87,184,.22)"); gc.addColorStop(1, "rgba(0,87,184,0)");
       ctx.fillStyle = gc; ctx.beginPath(); ctx.arc(c[0], c[1], rc * 2, 0, 6.29); ctx.fill();
-      ctx.globalCompositeOperation = "source-over";
-    }
-
-    /* efectos sobre el video: etalonaje ciruela/azul, haces de luz, glitch y grano */
-    function efectosVideo(t) {
-      cuadroN++;
-      // etalonaje: sombras hacia ciruela abajo a la izquierda y azul arriba a la derecha
-      ctx.globalCompositeOperation = "soft-light";
-      var g = ctx.createLinearGradient(0, H, W, 0);
-      g.addColorStop(0, "rgba(84,47,60,.85)"); g.addColorStop(.55, "rgba(60,40,70,.35)"); g.addColorStop(1, "rgba(0,87,184,.75)");
-      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-      // haces diagonales de la marca que se corren despacio
-      ctx.globalCompositeOperation = "screen";
-      haces(ctx, W, H, Math.sin(t * .00012) * W * .08, .55);
-      // glitch: cada 5 a 8 s, 180 ms de franjas corridas con una línea de color
-      if (t > proximoGlitch) { glitchHasta = t + 180; proximoGlitch = t + 5000 + Math.random() * 3000; }
-      if (t < glitchHasta && mapa) {
-        var iw = im.videoWidth, ih = im.videoHeight;
-        for (var k = 0; k < 5; k++) {
-          var fy = Math.random(), fh = .02 + Math.random() * .05, dx = (Math.random() - .5) * 60;
-          var sy = fy * ih, sh = fh * ih, dy = mapa.y + fy * mapa.h, dh = fh * mapa.h;
-          ctx.globalCompositeOperation = "source-over";
-          ctx.drawImage(im, 0, sy, iw, sh, mapa.x + dx, dy, mapa.w, dh);
-          ctx.globalCompositeOperation = "lighter";
-          ctx.globalAlpha = .35;
-          ctx.fillStyle = k % 2 ? "rgb(0,87,184)" : "rgb(204,221,241)";
-          ctx.fillRect(0, dy, W, Math.max(1, dh * .12));
-          ctx.globalAlpha = 1;
-        }
-      }
-      // grano de película
-      ctx.globalCompositeOperation = "overlay";
-      ctx.globalAlpha = .09;
-      ctx.fillStyle = grano(cuadroN);
-      ctx.save(); ctx.translate((cuadroN * 37) % 160, (cuadroN * 53) % 160); ctx.fillRect(-160, -160, W + 320, H + 320); ctx.restore();
-      ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = "source-over";
     }
 
@@ -520,8 +416,6 @@
       var antes = visible;
       visible = en[0].isIntersecting;
       if (visible && !antes) requestAnimationFrame(bucle);
-      // el video se pausa cuando no se ve (ahorra batería)
-      if (v) { if (visible) { var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); } else v.pause(); }
     }).observe(sec);
     requestAnimationFrame(bucle);
   }
@@ -1189,7 +1083,17 @@
     else window.addEventListener("load", function () { setTimeout(empezar, 1400); }, { once: true });
   }
 
-  function iniciar() { intro(); hero(); relato(); recorrido(); }
+  /* Video de la portada (sin efectos encima): se pausa cuando no está a la vista
+     y no se reproduce si la persona pidió reducir animaciones (queda el primer cuadro). */
+  function videoPortada() {
+    var v = document.querySelector("[data-cm-video]");
+    if (!v) return;
+    if (reducir) { v.removeAttribute("autoplay"); v.pause(); return; }
+    var jugar = function () { var p = v.play(); if (p && p.catch) p.catch(function () {}); };
+    new IntersectionObserver(function (en) { if (en[0].isIntersecting) jugar(); else v.pause(); }).observe(v);
+  }
+
+  function iniciar() { intro(); hero(); videoPortada(); relato(); recorrido(); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
   else iniciar();
 })();
