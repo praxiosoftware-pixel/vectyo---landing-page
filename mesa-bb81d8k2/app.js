@@ -862,7 +862,7 @@ async function vistaRed() {
       formCod));
 
   // Pestañas
-  const seg = segmento('ver-red', [['personas', `Personas (${otros.length})`], ['amigos', `Amigos (${amigos.length})`], ['solicitudes', `Solicitudes${recibidas.length ? ' · ' + recibidas.length : ''}`]], ver);
+  const seg = segmento('ver-red', [['personas', `Personas ${otros.length}`], ['amigos', `Amigos ${amigos.length}`], ['solicitudes', recibidas.length ? `Solicitudes ${recibidas.length}` : 'Solicitudes']], ver);
   const cont = h('div');
   const buscar = inp('q', '', { type: 'search', placeholder: 'Buscar por nombre, @usuario o lo que hace', 'aria-label': 'Buscar personas' });
   // Último mensaje y no leídos por amigo
@@ -1207,6 +1207,50 @@ function chipTipo(c, nombres = {}) {
   return h('span', { class: 'chip tipo personal' + (ajeno ? ' ajeno' : '') }, icono('candado'), ajeno ? 'Personal de ' + (nombres[c.dueno_id] || 'otra cuenta') : 'Personal');
 }
 
+// Cargar varios logos juntos: cada archivo se reconoce por su nombre
+// ("CEP Cuyo.png" va a la ficha "CEP Cuyo"). Antes de subir, se puede corregir a qué cliente va cada uno.
+const normalizarNombre = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  .replace(/\.[a-z0-9]{2,5}$/, '').replace(/[^a-z0-9]+/g, ' ').trim();
+async function cargarLogos(clientes) {
+  const propios = clientes.filter((c) => esMio(c));
+  if (!propios.length) { aviso('Todavía no tenés clientes para cargarles el logo.', true); return false; }
+  const archivos = (await elegirArchivo('image/png,image/jpeg,image/webp', true)).filter((f) => /^image\/(png|jpeg|webp)$/.test(f.type));
+  if (!archivos.length) return false;
+  const buscar = (f) => {
+    const n = normalizarNombre(f.name);
+    return propios.find((c) => normalizarNombre(c.nombre) === n)
+      || propios.find((c) => { const m = normalizarNombre(c.nombre); return m.startsWith(n) || n.startsWith(m); }) || null;
+  };
+  const urls = archivos.map((f) => URL.createObjectURL(f));
+  const cuerpo = h('div', { class: 'logos-lote' },
+    h('p', { class: 'suave chico', text: 'Revisá a qué cliente va cada logo. Si tiene uno anterior, se reemplaza.' }),
+    h('ul', { class: 'lista' }, archivos.map((f, i) => {
+      const c = buscar(f);
+      return h('li', {}, h('img', { class: 'avatar', src: urls[i], alt: '' }),
+        h('div', { class: 'cuerpo' }, h('p', { class: 'chico suave', text: f.name }),
+          sel('cliente_' + i, [['', '— No subir —'], ...propios.map((x) => [x.id, x.nombre])], c ? c.id : '', { 'aria-label': 'Cliente para ' + f.name })));
+    })));
+  const ok = await dialogo({
+    titulo: archivos.length === 1 ? 'Cargar 1 logo' : `Cargar ${archivos.length} logos`, cuerpo, textoGuardar: 'Subir logos',
+    alGuardar: async (fd) => {
+      let n = 0;
+      for (let i = 0; i < archivos.length; i++) {
+        const id = fd.get('cliente_' + i);
+        if (!id) continue;
+        const c = propios.find((x) => x.id === id);
+        if (archivos[i].size > 5 * 1024 * 1024) throw new Error(archivos[i].name + ' pesa más de 5 MB.');
+        c.foto_path = await datos.subirFoto(c, archivos[i]);
+        n++;
+      }
+      if (!n) throw new Error('Elegí al menos un cliente.');
+      aviso(n === 1 ? 'Logo cargado' : n + ' logos cargados');
+      return n;
+    },
+  });
+  urls.forEach((u) => URL.revokeObjectURL(u));
+  return ok;
+}
+
 async function vistaClientes() {
   const [todos, mias] = await Promise.all([datos.listarClientes(), datos.listarMisTareas().catch(() => [])]);
   // El admin también recibe los clientes de las demás cuentas: se muestran solo si lo pide.
@@ -1227,8 +1271,14 @@ async function vistaClientes() {
     const lista = base.filter((c) => (!etapa.value || c.etapa === etapa.value) && (!t || c.tipo === t) &&
       (!q || [c.nombre, c.rubro, c.ciudad, c.contacto].join(' ').toLowerCase().includes(q)));
     cuenta.textContent = base.length + (base.length === 1 ? ' cliente' : ' clientes');
-    poner(grilla, ...lista.map((c) => h('a', { class: 'tarjeta' + (esMio(c) ? '' : ' ajena'), href: '#/cliente/' + encodeURIComponent(c.id) },
-      avatar(c), h('span', { class: 'nombre', text: c.nombre }), h('span', { class: 'chip etapa-' + c.etapa, text: nombreEtapa(c.etapa) }), chipTipo(c, nombres))));
+    // Tarjeta con filas fijas: logo · nombre (hasta 2 renglones, siempre el mismo alto) ·
+    // rubro y ciudad (1 renglón) · etiquetas abajo de todo, una debajo de la otra.
+    // Así las etiquetas quedan alineadas en toda la fila, sea cual sea el largo del nombre.
+    poner(grilla, ...lista.map((c) => h('a', { class: 'tarjeta' + (esMio(c) ? '' : ' ajena'), href: '#/cliente/' + encodeURIComponent(c.id), title: c.nombre },
+      avatar(c),
+      h('span', { class: 'nombre', text: c.nombre }),
+      h('span', { class: 'tarjeta-meta', text: [c.rubro, c.ciudad].filter(Boolean).join(' · ') || ' ' }),
+      h('span', { class: 'tarjeta-chips' }, h('span', { class: 'chip etapa-' + c.etapa, text: nombreEtapa(c.etapa) }), chipTipo(c, nombres)))));
     if (!lista.length) poner(grilla, h('p', { class: 'vacio', text: base.length ? 'No hay clientes con ese filtro.' : 'Todavía no tenés clientes. Tocá "Nuevo cliente". Si alguien te suma a un cliente compartido, también aparece acá.' }));
   }
   buscar.addEventListener('input', pintar);
@@ -1238,7 +1288,9 @@ async function vistaClientes() {
   pintar();
   poner($main,
     h('div', { class: 'encabezado' }, h('h1', { text: 'Clientes' }), cuenta,
-      h('button', { class: 'btn', onclick: async () => { const c = await formCliente(); if (c) location.hash = '#/cliente/' + c.id; } }, icono('mas'), 'Nuevo cliente')),
+      h('div', { class: 'botones-encabezado' },
+        h('button', { class: 'btn sec', onclick: async () => { if (await cargarLogos(todos)) ruta(); } }, icono('camara'), 'Cargar logos'),
+        h('button', { class: 'btn', onclick: async () => { const c = await formCliente(); if (c) location.hash = '#/cliente/' + c.id; } }, icono('mas'), 'Nuevo cliente'))),
     panelMisTareas(mias),
     h('div', { class: 'filtros' }, tipo, buscar, etapa,
       verAjenos ? h('label', { class: 'check chico' }, verAjenos, 'Ver también los de otras cuentas (admin)') : null),
@@ -2049,8 +2101,10 @@ async function lugarDePunto(lat, lng) {
 }
 
 function pinElemento(c) {
-  const el = h('button', { type: 'button', class: 'pin-mapa' + (c.mapa_estado === 'entregado' ? ' entregado' : ''), 'aria-label': 'Pin de ' + (c.mapa_nombre || c.nombre), title: c.mapa_nombre || c.nombre },
-    h('img', { src: 'isotipo.svg', alt: '' }));
+  const img = h('img', { src: 'isotipo.svg', alt: '' });
+  const el = h('button', { type: 'button', class: 'pin-mapa' + (c.mapa_estado === 'entregado' ? ' entregado' : ''), 'aria-label': 'Pin de ' + (c.mapa_nombre || c.nombre), title: c.mapa_nombre || c.nombre }, img);
+  // con logo cargado, el pin muestra el logo del cliente
+  if (c.foto_path) datos.urlFoto(c.foto_path).then((u) => { if (u) { img.src = u; el.classList.add('con-logo'); } }).catch(() => {});
   return el;
 }
 
@@ -2106,46 +2160,49 @@ async function quitarPin(c) {
 }
 
 let mapaPanel = null;
+// Buscar una ciudad o dirección (OpenStreetMap). Devuelve hasta 5 lugares.
+async function buscarLugar(q) {
+  const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=es&q=${encodeURIComponent(q)}`, { referrerPolicy: 'no-referrer' });
+  if (!r.ok) throw new Error('El buscador de lugares no respondió. Probá de nuevo.');
+  const d = await r.json();
+  return d.map((x) => ({ nombre: x.display_name, lat: Number(x.lat), lng: Number(x.lon) }));
+}
+
+// Mapa de la web, pensado en 3 pasos:
+//   1. A la derecha, "Por ubicar": tus clientes sin pin. Tocás "Ubicar" y el mapa vuela solo
+//      a su ciudad (la de la ficha) y deja un pin verde listo.
+//   2. Si hace falta, arrastrás el pin o tocás el lugar exacto (o buscás otra ciudad).
+//   3. Revisás los datos que se ven en la web (ya vienen completos) y tocás "Publicar en la web".
+// Abajo quedan los pines publicados para verlos, editarlos o sacarlos.
 async function vistaMapa() {
   const params = new URLSearchParams(location.hash.split('?')[1] || '');
   const paraCliente = params.get('cliente');
   const clientes = (await datos.listarClientes()).filter((c) => esMio(c) || c.mapa_publicar);
   const conPin = clientes.filter((c) => c.mapa_publicar && c.mapa_lat != null);
-  const objetivo = paraCliente ? clientes.find((c) => c.id === paraCliente) : null;
+  const porUbicar = clientes.filter((c) => esMio(c) && !c.mapa_publicar);
 
   const lienzo = h('div', { class: 'mapa-lienzo', role: 'application', 'aria-label': 'Globo para ubicar los pines' });
-  const ayuda = h('div', { class: 'mapa-ayuda' }, icono('mas'), objetivo ? `Tocá el lugar exacto donde va ${objetivo.nombre}` : 'Tocá el lugar exacto donde querés poner un pin');
-  const lista = h('ul', { class: 'lista' }, conPin.length ? conPin.map((c) => h('li', {},
-    h('span', { class: 'icono-mov ingreso' }, icono('pin')),
-    h('div', { class: 'cuerpo' }, h('p', {}, h('strong', { text: c.mapa_nombre || c.nombre })),
-      h('p', { class: 'chico suave', text: [c.mapa_ciudad, c.mapa_pais].filter(Boolean).join(', ') + ' · ' + (c.mapa_estado === 'entregado' ? 'Entregado' : 'En marcha') })),
-    h('button', { class: 'btn sec mini', onclick: () => volarA(c) }, 'Ver'),
-    h('button', { class: 'btn sec mini btn-icono', 'aria-label': 'Editar pin de ' + c.nombre, onclick: async () => { if (await formPin({ cliente: c, lat: c.mapa_lat, lng: c.mapa_lng, clientes })) ruta(); } }, icono('editar')),
-    h('button', { class: 'btn peligro mini btn-icono', 'aria-label': 'Sacar del mapa a ' + c.nombre, onclick: async () => { if (await quitarPin(c)) ruta(); } }, icono('borrar')))) :
-    [h('li', { class: 'vacio-li' }, h('p', { class: 'suave', text: 'Todavía no hay pines. Tocá el globo donde trabajaste para un cliente.' }))]);
+  const ayuda = h('div', { class: 'mapa-ayuda' }, icono('pin'), 'Elegí un cliente en "Por ubicar" o tocá el globo');
+  const panelLado = h('div', { class: 'mapa-lado' });
 
   poner($main,
     h('div', { class: 'encabezado' }, h('h1', { text: 'Mapa de la web' }),
       h('a', { class: 'btn sec', href: 'https://vectyo-landing-page.vercel.app/trabajos.html', target: '_blank', rel: 'noopener noreferrer' }, icono('web'), 'Ver en la web')),
-    h('p', { class: 'suave bloque', text: 'Lo que ponés acá aparece al instante en el globo de la página Clientes. Podés arrastrar un pin para moverlo.' }),
-    h('section', { class: 'mapa-caja vidrio' }, lienzo, ayuda),
-    h('section', { class: 'panel bloque' }, h('h2', { text: `Pines en la web (${conPin.length})` }), lista));
+    h('p', { class: 'suave bloque', text: 'Lo que publicás acá aparece al instante en el globo de la página Clientes de la web.' }),
+    h('div', { class: 'mapa-layout' },
+      h('section', { class: 'mapa-caja vidrio' }, lienzo, ayuda),
+      panelLado));
 
   let ml;
   try { ml = await cargarMapLibre(); } catch (e) { poner(lienzo, h('p', { class: 'vacio', text: e.message })); return; }
   if (mapaPanel) { try { mapaPanel.remove(); } catch { /* ya no existe */ } }
-  const mapa = new ml.Map({
-    container: lienzo, style: ESTILO_MAPA,
-    center: objetivo?.mapa_lng != null ? [objetivo.mapa_lng, objetivo.mapa_lat] : [-64, -30],
-    zoom: objetivo?.mapa_lat != null ? 5 : 2.4, maxZoom: 12, attributionControl: false,
-  });
+  const mapa = new ml.Map({ container: lienzo, style: ESTILO_MAPA, center: [-64, -30], zoom: 2.4, maxZoom: 12, attributionControl: false });
   mapaPanel = mapa;
   mapa.addControl(new ml.NavigationControl({ showCompass: false }), 'top-right');
   mapa.addControl(new ml.AttributionControl({ compact: true }), 'bottom-left');
   mapa.on('style.load', () => { try { mapa.setProjection({ type: 'globe' }); } catch { /* versión sin globo */ } });
 
-  function volarA(c) { mapa.flyTo({ center: [c.mapa_lng, c.mapa_lat], zoom: 6, essential: true }); lienzo.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
-
+  // ---------- pines publicados ----------
   for (const c of conPin) {
     const marcador = new ml.Marker({ element: pinElemento(c), draggable: true, anchor: 'bottom' }).setLngLat([c.mapa_lng, c.mapa_lat]).addTo(mapa);
     marcador.getElement().addEventListener('click', async (ev) => {
@@ -2158,19 +2215,134 @@ async function vistaMapa() {
       catch (e) { aviso(e.message, true); marcador.setLngLat([c.mapa_lng, c.mapa_lat]); }
     });
   }
+  const volarA = (lng, lat, zoom = 6) => mapa.flyTo({ center: [lng, lat], zoom, essential: true });
 
-  let temporal = null;
+  // ---------- pin verde que se está ubicando ----------
+  let actual = null;      // cliente que se está ubicando
+  let temporal = null;    // marcador verde
+  function ponerTemporal(lng, lat) {
+    if (!temporal) {
+      temporal = new ml.Marker({ element: h('span', { class: 'pin-mapa nuevo' }, h('img', { src: 'isotipo.svg', alt: '' })), draggable: true, anchor: 'bottom' }).setLngLat([lng, lat]).addTo(mapa);
+      temporal.on('dragend', () => { const p = temporal.getLngLat(); completarLugar(p.lat, p.lng); });
+    } else temporal.setLngLat([lng, lat]);
+  }
+  function sacarTemporal() { if (temporal) { temporal.remove(); temporal = null; } }
+
+  // Al mover el pin a mano, si la ciudad quedó vacía, se completa sola.
+  async function completarLugar(lat, lng) {
+    const f = panelLado.querySelector('form.ubicar');
+    if (!f) return;
+    const sug = await lugarDePunto(lat.toFixed(5), lng.toFixed(5));
+    if (!f.mapa_ciudad.value && sug.ciudad) f.mapa_ciudad.value = sug.ciudad;
+    if (!f.mapa_pais.value && sug.pais) f.mapa_pais.value = sug.pais;
+  }
+
+  // ---------- buscador ----------
+  function buscador() {
+    const q = inp('q', '', { type: 'search', placeholder: 'Buscar ciudad o dirección', 'aria-label': 'Buscar un lugar' });
+    const res = h('ul', { class: 'mapa-resultados' });
+    const ir = async () => {
+      const texto = q.value.trim();
+      if (!texto) return;
+      poner(res, h('li', { class: 'suave chico', text: 'Buscando…' }));
+      try {
+        const lugares = await buscarLugar(texto);
+        poner(res, lugares.length ? lugares.map((l) => h('li', {}, h('button', { type: 'button', onclick: () => {
+          volarA(l.lng, l.lat, 9); poner(res);
+          if (actual) ponerTemporal(l.lng, l.lat);
+        } }, l.nombre))) : h('li', { class: 'suave chico', text: 'No encontré ese lugar.' }));
+      } catch (e) { poner(res, h('li', { class: 'chico', text: e.message })); }
+    };
+    q.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ir(); } });
+    return h('div', { class: 'mapa-buscar' }, h('div', { class: 'fila-buscar' }, q, h('button', { class: 'btn sec mini', type: 'button', onclick: ir }, 'Buscar')), res);
+  }
+
+  // ---------- paso 2 y 3: ubicar un cliente ----------
+  async function ubicar(c) {
+    actual = c;
+    ayuda.lastChild.textContent = 'Arrastrá el pin verde o tocá el lugar exacto';
+    const ciudadFicha = c.mapa_ciudad || (c.ciudad || '').replace(/\s*\(.*\)\s*/g, ' ').trim();
+    const form = h('form', { class: 'ubicar grilla-form', novalidate: true },
+      h('div', { class: 'ubicar-cab entera' }, avatar(c), h('div', {}, h('p', { class: 'chico suave', text: 'Ubicando' }), h('strong', { text: c.nombre }))),
+      h('p', { class: 'chico suave entera ubicar-estado', text: 'Buscando su ciudad…' }),
+      campo('Nombre que se ve en la web', inp('mapa_nombre', c.mapa_nombre || c.nombre, { maxlength: 200 }), 'entera'),
+      campo('Ciudad *', inp('mapa_ciudad', ciudadFicha, { required: true })),
+      campo('País', inp('mapa_pais', c.mapa_pais || 'Argentina')),
+      h('div', { class: 'campo entera' }, h('span', { text: 'Servicios que se ven' }),
+        h('div', { class: 'chips' }, SERV_MAPA.map(([v, t]) => h('label', {}, h('input', { type: 'checkbox', name: 'mapa_servicios', value: v, checked: (c.mapa_servicios || []).includes(v) }), h('span', { text: t }))))),
+      h('div', { class: 'campo entera' }, h('span', { text: 'Estado' }), segmento('mapa_estado', [['en marcha', 'En marcha'], ['entregado', 'Entregado']], c.mapa_estado || 'en marcha')),
+      h('div', { class: 'acciones entera' },
+        h('button', { class: 'btn sec', type: 'button', onclick: () => { actual = null; sacarTemporal(); pintarLado(); } }, 'Cancelar'),
+        h('button', { class: 'btn', type: 'submit' }, icono('pin'), 'Publicar en la web')));
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      if (!temporal) return aviso('Primero tocá el globo para poner el pin.', true);
+      const fd = new FormData(form);
+      const ciudad = String(fd.get('mapa_ciudad') || '').trim();
+      if (!ciudad) return aviso('Escribí la ciudad.', true);
+      const p = temporal.getLngLat();
+      try { await intentar(() => datos.guardarCliente({
+        id: c.id, mapa_publicar: true, mapa_lat: Number(p.lat.toFixed(5)), mapa_lng: Number(p.lng.toFixed(5)), mapa_ciudad: ciudad,
+        mapa_pais: String(fd.get('mapa_pais') || '').trim() || null,
+        mapa_nombre: String(fd.get('mapa_nombre') || '').trim() || null,
+        mapa_servicios: fd.getAll('mapa_servicios'), mapa_estado: fd.get('mapa_estado') || 'en marcha',
+      }), c.nombre + ' ya está en el mapa'); } catch { return; } // el aviso de error ya se mostró
+      if (paraCliente) location.hash = '#/mapa'; else ruta();
+    });
+    poner(panelLado, h('section', { class: 'panel' }, form));
+    const estado = form.querySelector('.ubicar-estado');
+    // El mapa vuela solo a la ciudad de la ficha y deja el pin ahí.
+    if (c.mapa_lat != null) { ponerTemporal(c.mapa_lng, c.mapa_lat); volarA(c.mapa_lng, c.mapa_lat, 9); estado.textContent = 'Arrastrá el pin si querés moverlo.'; return; }
+    const consulta = [ciudadFicha, c.mapa_pais || 'Argentina'].filter(Boolean).join(', ');
+    try {
+      const [l] = ciudadFicha ? await buscarLugar(consulta) : [];
+      if (actual !== c) return; // eligió otro mientras buscaba
+      if (l) { ponerTemporal(l.lng, l.lat); volarA(l.lng, l.lat, 9); estado.textContent = `Lo puse en ${ciudadFicha}. Arrastrá el pin si querés afinar el lugar.`; }
+      else estado.textContent = 'No encontré su ciudad: tocá el globo donde va (o usá el buscador).';
+    } catch { estado.textContent = 'No pude buscar la ciudad: tocá el globo donde va.'; }
+  }
+
+  // ---------- panel de la derecha ----------
+  function filaPorUbicar(c) {
+    return h('li', {}, avatar(c),
+      h('div', { class: 'cuerpo' }, h('p', {}, h('strong', { text: c.nombre })),
+        h('p', { class: 'chico suave', text: c.mapa_ciudad || c.ciudad || 'Sin ciudad en la ficha' })),
+      h('button', { class: 'btn mini', type: 'button', onclick: () => ubicar(c) }, icono('pin'), 'Ubicar'));
+  }
+  function filaPublicado(c) {
+    return h('li', {}, avatar(c),
+      h('div', { class: 'cuerpo' }, h('p', {}, h('strong', { text: c.mapa_nombre || c.nombre })),
+        h('p', { class: 'chico suave', text: [c.mapa_ciudad, c.mapa_pais].filter(Boolean).join(', ') + ' · ' + (c.mapa_estado === 'entregado' ? 'Entregado' : 'En marcha') })),
+      h('button', { class: 'btn sec mini', type: 'button', onclick: () => volarA(c.mapa_lng, c.mapa_lat) }, 'Ver'),
+      h('button', { class: 'btn sec mini btn-icono', type: 'button', 'aria-label': 'Editar pin de ' + c.nombre, onclick: async () => { if (await formPin({ cliente: c, lat: c.mapa_lat, lng: c.mapa_lng, clientes })) ruta(); } }, icono('editar')),
+      h('button', { class: 'btn peligro mini btn-icono', type: 'button', 'aria-label': 'Sacar del mapa a ' + c.nombre, onclick: async () => { if (await quitarPin(c)) ruta(); } }, icono('borrar')));
+  }
+  function pintarLado() {
+    ayuda.lastChild.textContent = 'Elegí un cliente en "Por ubicar" o tocá el globo';
+    poner(panelLado,
+      h('section', { class: 'panel' }, buscador()),
+      h('section', { class: 'panel' }, h('h2', { text: `Por ubicar (${porUbicar.length})` }),
+        h('ul', { class: 'lista' }, porUbicar.length ? porUbicar.map(filaPorUbicar)
+          : [h('li', { class: 'vacio-li' }, h('p', { class: 'suave', text: 'Todos tus clientes ya están en el mapa.' }))])),
+      h('section', { class: 'panel' }, h('h2', { text: `En la web (${conPin.length})` }),
+        h('ul', { class: 'lista' }, conPin.length ? conPin.map(filaPublicado)
+          : [h('li', { class: 'vacio-li' }, h('p', { class: 'suave', text: 'Todavía no hay pines publicados.' }))])));
+  }
+  pintarLado();
+
+  // Tocar el globo: si estás ubicando a alguien, mueve su pin; si no, abre el cuadro de siempre.
   mapa.on('click', async (ev) => {
     const { lat, lng } = ev.lngLat;
-    if (temporal) temporal.remove();
-    temporal = new ml.Marker({ element: h('span', { class: 'pin-mapa nuevo' }, h('img', { src: 'isotipo.svg', alt: '' })), anchor: 'bottom' }).setLngLat([lng, lat]).addTo(mapa);
+    if (actual) { ponerTemporal(lng, lat); completarLugar(lat, lng); return; }
+    ponerTemporal(lng, lat);
     const sugerencia = await lugarDePunto(lat.toFixed(5), lng.toFixed(5));
-    const ok = objetivo
-      ? await formPin({ cliente: objetivo, lat: lat.toFixed(5), lng: lng.toFixed(5), clientes, sugerencia })
-      : await formPin({ lat: lat.toFixed(5), lng: lng.toFixed(5), clientes, sugerencia });
-    if (ok) { if (objetivo) location.hash = '#/mapa'; else ruta(); }
-    else if (temporal) { temporal.remove(); temporal = null; }
+    const ok = await formPin({ lat: lat.toFixed(5), lng: lng.toFixed(5), clientes, sugerencia });
+    if (ok) ruta(); else sacarTemporal();
   });
+
+  // Viene desde la ficha ("Ubicar en el mapa"): arranca directo con ese cliente.
+  const objetivo = paraCliente ? clientes.find((c) => c.id === paraCliente) : null;
+  if (objetivo) ubicar(objetivo);
 }
 
 // ------------------------------------------------------------------
