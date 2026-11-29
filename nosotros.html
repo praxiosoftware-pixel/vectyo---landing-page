@@ -29,7 +29,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&display=swap">
 <link rel="stylesheet" href="assets/comunidad.css?v=292fc786">
 <script>(function(){try{var f=/[?&]intro(=|&|$)/.test(location.search);if(!f&&(sessionStorage.getItem('vectyo-comunidad')||matchMedia('(prefers-reduced-motion: reduce)').matches))return;document.documentElement.classList.add('cm-intro-on')}catch(e){}})()</script>
-<script src="assets/comunidad.js?v=b807849c" defer></script>
+<script src="assets/comunidad.js?v=65d6b279" defer></script>
 </head>
 <body>
 <div class="cm-intro" data-cm-intro aria-hidden="true"><canvas></canvas></div>
@@ -51,7 +51,11 @@
 <!-- Comunidad (antes Futuro y Nosotros). El archivo sigue siendo nosotros.html para no romper enlaces.
      Animaciones en assets/comunidad.js · estilos en assets/comunidad.css · fotos: "fotos artlist/PROMPTS.md" (sección Comunidad). -->
 
-<section class="cm-hero" data-cm-hero data-foto="assets/fotos/comunidad-muro.jpg?v=b5a0f447" data-cabeza=".706,.335">
+<!-- Portada: video del muro (assets/video/comunidad-muro.mp4: 10 s de ida y 10 de vuelta, sin audio).
+     data-foto es el primer cuadro (se ve mientras carga y si la persona pidió reducir animaciones).
+     data-cabeza-video: dónde está la cabeza en cada segundo (segundo:x,y en proporción del video), porque la cámara se acerca. -->
+<section class="cm-hero" data-cm-hero data-foto="assets/fotos/comunidad-muro-video.jpg?v=8ee99576" data-video="assets/video/comunidad-muro.mp4"
+  data-cabeza=".745,.34" data-cabeza-video="0:.745,.34;2:.715,.35;4:.667,.355;6:.633,.345;8:.6,.315;10.04:.552,.29">
   <div class="cm-hero__foto" aria-hidden="true"></div>
   <canvas class="cm-hero__red" aria-hidden="true"></canvas>
   <div class="container cm-hero__texto">
