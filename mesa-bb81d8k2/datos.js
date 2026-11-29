@@ -282,6 +282,9 @@ function crearSupabase() {
 
     listarAuditoria: () => sel(sb.from('auditoria').select('*').order('cuando', { ascending: false }).limit(300)),
     listarPerfiles: () => sel(sb.from('perfiles').select('id,nombre,rol,usuario,foto_path')),
+    // Cuentas nuevas esperando aprobación (solo admin; SQL 15).
+    async cuentasPendientes() { const { data, error } = await sb.rpc('cuentas_pendientes'); falla(error); return data || []; },
+    async aprobarCuenta(uid, si) { const { error } = await sb.rpc('aprobar_cuenta', { uid, si }); falla(error); },
 
     async copia() {
       const tablas = ['clientes', 'historial', 'acuerdos', 'movimientos', 'archivos', 'perfiles'];

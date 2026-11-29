@@ -355,8 +355,8 @@ async function pantallaMfa(mfa) {
 }
 
 function pantallaSinPermiso() {
-  poner($app, caja(h('h1', { text: 'Sin acceso' }),
-    h('p', { class: 'suave', text: 'Tu usuario existe pero no tiene permiso para ver el panel. Pedíselo a Luciano.' }),
+  poner($app, caja(h('h1', { text: 'Tu cuenta está esperando aprobación' }),
+    h('p', { class: 'suave', text: 'Ya está creada. Luciano tiene que aprobarla para que puedas ver el panel. Avisale, y cuando la apruebe volvé a entrar.' }),
     h('button', { class: 'btn sec ancho', text: 'Salir', onclick: salir })));
 }
 
@@ -2470,7 +2470,8 @@ function graficoCategorias(cats, moneda, total) {
 // Registro y copias (solo Luciano)
 // ------------------------------------------------------------------
 async function vistaRegistro() {
-  const [regs, perfiles] = await Promise.all([datos.listarAuditoria(), datos.listarPerfiles()]);
+  const [regs, perfiles, pendientes] = await Promise.all([datos.listarAuditoria(), datos.listarPerfiles(),
+    datos.cuentasPendientes ? datos.cuentasPendientes().catch(() => null) : null]);
   const quien = Object.fromEntries(perfiles.map((p) => [p.id, p.nombre]));
   const ACC = { insert: 'creó', update: 'editó', delete: 'borró', ingreso: 'entró al panel' };
   const TAB = { clientes: 'cliente', historial: 'historial', acuerdos: 'trato', movimientos: 'movimiento', archivos: 'PDF', sesion: '' };
@@ -2493,8 +2494,20 @@ async function vistaRegistro() {
     });
     descargar('pipeline.csv', '﻿' + [cab.join(','), ...filas].join('\r\n') + '\r\n', 'text/csv;charset=utf-8');
   };
+  // Cuentas nuevas: hasta que se aprueban no ven nada del panel (SQL 15).
+  const decidir = (c, si) => intentar(async () => { await datos.aprobarCuenta(c.id, si); ruta(); }, si ? `${c.nombre} ya puede entrar.` : 'Listo.').catch(() => {});
+  const bloquePendientes = pendientes === null ? null :
+    h('section', { class: 'panel' }, h('h2', { text: pendientes.length ? `Cuentas esperando aprobación (${pendientes.length})` : 'Cuentas esperando aprobación' }),
+      pendientes.length
+        ? h('ul', { class: 'lista' }, pendientes.map((c) => h('li', {},
+            h('div', { class: 'cuerpo' }, h('strong', { text: c.nombre || 'Sin nombre' }),
+              h('p', { class: 'chico suave', text: `${c.email || ''} · se registró el ${fechaLinda(c.creada)}` })),
+            h('div', { class: 'acciones' },
+              h('button', { class: 'btn', text: 'Aprobar', onclick: () => decidir(c, true) })))))
+        : h('p', { class: 'suave', text: 'No hay cuentas nuevas. Cuando alguien se registre, aparece acá y no ve nada del panel hasta que la apruebes.' }));
   poner($main, 
     h('div', { class: 'encabezado' }, h('h1', { text: 'Registro y copias' })),
+    bloquePendientes,
     h('section', { class: 'panel' }, h('h2', { text: 'Copias de seguridad' }),
       h('p', { class: 'suave bloque', text: 'Una vez por semana: descargá la copia y guardala en la carpeta privada de Drive "Vectyo/Copias del panel". Los PDF no van en la copia: guardá los originales también en Drive.' }),
       h('div', { class: 'acciones' },

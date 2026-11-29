@@ -8,10 +8,40 @@ const VECTYO = {
   whatsapp: "5492617776907",
   instagram: "https://www.instagram.com/vectyo",
   instagramUsuario: "@vectyo",
+  // Google Analytics 4: pegar acá el ID de medición (G-XXXXXXX). Vacío = no se carga.
+  // Las visitas también las cuenta Vercel Web Analytics (se activa en el panel de Vercel).
+  ga4: "",
 };
 
 document.documentElement.classList.add("js");
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- Medición: cada clic a WhatsApp o Instagram es un evento ----------
+   "consulta_whatsapp" con la página y el botón de origen. Va a Vercel y a GA4 si están. */
+if (VECTYO.ga4) {
+  const s = document.createElement("script");
+  s.async = true;
+  s.src = `https://www.googletagmanager.com/gtag/js?id=${VECTYO.ga4}`;
+  document.head.append(s);
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function () { window.dataLayer.push(arguments); };
+  window.gtag("js", new Date());
+  window.gtag("config", VECTYO.ga4);
+}
+window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+const pagina = (location.pathname.split("/").pop() || "index.html").replace(".html", "") || "index";
+const medir = (evento, datos = {}) => {
+  const d = { pagina, ...datos };
+  try { window.va("event", { name: evento, data: d }); } catch { /* sin Vercel */ }
+  try { if (window.gtag) window.gtag("event", evento, d); } catch { /* sin GA4 */ }
+};
+const origenDe = (el) => (el.dataset.medir || el.textContent || el.getAttribute("aria-label") || "").trim().replace(/\s+/g, " ").slice(0, 40);
+document.addEventListener("click", (e) => {
+  const a = e.target.closest && e.target.closest("a[href]");
+  if (!a) return;
+  if (/wa\.me\//.test(a.href)) medir("consulta_whatsapp", { origen: origenDe(a) });
+  else if (/instagram\.com/.test(a.href)) medir("click_instagram", { origen: origenDe(a) });
+}, { capture: true });
 
 const waLink = (mensaje) => `https://wa.me/${VECTYO.whatsapp}?text=${encodeURIComponent(mensaje)}`;
 
@@ -42,6 +72,7 @@ document.querySelectorAll("form[data-wa-form]").forEach((form) => {
       const etiqueta = form.querySelector(`label[for="${campo.id}"]`);
       lineas.push(`• ${etiqueta ? etiqueta.textContent : campo.name}: ${valor}`);
     });
+    medir("consulta_whatsapp", { origen: "formulario " + pagina });
     window.open(waLink(lineas.join("\n")), "_blank", "noopener");
   });
 });
@@ -271,42 +302,6 @@ if (visor && typeof visor.showModal === "function") {
   visor.querySelector("[data-visor-cerrar]").addEventListener("click", () => visor.close());
   visor.addEventListener("click", (e) => { if (e.target === visor) visor.close(); });
 }
-
-/* ---------- Selector de colores de prueba (solo con ?colores en la URL) ----------
-   Sirve para elegir el color de acento viéndolo en la web real.
-   Cuando se elige, se pasa el código a --acento en assets/styles.css y se borra el modo prueba. */
-(() => {
-  // Solo los tonos de la paleta que se leen bien sobre blanco (AA)
-  const COLORES = [
-    ["Azul Vector", "#0057B8"],
-    ["Ciruela Vectyo", "#542F3C"],
-  ];
-  const leer = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
-  const escribir = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* nada */ } };
-  if (new URLSearchParams(location.search).has("colores")) escribir("vectyo-modo-colores", "1");
-  if (leer("vectyo-modo-colores") !== "1") return;
-
-  const aplicar = (hex) => {
-    document.documentElement.style.setProperty("--acento", hex);
-    escribir("vectyo-color-prueba", hex);
-    panel.querySelectorAll("button[data-hex]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.hex === hex ? "true" : "false"));
-    panel.querySelector("[data-hex-actual]").textContent = hex;
-  };
-  const panel = document.createElement("div");
-  panel.className = "colores";
-  panel.innerHTML = `<p><strong>Probar color</strong> <span data-hex-actual></span></p>
-    <div class="colores__lista">${COLORES.map(([n, h]) => `<button type="button" data-hex="${h}" title="${n}" aria-label="${n}" style="background:${h}"></button>`).join("")}</div>
-    <button type="button" class="colores__salir">Salir del modo prueba</button>`;
-  document.body.append(panel);
-  panel.querySelectorAll("button[data-hex]").forEach((b) => b.addEventListener("click", () => aplicar(b.dataset.hex)));
-  panel.querySelector(".colores__salir").addEventListener("click", () => {
-    escribir("vectyo-modo-colores", null);
-    escribir("vectyo-color-prueba", null);
-    document.documentElement.style.removeProperty("--acento");
-    panel.remove();
-  });
-  aplicar(leer("vectyo-color-prueba") || getComputedStyle(document.documentElement).getPropertyValue("--acento").trim().toUpperCase());
-})();
 
 /* ---------- Año del footer ---------- */
 document.querySelectorAll("[data-year]").forEach((el) => (el.textContent = new Date().getFullYear()));
