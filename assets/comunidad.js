@@ -1088,7 +1088,11 @@
   function videoPortada() {
     var v = document.querySelector("[data-cm-video]");
     if (!v) return;
-    if (reducir) { v.removeAttribute("autoplay"); v.pause(); return; }
+    if (reducir) return;                       /* queda el póster (primer cuadro) */
+    // 720p en celulares y tablets, 1080p en la compu
+    var chico = window.matchMedia("(max-width: 900px)").matches;
+    v.src = v.getAttribute(chico ? "data-src-movil" : "data-src");
+    v.preload = "auto";
     var jugar = function () { var p = v.play(); if (p && p.catch) p.catch(function () {}); };
     new IntersectionObserver(function (en) { if (en[0].isIntersecting) jugar(); else v.pause(); }).observe(v);
   }

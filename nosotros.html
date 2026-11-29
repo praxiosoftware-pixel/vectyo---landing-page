@@ -29,7 +29,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Instrument+Serif:ital@1&display=swap">
 <link rel="stylesheet" href="assets/comunidad.css?v=c2b96e98">
 <script>(function(){try{var f=/[?&]intro(=|&|$)/.test(location.search);if(!f&&(sessionStorage.getItem('vectyo-comunidad')||matchMedia('(prefers-reduced-motion: reduce)').matches))return;document.documentElement.classList.add('cm-intro-on')}catch(e){}})()</script>
-<script src="assets/comunidad.js?v=e142bb02" defer></script>
+<script src="assets/comunidad.js?v=eabad40f" defer></script>
 </head>
 <body>
 <div class="cm-intro" data-cm-intro aria-hidden="true"><canvas></canvas></div>
@@ -52,11 +52,12 @@
      Animaciones en assets/comunidad.js · estilos en assets/comunidad.css · fotos: "fotos artlist/PROMPTS.md" (sección Comunidad). -->
 
 <!-- Portada: solo el video del muro, sin efectos encima (pedido de Luciano, 2026-11-29).
-     assets/video/comunidad-muro.mp4: 10 s de ida y 10 de vuelta, sin audio. El póster es el primer cuadro.
-     El velo (.cm-hero__foto) solo oscurece el costado del texto para que se lea. -->
+     Video mejorado con IA (Real-ESRGAN): 10 s de ida y 10 de vuelta, sin audio.
+     comunidad.js elige el tamaño: 720p en pantallas de hasta 900 px, 1080p en el resto. El póster es el primer cuadro.
+     El velo (.cm-hero__foto) oscurece el centro para que se lea el texto. -->
 <section class="cm-hero">
-  <video class="cm-hero__video" data-cm-video src="assets/video/comunidad-muro.mp4" poster="assets/fotos/comunidad-muro-video.jpg?v=8ee99576"
-    autoplay muted loop playsinline preload="auto" aria-hidden="true"></video>
+  <video class="cm-hero__video" data-cm-video data-src="assets/video/comunidad-muro-1080.mp4" data-src-movil="assets/video/comunidad-muro-720.mp4"
+    poster="assets/fotos/comunidad-muro-video.jpg?v=a3ce2d65" muted loop playsinline preload="none" aria-hidden="true"></video>
   <div class="cm-hero__foto" aria-hidden="true"></div>
   <div class="container cm-hero__texto">
     <p class="eyebrow">Comunidad</p>
