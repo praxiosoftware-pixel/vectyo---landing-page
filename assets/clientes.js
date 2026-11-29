@@ -27,6 +27,10 @@
   var quieto = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var demo = /[?&]demo(=|&|$)/.test(location.search);
 
+  /* Número verde del banner de cada pin: si el cliente no tiene "monto", se inventa
+     uno (siempre el mismo para ese nombre). Poner en false para mostrar solo los reales. */
+  var MONTO_AL_AZAR = true;
+
   var ZOOM_MAX = 6.5;                  /* nivel región: no se ven calles */
   var ZOOM_CIUDAD = movil ? 4.6 : 5.2; /* al volar a una ciudad */
   var MUNDO = { center: [-62, -16], zoom: movil ? 1.1 : 2 };
@@ -57,6 +61,40 @@
   }
 
   var mapa = null, popup = null, activo = null;
+
+  /* ---------- banner: logo y monto ---------- */
+  function normalizar(t) {
+    return String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  }
+  var LOGOS = Object.keys(datos.logos || {}).map(function (k) { return { clave: normalizar(k), archivo: datos.logos[k] }; })
+    .sort(function (a, b) { return b.clave.length - a.clave.length; });  /* el nombre más largo gana */
+  function logoDe(c) {
+    if (c.logo) return c.logo;
+    var n = normalizar(c.negocio);
+    var hit = LOGOS.filter(function (l) { return n === l.clave || n.indexOf(l.clave + " ") === 0; })[0];
+    return hit ? "assets/logos/" + hit.archivo : "";
+  }
+  function iniciales(nombre) {
+    var p = String(nombre || "").replace(/^Ejemplo · /, "").split(/[\s·-]+/).filter(Boolean);
+    return ((p[0] || "")[0] || "V").toUpperCase() + ((p[1] || "")[0] || "").toUpperCase();
+  }
+  function montoDe(c) {
+    var m = Number(c.monto);
+    if (!isFinite(m) || m <= 0) {
+      if (!MONTO_AL_AZAR) return "";
+      var h = 0, t = normalizar(c.negocio);
+      for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) >>> 0;
+      m = (16 + (h % 175)) * 5000;   /* entre 80.000 y 950.000, de a 5.000 */
+    }
+    return "+" + Math.round(m).toLocaleString("es-AR") + "$";
+  }
+  function banner(c) {
+    var src = logoDe(c), monto = montoDe(c);
+    var logo = src
+      ? '<img class="ficha-mapa__logo" src="' + esc(src) + '" alt="Logo de ' + esc(c.negocio) + '" width="76" height="76" decoding="async">'
+      : '<span class="ficha-mapa__logo ficha-mapa__logo--letras" aria-hidden="true">' + esc(iniciales(c.negocio)) + "</span>";
+    return '<div class="ficha-mapa__banner">' + logo + (monto ? '<strong class="ficha-mapa__monto">' + esc(monto) + "</strong>" : "") + "</div>";
+  }
 
   /* ---------- utilidades ---------- */
   function esc(t) { var d = document.createElement("div"); d.textContent = t == null ? "" : t; return d.innerHTML; }
@@ -179,12 +217,18 @@
 
   function ficha(c) {
     var n = document.createElement("div");
-    n.innerHTML = chips(c) +
+    n.innerHTML = banner(c) + chips(c) +
       "<h2>" + esc(c.negocio) + "</h2>" +
       '<p class="ficha-mapa__lugar">' + ICONO_LUGAR + esc(c.ciudad + ", " + c.pais) + "</p>" +
       '<p class="ficha-mapa__estado' + (c.estado === "entregado" ? " is-entregado" : "") + '">' + (c.estado === "entregado" ? "Proyecto entregado" : "Servicio en marcha") + "</p>" +
       '<button type="button" class="ficha-mapa__cerrar" aria-label="Cerrar">×</button>';
     n.querySelector(".ficha-mapa__cerrar").addEventListener("click", cerrar);
+    var img = n.querySelector("img.ficha-mapa__logo");   /* si el archivo no está, quedan las iniciales */
+    if (img) img.addEventListener("error", function () {
+      var s = document.createElement("span");
+      s.className = "ficha-mapa__logo ficha-mapa__logo--letras"; s.textContent = iniciales(c.negocio);
+      img.replaceWith(s);
+    });
     return n;
   }
   function abrir(c, volar) {
