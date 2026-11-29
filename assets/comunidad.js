@@ -198,6 +198,7 @@
         capa.remove();
         raiz.classList.remove("cm-intro-on", "cm-revelar");
         window.dispatchEvent(new Event("resize"));
+        window.dispatchEvent(new Event("cm-intro-fin"));
       }, 2200);
     }
     function saltar() {
@@ -1011,7 +1012,78 @@
     }, { rootMargin: "100px 0px" }).observe(sec);
   }
 
-  function iniciar() { intro(); hero(); relato(); }
+  /* =========================================================
+     4. Recorrido automático: al entrar, la página baja sola hasta el final
+        (así el relato se ve completo) y vuelve al inicio. Si la persona toca,
+        hace scroll o usa el teclado, se corta ahí mismo y queda donde está.
+        Una vez por sesión (como la intro); con ?recorrido se fuerza.
+     ========================================================= */
+  function recorrido() {
+    var forzar = /[?&]recorrido(=|&|$)/.test(location.search);
+    if (reducir && !forzar) return;
+    try { if (!forzar && sessionStorage.getItem("vectyo-comunidad-recorrido")) return; } catch (err) {}
+    var corriendo = false, cortado = false, raf = 0, aviso = null;
+
+    function ponerY(y) { window.scrollTo({ top: y, left: 0, behavior: "instant" }); }
+    /* ritmo parejo en el medio; arranca y frena suave en los extremos (r = parte de rampa) */
+    function parejo(k, r) {
+      var v = 1 / (1 - r);                       /* velocidad del tramo parejo */
+      if (k < r) return v * k * k / (2 * r);
+      if (k > 1 - r) { var q = 1 - k; return 1 - v * q * q / (2 * r); }
+      return v * (k - r / 2);
+    }
+    function animar(desde, hasta, ms, fin, rampa) {
+      var t0 = 0;
+      function paso(ahora) {
+        if (cortado) return;
+        if (!t0) t0 = ahora;
+        var k = lim((ahora - t0) / ms);
+        ponerY(lerp(desde, hasta, rampa ? parejo(k, rampa) : suave(k)));
+        if (k < 1) raf = requestAnimationFrame(paso); else fin();
+      }
+      raf = requestAnimationFrame(paso);
+    }
+    function cortar() {
+      if (!corriendo || cortado) return;
+      cortado = true; corriendo = false;
+      cancelAnimationFrame(raf);
+      terminar();
+    }
+    function terminar() {
+      corriendo = false;
+      raiz.classList.remove("cm-recorriendo");
+      ["wheel", "touchstart", "pointerdown", "keydown"].forEach(function (ev) { window.removeEventListener(ev, cortar, true); });
+      if (aviso) { aviso.classList.add("is-fuera"); setTimeout(function () { aviso && aviso.remove(); }, 600); }
+    }
+    function empezar() {
+      if (corriendo || cortado) return;
+      var fondo = (document.scrollingElement || document.documentElement).scrollHeight - window.innerHeight;
+      if (fondo < 200) return;
+      try { sessionStorage.setItem("vectyo-comunidad-recorrido", "1"); } catch (err) {}
+      corriendo = true;
+      raiz.classList.add("cm-recorriendo");   /* sin scroll suave de CSS mientras dura */
+      ["wheel", "touchstart", "pointerdown", "keydown"].forEach(function (ev) { window.addEventListener(ev, cortar, { capture: true, passive: true }); });
+      aviso = document.createElement("button");
+      aviso.type = "button";
+      aviso.className = "cm-recorrido";
+      aviso.innerHTML = '<span></span><em class="cm-rec-l">Recorrido automático · tocá para explorar</em><em class="cm-rec-c">Tocá para explorar</em>';
+      aviso.addEventListener("click", cortar);
+      document.body.appendChild(aviso);
+      var desde = window.scrollY;
+      var bajar = Math.min(36000, Math.max(12000, (fondo - desde) / 0.3));   /* unos 300 px por segundo */
+      animar(desde, fondo, bajar, function () {
+        setTimeout(function () {
+          if (cortado) return;
+          animar(window.scrollY, 0, 2600, terminar);    /* vuelve arriba y deja explorar */
+        }, 1400);
+      }, .12);
+    }
+    if (raiz.classList.contains("cm-intro-on")) window.addEventListener("cm-intro-fin", function () { setTimeout(empezar, 900); }, { once: true });
+    else if (document.readyState === "complete") setTimeout(empezar, 1400);
+    else window.addEventListener("load", function () { setTimeout(empezar, 1400); }, { once: true });
+  }
+
+  function iniciar() { intro(); hero(); relato(); recorrido(); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
   else iniciar();
 })();
