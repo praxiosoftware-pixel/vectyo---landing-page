@@ -438,14 +438,59 @@ function marcarNav() {
     else a.removeAttribute('aria-current');
   });
 }
+// ------------------------------------------------------------------
+// Transición entre secciones
+//   1. Salida: lo que está en pantalla se corre y se desvanece hacia un costado.
+//   2. Si la carga tarda, una cinta de luz recorre el borde de arriba.
+//   3. Llegada: la sección nueva se arma por partes (bloques, y adentro tarjetas y filas en cascada).
+// Solo al cambiar de sección (no al refrescar la misma) y nunca con "reducir animaciones".
+// ------------------------------------------------------------------
+const sinMovimiento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+let rutaPrevia = null;
+function ordenSeccion(seccion) {
+  const s = { cliente: 'clientes', plata: 'finanzas', analytics: 'finanzas', persona: 'red', amigo: 'red' }[seccion] || seccion;
+  const i = secciones().findIndex(([href]) => href === '#/' + s);
+  return i < 0 ? 0 : i + (seccion === 'cliente' || seccion === 'persona' ? .5 : 0);
+}
+function salidaContenido(dir) {
+  const hijos = [...$main.children];
+  if (!hijos.length) return Promise.resolve();
+  return Promise.all(hijos.map((el, i) => el.animate(
+    [{ opacity: 1, transform: 'none', filter: 'blur(0)' }, { opacity: 0, transform: `translateX(${-28 * dir}px) scale(.985)`, filter: 'blur(6px)' }],
+    { duration: 210, delay: Math.min(i, 4) * 18, easing: 'cubic-bezier(.4, 0, 1, 1)', fill: 'forwards' }).finished.catch(() => {})));
+}
+// Cascada de llegada: cada bloque de la sección y, adentro, tarjetas, filas y paneles.
+function entradaContenido(dir) {
+  const piezas = [];
+  [...$main.children].forEach((bloque) => {
+    piezas.push(bloque);
+    bloque.querySelectorAll(':scope .tarjetas > *, :scope .personas > *, :scope .lista > li, :scope .kpis > *, :scope .red-hoja-cuerpo > *, :scope .mapa-lado > *')
+      .forEach((x, i) => { if (i < 18) piezas.push(x); });
+  });
+  piezas.forEach((el, i) => el.animate(
+    [{ opacity: 0, transform: `translate(${22 * dir}px, 14px) scale(.985)`, filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }],
+    { duration: 460, delay: 40 + Math.min(i, 22) * 32, easing: 'cubic-bezier(.2, .8, .2, 1)', fill: 'backwards' }));
+}
+
 async function ruta() {
   if (!yo || !$main) return;
   if (typeof mapaPanel !== 'undefined' && mapaPanel) { try { mapaPanel.remove(); } catch { /* nada */ } mapaPanel = null; }
   const [, seccionCruda, id, id2] = location.hash.split('?')[0].split('/');
   const seccion = seccionCruda || 'clientes';
+  const clave = location.hash.split('?')[0] || '#/clientes';
+  const animar = !sinMovimiento() && clave !== rutaPrevia;
+  const primera = rutaPrevia == null;
+  const dir = primera ? 1 : (ordenSeccion(seccion) >= ordenSeccion(rutaPrevia.split('/')[1] || 'clientes') ? 1 : -1);
+  rutaPrevia = clave;
   chatAbierto = null;
   document.body.dataset.vista = seccion === 'red' && id === 'chat' ? 'chat' : seccion;
   marcarNav();
+  let cinta = null;
+  if (animar && !primera) {
+    await salidaContenido(dir);
+    cinta = h('div', { class: 'cinta-datos', 'aria-hidden': 'true' });
+    document.body.append(cinta);
+  }
   poner($main, h('p', { class: 'cargando', text: 'Cargando…' }));
   try {
     if (seccion === 'cliente' && id) await vistaFicha(decodeURIComponent(id));
@@ -462,7 +507,9 @@ async function ruta() {
     console.error(e);
     poner($main, h('div', { class: 'panel' }, h('p', { class: 'error', text: e.message || 'No se pudo cargar.' })));
   }
+  cinta?.remove();
   window.scrollTo(0, 0);
+  if (animar) entradaContenido(dir);
 }
 addEventListener('hashchange', ruta);
 

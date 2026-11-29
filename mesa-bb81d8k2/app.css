@@ -451,3 +451,13 @@ button.link { background: none; border: 0; padding: 4px 2px; min-height: 36px; f
 .logos-lote .lista li { align-items: center; }
 .logos-lote .avatar { width: 48px; height: 48px; background: #fff; object-fit: contain; box-shadow: inset 0 0 0 1px var(--linea); }
 .logos-lote select { width: 100%; margin-top: 4px; }
+
+/* Transición entre secciones: cinta de carga (ver ruta() en app.js) */
+.cinta-datos { position: fixed; left: 0; right: 0; top: 0; height: 3px; z-index: 91; pointer-events: none; overflow: hidden;
+  opacity: 0; animation: cinta-aparece .2s .15s forwards; } /* si carga rápido, ni se ve */
+.cinta-datos::before { content: ""; position: absolute; top: 0; bottom: 0; width: 38%; left: -40%; border-radius: 3px;
+  background: linear-gradient(90deg, transparent, var(--acento), var(--titulo), transparent);
+  animation: cinta-viaja 1s cubic-bezier(.45, 0, .2, 1) infinite; }
+@keyframes cinta-aparece { to { opacity: 1; } }
+@keyframes cinta-viaja { to { left: 100%; } }
+@media (prefers-reduced-motion: reduce) { .cinta-datos { display: none; } }
