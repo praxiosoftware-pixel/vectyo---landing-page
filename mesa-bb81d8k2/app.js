@@ -284,13 +284,13 @@ function pantallaLogin(msg) {
 function pantallaRegistro() {
   const error = h('p', { class: 'error' });
   const btn = h('button', { class: 'btn ancho', type: 'submit', text: 'Crear cuenta' });
-  const pass = inp('password', '', { type: 'password', autocomplete: 'new-password', required: true, minlength: 12 });
-  const pass2 = inp('password2', '', { type: 'password', autocomplete: 'new-password', required: true });
+  const pass = inp('password', '', { type: 'password', autocomplete: 'new-password', required: true, minlength: 8 });
+  const ver = h('input', { type: 'checkbox', onchange: () => { pass.type = ver.checked ? 'text' : 'password'; } });
   const form = h('form', { novalidate: true },
     campo('Tu nombre', inp('nombre', '', { autocomplete: 'name', required: true, maxlength: 80 })),
     campo('Mail', inp('email', '', { type: 'email', autocomplete: 'email', required: true, inputmode: 'email' })),
-    campo('Contraseña (mínimo 12, con letras, números y un símbolo)', pass),
-    campo('Repetí la contraseña', pass2),
+    campo('Contraseña (mínimo 8 caracteres)', pass),
+    h('label', { class: 'check' }, ver, 'Mostrar la contraseña'),
     h('p', { class: 'chico suave nota-icono' }, icono('candado'), h('span', { text: 'Después vas a activar el código de seguridad en tu celular. Sin ese código nadie entra a tu cuenta, aunque sepa la contraseña.' })),
     error, btn,
     h('button', { class: 'btn sec ancho', type: 'button', text: 'Ya tengo cuenta', onclick: () => pantallaLogin() }));
@@ -301,9 +301,7 @@ function pantallaRegistro() {
     error.textContent = '';
     if (!nombre || !email || !clave) { error.textContent = 'Completá los campos obligatorios.'; return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { error.textContent = 'Revisá el mail.'; return; }
-    if (clave.length < 12) { error.textContent = 'La contraseña tiene que tener al menos 12 caracteres.'; pass.focus(); return; }
-    if (!/[a-z]/.test(clave) || !/[A-Z]/.test(clave) || !/\d/.test(clave) || !/[^a-zA-Z0-9]/.test(clave)) { error.textContent = 'La contraseña tiene que mezclar minúsculas, mayúsculas, números y al menos un símbolo (por ejemplo ! o #).'; pass.focus(); return; }
-    if (clave !== fd.get('password2')) { error.textContent = 'Las dos contraseñas no coinciden.'; pass2.focus(); return; }
+    if (clave.length < 8) { error.textContent = 'La contraseña tiene que tener al menos 8 caracteres.'; pass.focus(); return; }
     btn.disabled = true;
     try {
       const r = await datos.registrarse(nombre, email, clave);

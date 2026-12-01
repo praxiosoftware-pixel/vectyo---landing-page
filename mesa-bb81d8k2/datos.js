@@ -19,7 +19,7 @@ export function traducirError(m) {
   if (t.includes('email not confirmed')) return 'Todavía no confirmaste tu mail. Buscá el mail de confirmación (mirá también en spam) y tocá el link.';
   if (t.includes('signup') && t.includes('disabled')) return 'Por ahora no se pueden crear cuentas nuevas.';
   if (t.includes('already registered')) return 'Ya hay una cuenta con ese mail. Entrá con tu contraseña.';
-  if (t.includes('password should') || t.includes('weak password') || t.includes('weak_password')) return 'La contraseña es muy débil. Usá al menos 12 caracteres con minúsculas, mayúsculas, números y un símbolo.';
+  if (t.includes('password should') || t.includes('weak password') || t.includes('weak_password')) return 'La contraseña es muy débil o muy común. Usá al menos 8 caracteres (una frase corta sirve).';
   if (t.includes('perfiles_usuario_unico') || (t.includes('duplicate key') && t.includes('usuario'))) return 'Ese @usuario ya lo usa otra persona. Probá con otro.';
   if (t.includes('perfiles_usuario_formato')) return 'El @usuario va de 3 a 30 caracteres: letras minúsculas, números, punto o guion bajo.';
   if (t.includes('menu_pos')) return 'No se pudo guardar la posición del menú en tu cuenta (falta correr 11-menu.sql). En este dispositivo igual queda aplicada.';
