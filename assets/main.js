@@ -136,6 +136,24 @@ if (historia) {
   pintar();
 }
 
+/* ---------- Home · Nuestra historia: la foto de la web se hunde en el negro al bajar ---------- */
+const hundir = document.querySelector("[data-hundir]");
+if (hundir && !reduceMotion) {
+  const seccion = hundir.closest(".origen") || hundir;
+  let pendiente = false;
+  const pintar = () => {
+    pendiente = false;
+    const caja = hundir.getBoundingClientRect();
+    const inicio = window.innerHeight * 0.3; /* se ve entera hasta que su borde de arriba sube a este punto; ahí empieza a hundirse */
+    const p = Math.max(0, Math.min(1, (inicio - caja.top) / (caja.height * 0.9)));
+    seccion.style.setProperty("--hundir", p.toFixed(3));
+  };
+  const pedir = () => { if (!pendiente) { pendiente = true; requestAnimationFrame(pintar); } };
+  window.addEventListener("scroll", pedir, { passive: true });
+  window.addEventListener("resize", pedir);
+  pintar();
+}
+
 /* ---------- Isla: píldora que sigue al link activo o con el mouse ---------- */
 const indicador = document.querySelector(".isla__indicador");
 if (indicador && nav) {

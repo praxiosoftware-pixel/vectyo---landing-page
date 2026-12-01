@@ -385,6 +385,40 @@ main > .hero:first-child:not(.hero--foto) { padding-top: calc(clamp(56px, 8vw, 1
 .trab:hover .trab__flecha { background: var(--azul); border-color: var(--azul); }
 @media (max-width: 900px) { .trabajos { grid-template-columns: 1fr; } .trab--grande { grid-row: auto; min-height: 460px; } }
 
+/* ---------- Home · Nuestra historia: la web se hunde en el negro y aparece lo verdadero ---------- */
+.origen { background: #000; position: relative; overflow: hidden; isolation: isolate; --hundir: 0; }
+.origen__escena { position: relative; margin-top: clamp(24px, 4vw, 48px); }
+.origen__hundida {
+  width: min(1180px, 94vw); margin: 0 auto; position: relative;
+  transform: translateY(calc(var(--hundir) * 140px)) scale(calc(1 - var(--hundir) * .32));
+  opacity: calc(1 - var(--hundir) * .9);
+  filter: blur(calc(var(--hundir) * 10px)) brightness(calc(1 - var(--hundir) * .55));
+  will-change: transform, opacity, filter;
+}
+.origen__hundida .foto { border-radius: 0; margin: 0;
+  -webkit-mask: radial-gradient(ellipse closest-side at 50% 50%, #000 50%, transparent 100%);
+  mask: radial-gradient(ellipse closest-side at 50% 50%, #000 50%, transparent 100%); }
+.origen__pie { position: absolute; left: 0; right: 0; bottom: 14%; margin: 0; text-align: center; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 13px; letter-spacing: .08em; color: var(--suave); }
+.origen__pie span { color: #fff; }
+.origen__capitulos { position: relative; z-index: 2; margin-top: clamp(-280px, -18vw, -110px); display: grid; grid-template-columns: 1fr auto 1fr; align-items: stretch; gap: clamp(16px, 2.4vw, 32px); }
+.origen__capitulos::before { content: ""; position: absolute; z-index: -1; left: -50vw; right: -50vw; top: -180px; bottom: 0; background: linear-gradient(to bottom, transparent, #000 200px); pointer-events: none; }
+.origen__cap { display: block; position: relative; color: inherit; text-decoration: none; border-radius: 20px; overflow: hidden; background: #0b0809; border: 1px solid rgb(255 255 255 / .08); transition: border-color .3s, transform .5s var(--ease); }
+.origen__cap .foto { border-radius: 0; margin: 0;
+  -webkit-mask: linear-gradient(to bottom, #000 50%, transparent 100%); mask: linear-gradient(to bottom, #000 50%, transparent 100%); }
+.origen__txt { position: relative; padding: 0 28px 28px; margin-top: -36px; }
+.origen__num { display: block; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--suave); margin-bottom: 10px; }
+.origen__num--azul { color: var(--azul-20); }
+.origen__cap h3 { font-size: clamp(22px, 2.2vw, 27px); }
+.origen__cap p { color: var(--suave); font-size: 15px; margin: 8px 0 0; }
+.origen__link { display: inline-flex; align-items: center; gap: 8px; margin-top: 16px; font-weight: 600; color: var(--azul-20); }
+a.origen__cap:hover { border-color: var(--azul); transform: translateY(-4px); }
+.origen__chevron { width: 52px; color: #fff; align-self: center; }
+.origen__chevron svg { width: 100%; height: auto; display: block; }
+@media (max-width: 900px) {
+  .origen__capitulos { grid-template-columns: 1fr; }
+  .origen__chevron { width: 38px; justify-self: center; transform: rotate(90deg); }
+}
+
 /* ---------- Bloque "por qué" con foto cortada en diagonal ---------- */
 .nos { display: grid; grid-template-columns: 1.1fr 1fr; gap: clamp(40px, 6vw, 90px); align-items: center; }
 .nos__foto { position: relative; aspect-ratio: 16 / 11; }
