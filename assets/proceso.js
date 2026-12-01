@@ -2,6 +2,11 @@
 (function () {
   var raiz = document.querySelector(".proceso");
   if (!raiz) return;
+  var TX = ({
+    es: { pausar: "Pausar el carrusel", reanudar: "Reanudar el carrusel" },
+    en: { pausar: "Pause the carousel", reanudar: "Resume the carousel" },
+    pt: { pausar: "Pausar o carrossel", reanudar: "Retomar o carrossel" }
+  })[(document.documentElement.lang || "es").slice(0, 2)] || { pausar: "Pausar el carrusel", reanudar: "Reanudar el carrusel" };
 
   var visor = raiz.querySelector(".proceso__visor");
   var pista = raiz.querySelector(".proceso__pista");
@@ -75,7 +80,7 @@
   btnPausa.addEventListener("click", function () {
     pausaUsuario = !pausaUsuario;
     btnPausa.setAttribute("aria-pressed", pausaUsuario ? "true" : "false");
-    btnPausa.setAttribute("aria-label", pausaUsuario ? "Reanudar el carrusel" : "Pausar el carrusel");
+    btnPausa.setAttribute("aria-label", pausaUsuario ? TX.reanudar : TX.pausar);
     actualizarPausa();
   });
 

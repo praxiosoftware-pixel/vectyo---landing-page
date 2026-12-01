@@ -21,6 +21,22 @@
   var RGB = { ciruela: [84, 47, 60], azul: [0, 87, 184], azul20: [204, 221, 241] };
   var MONO = '"JetBrains Mono", ui-monospace, Consolas, monospace';
   var SANS = '"Inter", system-ui, sans-serif';
+  /* Textos del lienzo en cada idioma (la página en inglés está en en/, la de portugués en pt/) */
+  var TXC = {
+    es: { frases: ["una idea", "se conecta", "y se vuelve comunidad"],
+          disc: [["Programación", "Software a medida"], ["Ingeniería", "Automatizaciones"], ["Diseño", "Marcas"],
+                 ["Imagen con IA", "Imágenes"], ["Video", "Contenido"], ["Desarrollo web", "Webs"]],
+          recLargo: "Recorrido automático · tocá para explorar", recCorto: "Tocá para explorar" },
+    en: { frases: ["an idea", "connects", "and becomes a community"],
+          disc: [["Programming", "Custom software"], ["Engineering", "Automations"], ["Design", "Brands"],
+                 ["AI imagery", "Images"], ["Video", "Content"], ["Web development", "Websites"]],
+          recLargo: "Automatic tour · tap to explore", recCorto: "Tap to explore" },
+    pt: { frases: ["uma ideia", "se conecta", "e vira comunidade"],
+          disc: [["Programação", "Software sob medida"], ["Engenharia", "Automações"], ["Design", "Marcas"],
+                 ["Imagem com IA", "Imagens"], ["Vídeo", "Conteúdo"], ["Desenvolvimento web", "Sites"]],
+          recLargo: "Passeio automático · toque para explorar", recCorto: "Toque para explorar" }
+  };
+  var TC = TXC[(document.documentElement.lang || "es").slice(0, 2)] || TXC.es;
   var ISO = "M0 0 L40 0 L77 45 L40 90 L0 90 L37 45 Z M51.5 45 L22.72 80 L33.72 80 L62.5 45 L33.72 10 L22.72 10 Z M52 0 L76 0 L113 45 L76 90 L52 90 L89 45 Z";
 
   function lim(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
@@ -86,7 +102,7 @@
     var cv = capa.querySelector("canvas"), ctx = cv.getContext("2d");
     var W, H, esc, ox, oy, R, nodos = [], N;
     var T_RED = 600, D_RED = 1150, T_LOGO = 1850, D_LOGO = 1250, T_FIN = 3700;
-    var FRASES = [[120, "una idea"], [T_RED + 250, "se conecta"], [T_LOGO + 250, "y se vuelve comunidad"]];
+    var FRASES = [[120, TC.frases[0]], [T_RED + 250, TC.frases[1]], [T_LOGO + 250, TC.frases[2]]];
 
     function medir() {
       W = window.innerWidth; H = window.innerHeight;
@@ -558,8 +574,7 @@
     }
 
     var W, H, movil, COLS, FILAS, tam, fw, fh, fx, fy, cx, cy, P, tiles = [], nodos = [], ambiente = [], chevrones = {};
-    var DISC = [["Programación", "Software a medida"], ["Ingeniería", "Automatizaciones"], ["Diseño", "Marcas"],
-                ["Imagen con IA", "Imágenes"], ["Video", "Contenido"], ["Desarrollo web", "Webs"]];
+    var DISC = TC.disc;
 
     function crearTiles() {
       tiles = [];
@@ -1066,7 +1081,7 @@
       aviso = document.createElement("button");
       aviso.type = "button";
       aviso.className = "cm-recorrido";
-      aviso.innerHTML = '<span></span><em class="cm-rec-l">Recorrido automático · tocá para explorar</em><em class="cm-rec-c">Tocá para explorar</em>';
+      aviso.innerHTML = '<span></span><em class="cm-rec-l">' + TC.recLargo + '</em><em class="cm-rec-c">' + TC.recCorto + '</em>';
       aviso.addEventListener("click", cortar);
       document.body.appendChild(aviso);
       var desde = window.scrollY;

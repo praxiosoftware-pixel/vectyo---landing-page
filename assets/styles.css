@@ -749,3 +749,66 @@ a.card:hover .card__more::after, a:hover > .card__more::after, .serv:hover .card
   .historia { --progreso: 1 !important; }
   .fundador:hover { transform: none; }
 }
+
+/* ---------- Idiomas (2026-11-30) ----------
+   Compu y tablet: botón de vidrio arriba a la derecha (globo + código) que abre la lista.
+   Celular: fila ES · EN · PT al final del menú desplegable. Pie: la misma fila, en todas las pantallas. */
+.idioma-menu { position: absolute; right: calc(var(--gutter) - 16px); top: 0; pointer-events: auto; }
+.idioma-menu summary {
+  list-style: none; display: flex; align-items: center; gap: 7px; height: 60px; padding: 0 16px;
+  border-radius: var(--r-pill); cursor: pointer; user-select: none;
+  font-size: 14px; font-weight: 600; letter-spacing: .05em; color: var(--suave);
+  filter: drop-shadow(0 2px 10px rgb(0 0 0 / .55));
+  transition: height .45s var(--ease), color var(--t), background .45s var(--ease), box-shadow .45s var(--ease);
+}
+.idioma-menu summary::-webkit-details-marker { display: none; }
+.idioma-menu summary:hover, .idioma-menu[open] summary { color: #fff; }
+.idioma-menu summary:focus-visible { outline: 2px solid var(--azul-20); outline-offset: -2px; }
+.idioma-menu .icon { width: 18px; height: 18px; }
+.header.is-scrolled .idioma-menu summary {
+  height: 54px; filter: none;
+  background: linear-gradient(180deg, rgb(255 255 255 / .06), rgb(255 255 255 / .02)), rgb(20 14 17 / .78);
+  -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .14), inset 0 0 0 1px rgb(255 255 255 / .06), 0 14px 40px -10px rgb(0 0 0 / .65);
+}
+.idioma-menu__lista {
+  position: absolute; right: 0; top: calc(100% + 8px); min-width: 190px; padding: 8px; display: grid; gap: 2px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgb(255 255 255 / .08), rgb(255 255 255 / .02)), #1a1216;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .16), inset 0 0 0 1px rgb(255 255 255 / .08), 0 24px 60px -16px rgb(0 0 0 / .8);
+  transform-origin: calc(100% - 30px) -8px; animation: idioma-abrir .3s cubic-bezier(.2, 1.15, .35, 1);
+}
+@keyframes idioma-abrir { from { opacity: 0; transform: translateY(-4px) scale(.95); } }
+.idioma-menu__op {
+  display: flex; align-items: center; justify-content: space-between; gap: 18px;
+  padding: 11px 14px; border-radius: 12px; font-size: 15px; font-weight: 500; color: var(--suave); text-decoration: none;
+  transition: background var(--t), color var(--t);
+}
+.idioma-menu__op b { font-size: 12px; font-weight: 600; letter-spacing: .06em; color: var(--meta); }
+.idioma-menu__op:hover { background: rgb(255 255 255 / .08); color: #fff; }
+.idioma-menu__op.is-actual { color: var(--azul-20); background: rgb(255 255 255 / .05); }
+
+.idiomas { display: inline-flex; align-items: center; gap: 2px; }
+.idiomas a, .idiomas__actual {
+  font-size: 13px; font-weight: 600; letter-spacing: .06em; line-height: 1;
+  padding: 8px 11px; border-radius: var(--r-pill); color: var(--meta); text-decoration: none;
+  transition: background var(--t), color var(--t);
+}
+.idiomas a:hover { color: #fff; background: rgb(255 255 255 / .06); }
+.idiomas__actual { color: #fff; background: rgb(255 255 255 / .08); }
+.nav__idiomas { display: none; }
+
+@media (max-width: 760px) {
+  .idioma-menu { display: none; }
+  .nav .nav__idiomas {
+    display: flex; gap: 4px; margin: 6px 8px 2px; padding-top: 12px; border-top: 1px solid var(--linea);
+    opacity: 0; transition: opacity .2s ease;
+  }
+  .nav.is-open .nav__idiomas { opacity: 1; transition: opacity .3s ease .2s; }
+  .nav .nav__idiomas a, .nav .nav__idiomas .idiomas__actual {
+    display: inline-flex; font-family: var(--fuente); font-size: 14px; font-weight: 600; letter-spacing: .06em;
+    padding: 10px 14px; border-radius: var(--r-pill); opacity: 1; transform: none;
+  }
+  .nav .nav__idiomas a { color: var(--suave); }
+  .nav .nav__idiomas a::after { content: none; }
+}

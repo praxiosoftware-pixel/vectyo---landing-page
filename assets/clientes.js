@@ -13,11 +13,33 @@
 
   var LIB = "https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/";
   var ESTILO_BASE = "https://tiles.openfreemap.org/styles/dark";
+  /* Textos en cada idioma (la página en inglés está en en/, la de portugués en pt/) */
+  var IDIOMA = (document.documentElement.lang || "es").slice(0, 2);
+  var TX = {
+    es: { webs: "Webs", ia: "IA y bots", redes: "Redes", marca: "Marca", clientes: "Clientes", mundo: "Vectyo en el mundo",
+          operando: "Operando en", entregado: "Proyecto entregado", enMarcha: "Servicio en marcha", logo: "Logo de ", cerrar: "Cerrar",
+          pausar: "Pausar el recorrido automático", reanudar: "Reanudar el recorrido automático",
+          win: "Usá Ctrl + rueda para acercar el mapa", mac: "Usá ⌘ + rueda para acercar el mapa", movil: "Usá dos dedos para mover el mapa", paises: {} },
+    en: { webs: "Websites", ia: "AI & bots", redes: "Social", marca: "Brand", clientes: "Clients", mundo: "Vectyo around the world",
+          operando: "Working in", entregado: "Project delivered", enMarcha: "Service in progress", logo: "Logo of ", cerrar: "Close",
+          pausar: "Pause the automatic tour", reanudar: "Resume the automatic tour",
+          win: "Use Ctrl + scroll to zoom the map", mac: "Use ⌘ + scroll to zoom the map", movil: "Use two fingers to move the map",
+          paises: { "España": "Spain", "México": "Mexico", "Brasil": "Brazil", "Perú": "Peru", "Panamá": "Panama", "Estados Unidos": "United States" } },
+    pt: { webs: "Sites", ia: "IA e bots", redes: "Redes", marca: "Marca", clientes: "Clientes", mundo: "Vectyo no mundo",
+          operando: "Atuando em", entregado: "Projeto entregue", enMarcha: "Serviço em andamento", logo: "Logo de ", cerrar: "Fechar",
+          pausar: "Pausar o passeio automático", reanudar: "Retomar o passeio automático",
+          win: "Use Ctrl + roda do mouse para aproximar o mapa", mac: "Use ⌘ + roda do mouse para aproximar o mapa", movil: "Use dois dedos para mover o mapa",
+          paises: { "España": "Espanha", "México": "México", "Brasil": "Brasil", "Perú": "Peru", "Panamá": "Panamá", "Estados Unidos": "Estados Unidos" } }
+  };
+  var T = TX[IDIOMA] || TX.es;
+  function pais(p) { return T.paises[p] || p; }
+  var RAIZ_WEB = document.documentElement.getAttribute("data-raiz") || "";
+
   var SERVICIOS = {
-    webs:  { nombre: "Webs",      color: "#3b82f6" },
-    ia:    { nombre: "IA y bots", color: "#ccddf1" },
-    redes: { nombre: "Redes",     color: "#c77d9a" },
-    marca: { nombre: "Marca",     color: "#ffffff" }
+    webs:  { nombre: T.webs,  color: "#3b82f6" },
+    ia:    { nombre: T.ia,    color: "#ccddf1" },
+    redes: { nombre: T.redes, color: "#c77d9a" },
+    marca: { nombre: T.marca, color: "#ffffff" }
   };
   var CHEVRON = '<svg viewBox="0 0 113 90" aria-hidden="true"><path fill-rule="evenodd" d="M0 0 L40 0 L77 45 L40 90 L0 90 L37 45 Z M51.5 45 L22.72 80 L33.72 80 L62.5 45 L33.72 10 L22.72 10 Z M52 0 L76 0 L113 45 L76 90 L52 90 L89 45 Z"/></svg>';
   var ICONO_LUGAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
@@ -72,7 +94,7 @@
     if (c.logo) return c.logo;
     var n = normalizar(c.negocio);
     var hit = LOGOS.filter(function (l) { return n === l.clave || n.indexOf(l.clave + " ") === 0; })[0];
-    return hit ? "assets/logos/" + hit.archivo : "";
+    return hit ? RAIZ_WEB + "assets/logos/" + hit.archivo : "";
   }
   function iniciales(nombre) {
     var p = String(nombre || "").replace(/^Ejemplo · /, "").split(/[\s·-]+/).filter(Boolean);
@@ -91,7 +113,7 @@
   function banner(c) {
     var src = logoDe(c), monto = montoDe(c);
     var logo = src
-      ? '<img class="ficha-mapa__logo" src="' + esc(src) + '" alt="Logo de ' + esc(c.negocio) + '" width="76" height="76" decoding="async">'
+      ? '<img class="ficha-mapa__logo" src="' + esc(src) + '" alt="' + esc(T.logo + c.negocio) + '" width="76" height="76" decoding="async">'
       : '<span class="ficha-mapa__logo ficha-mapa__logo--letras" aria-hidden="true">' + esc(iniciales(c.negocio)) + "</span>";
     return '<div class="ficha-mapa__banner">' + logo + (monto ? '<strong class="ficha-mapa__monto">' + esc(monto) + "</strong>" : "") + "</div>";
   }
@@ -148,15 +170,15 @@
   }
   function actualizarLugar() {
     if (!mapa) return;
-    if (mapa.getZoom() < 3.8 || !ciudades.length) return ponerLugar("Clientes", "Vectyo en el mundo");
+    if (mapa.getZoom() < 3.8 || !ciudades.length) return ponerLugar(T.clientes, T.mundo);
     var c = mapa.getCenter(), centro = { lat: c.lat, lng: c.lng }, mejor = null, dMejor = Infinity;
     ciudades.forEach(function (x) { var d = distanciaKm(centro, x); if (d < dMejor) { dMejor = d; mejor = x; } });
-    if (mejor && dMejor < 400) ponerLugar("Operando en", mejor.ciudad + ", " + mejor.pais);
-    else ponerLugar("Clientes", "Vectyo en el mundo");
+    if (mejor && dMejor < 400) ponerLugar(T.operando, mejor.ciudad + ", " + pais(mejor.pais));
+    else ponerLugar(T.clientes, T.mundo);
   }
 
   /* ---------- estilo: solo tierra, agua, fronteras y nombres ---------- */
-  var NOMBRE_ES = ["coalesce", ["get", "name:es"], ["get", "name:latin"], ["get", "name"]];
+  var NOMBRE_ES = ["coalesce", ["get", "name:" + (TX[IDIOMA] ? IDIOMA : "es")], ["get", "name:latin"], ["get", "name"]];  /* nombres en el idioma de la página */
   function pintura(capa, props) { capa.paint = Object.assign({}, capa.paint || {}, props); }
 
   function armarEstilo(base) {
@@ -219,9 +241,9 @@
     var n = document.createElement("div");
     n.innerHTML = banner(c) + chips(c) +
       "<h2>" + esc(c.negocio) + "</h2>" +
-      '<p class="ficha-mapa__lugar">' + ICONO_LUGAR + esc(c.ciudad + ", " + c.pais) + "</p>" +
-      '<p class="ficha-mapa__estado' + (c.estado === "entregado" ? " is-entregado" : "") + '">' + (c.estado === "entregado" ? "Proyecto entregado" : "Servicio en marcha") + "</p>" +
-      '<button type="button" class="ficha-mapa__cerrar" aria-label="Cerrar">×</button>';
+      '<p class="ficha-mapa__lugar">' + ICONO_LUGAR + esc(c.ciudad + ", " + pais(c.pais)) + "</p>" +
+      '<p class="ficha-mapa__estado' + (c.estado === "entregado" ? " is-entregado" : "") + '">' + (c.estado === "entregado" ? T.entregado : T.enMarcha) + "</p>" +
+      '<button type="button" class="ficha-mapa__cerrar" aria-label="' + T.cerrar + '">×</button>';
     n.querySelector(".ficha-mapa__cerrar").addEventListener("click", cerrar);
     var img = n.querySelector("img.ficha-mapa__logo");   /* si el archivo no está, quedan las iniciales */
     if (img) img.addEventListener("error", function () {
@@ -241,7 +263,7 @@
     if (volar) {
       detenerRecorrido(true);
       trazar(null, null);
-      ponerLugar("Operando en", c.ciudad + ", " + c.pais);
+      ponerLugar(T.operando, c.ciudad + ", " + pais(c.pais));
       mapa.flyTo({ center: [c.lng, c.lat], zoom: Math.max(mapa.getZoom(), ZOOM_CIUDAD), duration: quieto ? 0 : 2200, essential: true });
     }
   }
@@ -268,14 +290,14 @@
     enRecorrido = true;
     if (paso === ciudades.length) {               /* vuelta al mundo entre vueltas */
       trazar(null, null);
-      ponerLugar("Clientes", "Vectyo en el mundo");
+      ponerLugar(T.clientes, T.mundo);
       mapa.flyTo({ center: MUNDO.center, zoom: MUNDO.zoom, duration: 4500, essential: false });
       mapa.once("moveend", function () { if (mio !== turno) return; enRecorrido = false; esperar(siguienteParada, 4000); });
       return;
     }
     var c = ciudades[paso];
     trazar(anterior, c);                           /* la línea muestra cuánto se viaja */
-    ponerLugar("Operando en", c.ciudad + ", " + c.pais);
+    ponerLugar(T.operando, c.ciudad + ", " + pais(c.pais));
     mapa.flyTo({ center: [c.lng, c.lat], zoom: ZOOM_CIUDAD, duration: 4800, curve: 1.8, essential: false });
     mapa.once("moveend", function () { if (mio !== turno) return; enRecorrido = false; esperar(siguienteParada, 3200); });
   }
@@ -296,7 +318,7 @@
   }
   function actualizarBotonRecorrido() {
     btnRecorrido.setAttribute("aria-pressed", recorridoOn ? "true" : "false");
-    btnRecorrido.setAttribute("aria-label", recorridoOn ? "Pausar el recorrido automático" : "Reanudar el recorrido automático");
+    btnRecorrido.setAttribute("aria-label", recorridoOn ? T.pausar : T.reanudar);
   }
   btnRecorrido.addEventListener("click", function () {
     if (btnRecorrido.getAttribute("aria-pressed") === "true") { clearTimeout(reanudar); detenerRecorrido(false); }
@@ -330,7 +352,7 @@
     var ul = document.querySelector("[data-lista-clientes]");
     if (!seccion || !ul || !clientes.length) return;
     ul.innerHTML = clientes.map(function (c, i) {
-      return '<li tabindex="0" data-i="' + i + '"><strong>' + esc(c.negocio) + "</strong><span>" + esc(c.ciudad + ", " + c.pais) + "</span>" + chips(c) + "</li>";
+      return '<li tabindex="0" data-i="' + i + '"><strong>' + esc(c.negocio) + "</strong><span>" + esc(c.ciudad + ", " + pais(c.pais)) + "</span>" + chips(c) + "</li>";
     }).join("");
     ul.querySelectorAll("li").forEach(function (li) {
       var ir = function () { raiz.scrollIntoView({ behavior: quieto ? "auto" : "smooth" }); if (mapa) abrir(clientes[Number(li.dataset.i)], true); };
@@ -352,9 +374,9 @@
       attributionControl: false,
       cooperativeGestures: tactil,   /* en el celular: dos dedos para mover, uno para bajar la página */
       locale: {
-        "CooperativeGesturesHandler.WindowsHelpText": "Usá Ctrl + rueda para acercar el mapa",
-        "CooperativeGesturesHandler.MacHelpText": "Usá ⌘ + rueda para acercar el mapa",
-        "CooperativeGesturesHandler.MobileHelpText": "Usá dos dedos para mover el mapa"
+        "CooperativeGesturesHandler.WindowsHelpText": T.win,
+        "CooperativeGesturesHandler.MacHelpText": T.mac,
+        "CooperativeGesturesHandler.MobileHelpText": T.movil
       }
     });
     mapa.touchZoomRotate.disableRotation();

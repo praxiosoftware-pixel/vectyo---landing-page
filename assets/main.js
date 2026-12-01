@@ -14,6 +14,15 @@ const VECTYO = {
 };
 
 document.documentElement.classList.add("js");
+
+/* Idioma de la página (es, en o pt). Las versiones en inglés y portugués están en en/ y pt/. */
+const IDIOMA = (document.documentElement.lang || "es").slice(0, 2);
+const TEXTOS_JS = {
+  es: { hola: "Hola Vectyo!", vi: (t) => `Hola Vectyo! Vi "${t}" en su web y quiero algo así para mi negocio`, pieza: (t, n, de) => `${t}, pieza ${n} de ${de}` },
+  en: { hola: "Hi Vectyo!", vi: (t) => `Hi Vectyo! I saw "${t}" on your website and I'd like something like it for my business`, pieza: (t, n, de) => `${t}, piece ${n} of ${de}` },
+  pt: { hola: "Olá, Vectyo!", vi: (t) => `Olá, Vectyo! Vi "${t}" no site de vocês e quero algo assim para o meu negócio`, pieza: (t, n, de) => `${t}, peça ${n} de ${de}` },
+};
+const T = TEXTOS_JS[IDIOMA] || TEXTOS_JS.es;
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /* ---------- Medición: cada clic a WhatsApp o Instagram es un evento ----------
@@ -48,7 +57,7 @@ const waLink = (mensaje) => `https://wa.me/${VECTYO.whatsapp}?text=${encodeURICo
 /* ---------- Links de WhatsApp e Instagram ---------- */
 const prepararWa = (raiz = document) =>
   raiz.querySelectorAll("[data-wa]").forEach((a) => {
-    a.href = waLink(a.dataset.wa || "Hola Vectyo!");
+    a.href = waLink(a.dataset.wa || T.hola);
     a.target = "_blank";
     a.rel = "noopener";
   });
@@ -288,12 +297,12 @@ if (visor && typeof visor.showModal === "function") {
         ...piezas.map((src, n) => {
           const img = new Image();
           img.src = src;
-          img.alt = `${shot.dataset.titulo}, pieza ${n + 1} de ${piezas.length}`;
+          img.alt = T.pieza(shot.dataset.titulo, n + 1, piezas.length);
           img.loading = n < 3 ? "eager" : "lazy";
           return img;
         })
       );
-      cta.dataset.wa = `Hola Vectyo! Vi "${shot.dataset.titulo}" en su web y quiero algo así para mi negocio`;
+      cta.dataset.wa = T.vi(shot.dataset.titulo);
       prepararWa(visor);
       visor.showModal();
       pista.scrollLeft = 0;
@@ -305,3 +314,12 @@ if (visor && typeof visor.showModal === "function") {
 
 /* ---------- Año del footer ---------- */
 document.querySelectorAll("[data-year]").forEach((el) => (el.textContent = new Date().getFullYear()));
+
+/* ---------- Idioma: el que se elige a mano queda guardado (lo lee la detección del <head>) ---------- */
+document.querySelectorAll("[data-idioma]").forEach((a) =>
+  a.addEventListener("click", () => { try { localStorage.setItem("vectyo-idioma", a.dataset.idioma); } catch { /* sin storage */ } }));
+const menuIdioma = document.querySelector(".idioma-menu");
+if (menuIdioma) {
+  document.addEventListener("click", (e) => { if (menuIdioma.open && !menuIdioma.contains(e.target)) menuIdioma.open = false; });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") menuIdioma.open = false; });
+}
