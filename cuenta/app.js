@@ -249,13 +249,16 @@ async function iniciar() {
   // Link de amigo (#/amigo/CODIGO): se recuerda para después de entrar o de armar el perfil.
   const codLink = location.hash.match(/^#\/amigo\/([^/?#]+)/)?.[1];
   if (codLink) sessionStorage.setItem('vy-amigo', decodeURIComponent(codLink));
+  // Link de acceso de cliente (#/vincular/CODIGO): se guarda y se canjea al entrar.
+  const codInv = location.hash.match(/^#\/vincular\/([^/?#]+)/)?.[1];
+  if (codInv) { sessionStorage.setItem('vy-invita', decodeURIComponent(codInv)); history.replaceState(null, '', location.pathname + location.search); }
   try {
     await datos.completarRetorno(); // al volver de Google, Facebook, etc.
   } catch (e) { return pantallaLogin(e.message); }
   try {
     const ses = await datos.sesion();
     // Desde la web (auditoría) se llega a #/crear: abre directo el registro.
-    if (!ses) return location.hash === '#/crear' ? pantallaRegistro() : pantallaLogin();
+    if (!ses) return location.hash === '#/crear' || sessionStorage.getItem('vy-invita') ? pantallaRegistro() : pantallaLogin();
     // La sesión sobrevive al cierre de la pestaña, pero se corta tras X horas sin uso.
     const ultimo = Number(localStorage.getItem('vy-ultimo') || 0);
     if (ultimo && Date.now() - ultimo > limiteInactividad()) return salir('Se cerró la sesión por inactividad.');
@@ -265,6 +268,12 @@ async function iniciar() {
     // no le da el perfil y tiene el código activado, se lo pide igual.
     const mfa = await datos.estadoMfa();
     if (mfa.nivel !== 'aal2' && await datos.entroConClave()) return pantallaMfa(mfa);
+    const invita = sessionStorage.getItem('vy-invita');
+    if (invita) {
+      sessionStorage.removeItem('vy-invita');
+      try { await datos.canjearInvitacion(invita); sessionStorage.setItem('vy-aviso', '¡Listo! Ya tenés tu panel de cliente en Vectyo.'); }
+      catch (e) { sessionStorage.setItem('vy-error-invita', e.message); }
+    }
     yo = await datos.perfil();
     if (!yo && mfa.nivel !== 'aal2' && mfa.factor) return pantallaMfa(mfa);
     if (!yo) return pantallaSinPermiso();
@@ -274,8 +283,12 @@ async function iniciar() {
     aplicarMenu(yo.menu_pos || localStorage.getItem('vy-menu'));
     if (!sessionStorage.getItem('vy-ingreso')) { sessionStorage.setItem('vy-ingreso', '1'); datos.registrarIngreso().catch(() => {}); }
     vigilarInactividad();
-    if (!yo.perfil_completo) return pantallaBienvenida();
+    if (!yo.perfil_completo && !esCliente()) return pantallaBienvenida();
     entrarAlPanel();
+    for (const [k, mal] of [['vy-aviso', false], ['vy-error-invita', true]]) {
+      const m = sessionStorage.getItem(k);
+      if (m) { sessionStorage.removeItem(k); setTimeout(() => aviso(m, mal), 400); }
+    }
   } catch (e) {
     console.error(e);
     pantallaLogin(e.message);
@@ -415,7 +428,8 @@ function pantallaLogin(msg) {
     h('p', { class: 'chico suave pie-login' }, '¿No tenés cuenta? ', h('button', { class: 'link', type: 'button', text: 'Crear cuenta', onclick: () => pantallaRegistro() }));
   const accesos = botonesAcceso(error);
   poner($app, caja(h('h1', { text: 'Entrá a Vectyo' }),
-    h('p', { class: 'suave', text: accesos ? 'Elegí cómo entrar.' : 'Entrá con tu mail y contraseña.' }), accesos, form, registro));
+    h('p', { class: 'suave', text: sessionStorage.getItem('vy-invita') ? 'Entrá para abrir tu panel de cliente. Si todavía no tenés cuenta, creala abajo.'
+      : accesos ? 'Elegí cómo entrar.' : 'Entrá con tu mail y contraseña.' }), accesos, form, registro));
 }
 
 function pantallaRegistro() {
@@ -450,8 +464,11 @@ function pantallaRegistro() {
       } else await iniciar();
     } catch (e) { error.textContent = e.message; btn.disabled = false; }
   });
-  poner($app, caja(h('h1', { text: 'Creá tu cuenta de socio' }),
-    h('p', { class: 'suave', text: 'Sumate a la comunidad Vectyo. Después armás tu perfil, y lo que cargues como personal lo ven solo vos y el administrador.' }),
+  const invitado = !!sessionStorage.getItem('vy-invita');
+  poner($app, caja(h('h1', { text: invitado ? 'Creá tu cuenta de cliente' : 'Creá tu cuenta de socio' }),
+    h('p', { class: 'suave', text: invitado
+      ? 'Vectyo te invitó a tu panel: vas a poder completar los datos de tu empresa, ver cómo va tu proyecto y escribirnos.'
+      : 'Sumate a la comunidad Vectyo. Después armás tu perfil, y lo que cargues como personal lo ven solo vos y el administrador.' }),
     botonesAcceso(error), form));
 }
 
@@ -492,7 +509,10 @@ async function pantallaMfa(mfa) {
 }
 
 function pantallaSinPermiso() {
+  const errInv = sessionStorage.getItem('vy-error-invita');
+  sessionStorage.removeItem('vy-error-invita');
   poner($app, caja(h('h1', { text: 'Tu cuenta está esperando aprobación' }),
+    errInv ? h('p', { class: 'error', text: errInv }) : null,
     h('p', { class: 'suave', text: 'Ya está creada. Luciano tiene que aprobarla para que puedas ver el panel. Avisale, y cuando la apruebe volvé a entrar.' }),
     h('button', { class: 'btn sec ancho', text: 'Salir', onclick: salir })));
 }
@@ -532,6 +552,7 @@ function vigilarInactividad() {
 // ------------------------------------------------------------------
 let $main;
 function secciones() {
+  if (esCliente()) return [['#/empresa', 'Mi empresa', 'clientes'], ['#/chat', 'Chat con Vectyo', 'enviar']];
   const l = [['#/clientes', 'Clientes', 'clientes'], ['#/work', 'Work Now', 'agenda'], ['#/finanzas', 'Finanzas', 'finanzas']];
   if (esAdmin()) l.push(['#/mapa', 'Mapa', 'mapa'], ['#/registro', 'Registro', 'registro']);
   l.push(['#/red', 'Red', 'red'], ['#/perfil', 'Perfil', 'perfil']);
@@ -540,8 +561,8 @@ function secciones() {
 // Entra al panel ya armado. Si llegó con un link de amigo, va directo a esa solicitud.
 function entrarAlPanel(destino) {
   armarMarco();
-  escucharRed();
-  const cod = sessionStorage.getItem('vy-amigo');
+  if (!esCliente()) escucharRed();
+  const cod = esCliente() ? null : sessionStorage.getItem('vy-amigo');
   const nuevo = cod ? '#/amigo/' + encodeURIComponent(cod) : destino;
   if (nuevo && location.hash !== nuevo) location.hash = nuevo; // el cambio de dirección dispara ruta()
   else ruta();
@@ -556,16 +577,16 @@ function armarMarco() {
   $main = h('main', { id: 'contenido' });
   poner($app, 
     h('header', { class: 'barra' },
-      h('a', { class: 'marca', href: '#/clientes' }, h('img', { class: 'logo-claro', src: 'isotipo-ciruela.svg', alt: '' }), h('img', { class: 'logo-oscuro', src: 'isotipo.svg', alt: '' }), 'VECTYO'),
+      h('a', { class: 'marca', href: esCliente() ? '#/empresa' : '#/clientes' }, h('img', { class: 'logo-claro', src: 'isotipo-ciruela.svg', alt: '' }), h('img', { class: 'logo-oscuro', src: 'isotipo.svg', alt: '' }), 'VECTYO'),
       nav,
       h('div', { class: 'usuario' },
-        h('a', { class: 'yo-mini', href: '#/perfil', title: 'Mi perfil' }, avatarPerfil(yo, 'mini'), h('span', { class: 'quien suave chico', text: yo.nombre })),
+        h('a', { class: 'yo-mini', href: esCliente() ? '#/empresa' : '#/perfil', title: esCliente() ? 'Mi empresa' : 'Mi perfil' }, avatarPerfil(yo, 'mini'), h('span', { class: 'quien suave chico', text: yo.nombre })),
         h('button', { class: 'btn sec mini', onclick: () => salir() }, icono('salir'), 'Salir'))),
     MODO_DEMO ? h('div', { class: 'demo', text: 'Modo demo: datos inventados, solo en esta compu. Nada se guarda.' }) : null,
     $main,
     tabbar,
-    h('button', { class: 'fab', 'aria-label': 'Cargar algo nuevo', title: 'Cargar algo nuevo', onclick: hojaNuevo }, icono('mas')));
-  actualizarAvisosRed();
+    esCliente() ? null : h('button', { class: 'fab', 'aria-label': 'Cargar algo nuevo', title: 'Cargar algo nuevo', onclick: hojaNuevo }, icono('mas')));
+  if (!esCliente()) actualizarAvisosRed();
 }
 function marcarNav() {
   let actual = location.hash.split('?')[0].split('/')[1] || 'clientes';
@@ -632,7 +653,8 @@ async function ruta() {
   }
   poner($main, h('p', { class: 'cargando', text: 'Cargando…' }));
   try {
-    if (seccion === 'cliente' && id) await vistaFicha(decodeURIComponent(id));
+    if (esCliente()) await vistaPortal(seccion === 'chat' ? 'chat' : 'empresa');
+    else if (seccion === 'cliente' && id) await vistaFicha(decodeURIComponent(id));
     else if (seccion === 'work') await vistaWorkNow();
     else if (['finanzas', 'plata', 'analytics'].includes(seccion)) await vistaFinanzas();
     else if (seccion === 'mapa' && esAdmin()) await vistaMapa();
@@ -1721,7 +1743,7 @@ async function vistaFicha(id) {
       h('div', { class: 'ficha-columnas' }, panelTareas(c, integrantes, tareas, recargar), panelFeed(feed, integrantes))) : null,
     h('div', { class: 'ficha-columnas' },
       h('div', { class: 'columna' }, panelPrivacidad(c, integrantes, nombreDueno, recargar, amigosParaSumar), pPersona, pDatos, pNotas),
-      h('div', { class: 'columna' }, pPlata, pArchivos, pHistorial)));
+      h('div', { class: 'columna' }, panelDatosDelCliente(c), pPlata, pArchivos, pHistorial)));
 }
 
 // Privacidad del cliente: quién lo ve, integrantes y cambio personal ↔ compartido.
@@ -2354,6 +2376,218 @@ function abrirTareaDesignada(id) {
       } catch (e) { aviso(e.message, true); dlg.close(); }
     })();
   });
+}
+
+// ------------------------------------------------------------------
+// Portal de clientes (SQL 20): "Mi empresa", estado del proyecto y chat con Vectyo.
+// El cliente entra con rol "cliente" y solo ve esto. Vectyo lo maneja desde la ficha.
+// ------------------------------------------------------------------
+const esCliente = () => yo?.rol === 'cliente';
+const ESTADOS_PROYECTO = [['sin-empezar', 'Sin empezar'], ['en-curso', 'En curso'], ['en-revision', 'En revisión'], ['entregado', 'Entregado'], ['en-pausa', 'En pausa']];
+const nombreEstadoProyecto = (v) => (ESTADOS_PROYECTO.find(([k]) => k === v) || [v, 'Sin empezar'])[1];
+const CAMPOS_EMPRESA = [
+  ['Datos del negocio', [
+    ['nombre_comercial', 'Nombre comercial'], ['razon_social', 'Razón social'], ['cuit', 'CUIT'], ['rubro', 'Rubro'],
+    ['que_vende', 'Qué vendés u ofrecés', 'area'], ['direccion', 'Dirección'], ['horarios', 'Horarios de atención'],
+    ['contacto_nombre', 'Persona de contacto'], ['contacto_telefono', 'Teléfono de contacto'], ['contacto_email', 'Mail de contacto']]],
+  ['Redes y web', [
+    ['instagram', 'Instagram'], ['facebook', 'Facebook'], ['tiktok', 'TikTok'], ['web', 'Página web'],
+    ['google_maps', 'Link de Google Maps'], ['whatsapp', 'WhatsApp del negocio']]],
+  ['Público y objetivos', [
+    ['publico', 'A quién le vendés (tu cliente ideal)', 'area'], ['competencia', 'Tu competencia (nombres, links)', 'area'],
+    ['objetivos', 'Qué querés lograr con Vectyo', 'area']]],
+];
+const TODOS_CAMPOS_EMPRESA = CAMPOS_EMPRESA.flatMap(([, cs]) => cs.map(([k]) => k));
+
+// Formulario "Mi empresa" (lo usan el cliente y Vectyo).
+function formEmpresa(p = {}) {
+  return h('div', { class: 'empresa-form' }, CAMPOS_EMPRESA.map(([titulo, cs]) =>
+    h('fieldset', { class: 'empresa-grupo' }, h('legend', { text: titulo }),
+      h('div', { class: 'grilla-form' }, cs.map(([k, et, tipo]) => campo(et,
+        tipo === 'area' ? area(k, p[k], { rows: 3, maxlength: 2000 }) : inp(k, p[k], { maxlength: 300, type: k === 'contacto_email' ? 'email' : 'text' }),
+        tipo === 'area' ? 'entera' : ''))))));
+}
+function leerEmpresa(form) {
+  const fd = new FormData(form), out = {};
+  for (const k of TODOS_CAMPOS_EMPRESA) if (form.elements[k]) out[k] = String(fd.get(k) ?? '').trim() || null;
+  return out;
+}
+const completitud = (p) => (p ? TODOS_CAMPOS_EMPRESA.filter((k) => p[k]).length : 0);
+
+// Chat del portal (mismo hilo para el cliente y para Vectyo).
+function chatPortal(cid, { alto = 420 } = {}) {
+  const hilo = h('ul', { class: 'td-hilo portal-hilo' });
+  hilo.style.maxHeight = alto + 'px';
+  const error = h('p', { class: 'error' });
+  const texto = area('texto', '', { rows: 2, maxlength: 4000, placeholder: esCliente() ? 'Escribí tu pedido, cambio o información…' : 'Escribile al cliente…' });
+  const archivo = h('input', { type: 'file', hidden: true, accept: '.pdf,.jpg,.jpeg,.png,.webp,.svg,.doc,.docx,.xls,.xlsx,.txt,.csv,.zip' });
+  const nombreArch = h('span', { class: 'chico suave td-arch-nombre' });
+  archivo.addEventListener('change', () => { const f = archivo.files[0]; nombreArch.textContent = f ? `${f.name} · ${pesoLindo(f.size)}` : ''; });
+  const enviar = h('button', { class: 'btn', type: 'submit' }, icono('enviar'), 'Enviar');
+  const form = h('form', { class: 'td-escribir', novalidate: true }, texto,
+    h('div', { class: 'td-escribir-pie' },
+      h('button', { class: 'btn sec mini', type: 'button', onclick: () => archivo.click() }, icono('clip'), 'Adjuntar'),
+      nombreArch, archivo, enviar), error,
+    h('p', { class: 'chico suave portal-aviso' }, icono('candado'), h('span', { text: 'No mandes contraseñas ni claves por acá. Si hace falta un acceso, lo coordinamos por otro medio.' })));
+  let ultimo = '';
+  async function cargar() {
+    const msjs = await datos.chatDeCliente(cid);
+    const firma = msjs.map((m) => m.id).join();
+    if (firma === ultimo) return;
+    ultimo = firma;
+    poner(hilo, msjs.length ? msjs.map((m) => {
+      const mio = m.autor_id === yo.id;
+      const quien = mio ? 'Vos' : (m.autor_nombre || (m.de_cliente ? 'Cliente' : 'Vectyo')) + (!esCliente() && m.de_cliente ? ' (cliente)' : '');
+      const adj = m.adjunto_path ? h('button', { class: 'td-adjunto', type: 'button', onclick: async () => {
+        try { const u = await datos.urlAdjuntoPortal(m.adjunto_path); if (u) window.open(u, '_blank', 'noopener'); } catch (e) { aviso(e.message, true); } } },
+        icono('clip'), h('span', { text: m.adjunto_nombre || 'Archivo' }), m.adjunto_tamano ? h('span', { class: 'suave chico', text: pesoLindo(m.adjunto_tamano) }) : null) : null;
+      return h('li', { class: 'td-msj' + (mio ? ' mio' : '') + (m.de_cliente ? ' de-cliente' : '') },
+        h('span', { class: 'td-msj-quien chico suave', text: quien + ' · ' + haceCuanto(m.creado_en) }),
+        m.texto ? h('p', { class: 'td-msj-texto', text: m.texto }) : null, adj);
+    }) : h('li', { class: 'suave chico', text: esCliente() ? 'Todavía no hay mensajes. Escribinos lo que necesites.' : 'Todavía no hay mensajes con este cliente.' }));
+    hilo.scrollTop = hilo.scrollHeight;
+  }
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const f = archivo.files[0], tx = texto.value.trim();
+    if (!tx && !f) { error.textContent = 'Escribí algo o adjuntá un archivo.'; return; }
+    enviar.disabled = true; error.textContent = '';
+    try { await datos.enviarChatCliente(cid, tx, f); texto.value = ''; archivo.value = ''; nombreArch.textContent = ''; await cargar(); }
+    catch (e) { error.textContent = e.message; }
+    finally { enviar.disabled = false; }
+  });
+  const caja = h('div', { class: 'portal-chat' }, hilo, form);
+  cargar().catch((e) => { error.textContent = e.message; });
+  // Se actualiza solo mientras está en pantalla.
+  const reloj = setInterval(() => { if (!caja.isConnected) clearInterval(reloj); else cargar().catch(() => {}); }, 20000);
+  return caja;
+}
+
+// ----- Del lado de Vectyo: recuadro "Datos del cliente" en la ficha -----
+function panelDatosDelCliente(c) {
+  const seccion = h('section', { class: 'panel portal-panel' }, h('h2', {}, icono('perfil'), 'Datos del cliente'), h('p', { class: 'suave chico', text: 'Cargando…' }));
+  async function pintar() {
+    let portal, accesos;
+    try { [portal, accesos] = await Promise.all([datos.portalDeCliente(c.id), datos.accesosDeCliente(c.id)]); }
+    catch (e) {
+      console.warn(e);
+      poner(seccion, h('h2', {}, icono('perfil'), 'Datos del cliente'),
+        h('p', { class: 'suave chico', text: esAdmin() ? 'Para usar esto falta correr 20-portal-clientes.sql en Supabase (ver INSTALACION.md).' : 'Todavía no está disponible.' }));
+      return;
+    }
+    const n = completitud(portal), total = TODOS_CAMPOS_EMPRESA.length;
+    const estado = sel('estado_proyecto', ESTADOS_PROYECTO, portal?.estado_proyecto || 'sin-empezar');
+    const nota = inp('estado_nota', portal?.estado_nota || '', { maxlength: 500, placeholder: 'Ej: Diseñando la home. La vemos el viernes.' });
+    const guardarEstado = h('button', { class: 'btn sec mini', type: 'button', text: 'Guardar estado', onclick: async () => {
+      try { await datos.guardarPortal(c.id, { estado_proyecto: estado.value, estado_nota: nota.value.trim() || null }); aviso('Estado guardado. El cliente lo ve en su panel.'); }
+      catch (e) { aviso(e.message, true); } } });
+    poner(seccion,
+      h('h2', {}, icono('perfil'), 'Datos del cliente',
+        h('span', { class: 'chip ' + (accesos.length ? 'td-terminada' : ''), text: accesos.length ? 'Con acceso' : 'Sin acceso' })),
+      accesos.length ? h('ul', { class: 'portal-accesos' }, accesos.map((a) => h('li', {},
+        h('span', {}, h('strong', { text: a.nombre }), h('span', { class: 'suave chico', text: ' · ' + (a.contacto || '') })),
+        esAdmin() ? h('button', { class: 'btn sec mini', type: 'button', text: 'Quitar acceso', onclick: async () => {
+          const ok = await dialogo({ titulo: 'Quitar el acceso', peligro: true, textoGuardar: 'Quitar',
+            cuerpo: h('p', { text: `${a.nombre} deja de ver el panel de ${c.nombre}. El chat y "Mi empresa" quedan guardados.` }),
+            alGuardar: () => datos.quitarAccesoCliente(c.id, a.usuario_id) });
+          if (ok) { aviso('Acceso quitado.'); pintar(); }
+        } }) : null)))
+        : h('p', { class: 'suave chico', text: 'Este cliente todavía no tiene cuenta en Vectyo. Con un link de invitación entra a su panel: completa los datos de su empresa y te escribe por el chat.' }),
+      esAdmin() ? h('button', { class: 'btn mini', type: 'button', onclick: () => invitarCliente(c) }, icono('mas'), accesos.length ? 'Otro link de acceso' : 'Dar acceso a Vectyo') : null,
+      h('div', { class: 'portal-estado' },
+        h('span', { class: 'suave chico', text: 'Estado del proyecto (lo ve el cliente)' }),
+        h('div', { class: 'portal-estado-fila' }, estado, guardarEstado), nota),
+      h('div', { class: 'portal-fila' },
+        h('span', {}, h('strong', { text: 'Mi empresa' }), h('span', { class: 'suave chico', text: ` · ${n} de ${total} datos completos` + (portal?.actualizado_en ? ` · ${haceCuanto(portal.actualizado_en)}` : '') })),
+        h('button', { class: 'btn sec mini', type: 'button', text: 'Ver y editar', onclick: async () => { if (await dialogoEmpresa(c, portal)) pintar(); } })),
+      h('div', { class: 'portal-fila' },
+        h('strong', { text: 'Chat con el cliente' }),
+        h('button', { class: 'btn sec mini', type: 'button', onclick: () => dialogoChatCliente(c) }, icono('enviar'), 'Abrir chat')));
+  }
+  pintar();
+  return seccion;
+}
+
+function dialogoEmpresa(c, portal) {
+  return dialogo({
+    titulo: 'Mi empresa · ' + c.nombre, cuerpo: formEmpresa(portal || {}),
+    alGuardar: async (_fd, form) => { await datos.guardarPortal(c.id, leerEmpresa(form)); aviso('Datos de la empresa guardados.'); return true; },
+  });
+}
+
+function dialogoChatCliente(c) {
+  const contenido = h('div', { class: 'contenido' });
+  const dlg = h('dialog', { class: 'dlg-ancho' }, contenido);
+  dlg.addEventListener('close', () => dlg.remove());
+  poner(contenido,
+    h('div', { class: 'td-cabeza' }, h('h2', { text: 'Chat con ' + c.nombre }),
+      h('button', { class: 'btn sec mini btn-icono', type: 'button', 'aria-label': 'Cerrar', onclick: () => dlg.close() }, '✕')),
+    chatPortal(c.id, { alto: 380 }));
+  document.body.append(dlg);
+  dlg.showModal();
+}
+
+async function invitarCliente(c) {
+  let cod;
+  try { cod = await datos.crearInvitacionCliente(c.id); } catch (e) { aviso(e.message, true); return; }
+  const link = location.origin + location.pathname + '#/vincular/' + cod;
+  const msj = `¡Hola! Te comparto el acceso a tu panel de Vectyo para ${c.nombre}. Ahí podés completar los datos de tu empresa, ver cómo va el proyecto y escribirnos: ${link}`;
+  const tel = String(c.whatsapp || '').replace(/\D/g, '');
+  const campoLink = inp('link', link, { readonly: true });
+  const contenido = h('div', { class: 'contenido' },
+    h('h2', { text: 'Link de acceso para ' + c.nombre }),
+    h('p', { class: 'suave', text: 'Mandáselo al cliente. Con este link crea su cuenta (con Google o con su mail) y queda vinculado a su empresa. Sirve una sola vez y vence en 7 días.' }),
+    campoLink,
+    h('div', { class: 'acciones' },
+      h('button', { class: 'btn sec', type: 'button', text: 'Copiar link', onclick: async () => {
+        try { await navigator.clipboard.writeText(link); aviso('Link copiado.'); } catch { campoLink.select(); aviso('Seleccioné el link: copialo con Ctrl+C.'); } } }),
+      h('a', { class: 'btn', href: `https://wa.me/${tel}?text=${encodeURIComponent(msj)}`, target: '_blank', rel: 'noopener' }, icono('enviar'), 'Mandar por WhatsApp'),
+      h('button', { class: 'btn sec', type: 'button', text: 'Cerrar', onclick: () => dlg.close() })));
+  const dlg = h('dialog', {}, contenido);
+  dlg.addEventListener('close', () => dlg.remove());
+  document.body.append(dlg);
+  dlg.showModal();
+}
+
+// ----- Del lado del cliente: su panel -----
+async function vistaPortal(seccion) {
+  const empresas = await datos.misEmpresas();
+  if (!empresas.length) {
+    poner($main, h('div', { class: 'panel' }, h('h1', { text: 'Tu panel de Vectyo' }),
+      h('p', { class: 'suave', text: 'Tu cuenta todavía no está vinculada a una empresa. Pedile a Vectyo un link de acceso.' })));
+    return;
+  }
+  const emp = empresas[0];
+  if (seccion === 'chat') {
+    poner($main,
+      h('div', { class: 'encabezado' }, h('h1', { text: 'Chat con Vectyo' }), h('span', { class: 'suave chico', text: emp.nombre })),
+      h('section', { class: 'panel' },
+        h('p', { class: 'suave chico', text: 'Mandanos información, pedidos o cambios. Podés adjuntar archivos (logos, fotos, textos) de hasta 10 MB.' }),
+        chatPortal(emp.cliente_id, { alto: 520 })));
+    return;
+  }
+  const portal = await datos.portalDeCliente(emp.cliente_id) || {};
+  const n = completitud(portal), total = TODOS_CAMPOS_EMPRESA.length;
+  const form = h('form', { novalidate: true }, formEmpresa(portal));
+  const guardar = h('button', { class: 'btn', type: 'submit', text: 'Guardar mis datos' });
+  form.append(h('div', { class: 'acciones' }, guardar));
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault(); guardar.disabled = true;
+    try { await datos.guardarPortal(emp.cliente_id, leerEmpresa(form)); aviso('¡Listo! Tus datos quedaron guardados.'); vistaPortal('empresa'); }
+    catch (e) { aviso(e.message, true); guardar.disabled = false; }
+  });
+  poner($main,
+    h('div', { class: 'encabezado' }, h('h1', { text: emp.nombre }),
+      h('span', { class: 'suave chico', text: `Hola, ${yo.nombre}. Este es tu panel de Vectyo.` })),
+    h('section', { class: 'panel portal-estado-cliente' },
+      h('span', { class: 'suave chico', text: 'Estado de tu proyecto' }),
+      h('div', { class: 'portal-estado-grande' }, h('span', { class: 'chip estado-' + (portal.estado_proyecto || 'sin-empezar'), text: nombreEstadoProyecto(portal.estado_proyecto || 'sin-empezar') }),
+        portal.estado_nota ? h('span', { text: portal.estado_nota }) : null),
+      h('a', { class: 'btn sec mini', href: '#/chat' }, icono('enviar'), 'Escribirle a Vectyo')),
+    h('section', { class: 'panel' },
+      h('h2', {}, 'Mi empresa', h('span', { class: 'chip', text: `${n} de ${total}` })),
+      h('p', { class: 'suave chico', text: 'Completá lo que sepas: con esto Vectyo arma tu web, tus redes y tus campañas. Lo podés cambiar cuando quieras.' }),
+      form));
 }
 
 async function vistaWorkNow() {

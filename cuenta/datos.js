@@ -281,6 +281,29 @@ function crearSupabase() {
     },
     urlAdjuntoTarea: (path) => urlFirmada('tareas', path, 300),
 
+    // Portal de clientes (SQL 20): "Mi empresa", estado del proyecto y chat con Vectyo.
+    portalDeCliente: (cid) => sel(sb.from('cliente_portal').select('*').eq('cliente_id', cid).maybeSingle()),
+    guardarPortal: (cid, campos) => sel(sb.from('cliente_portal').upsert({ ...campos, cliente_id: cid }).select().single()),
+    chatDeCliente: (cid) => sel(sb.from('cliente_chat').select('*').eq('cliente_id', cid).order('creado_en')),
+    async enviarChatCliente(cid, texto, archivo) {
+      const fila = { cliente_id: cid, texto: texto || null };
+      if (archivo) {
+        if (archivo.size > 10 * 1024 * 1024) throw new Error('El archivo pesa más de 10 MB.');
+        const limpio = archivo.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w.-]+/g, '-').slice(-80) || 'archivo';
+        const path = `${cid}/${crypto.randomUUID()}-${limpio}`;
+        const { error } = await sb.storage.from('portal').upload(path, archivo, { contentType: archivo.type || 'application/octet-stream', upsert: false });
+        falla(error);
+        Object.assign(fila, { adjunto_path: path, adjunto_nombre: archivo.name.slice(0, 200), adjunto_tipo: archivo.type || null, adjunto_tamano: archivo.size });
+      }
+      return sel(sb.from('cliente_chat').insert(fila).select().single());
+    },
+    urlAdjuntoPortal: (path) => urlFirmada('portal', path, 300),
+    async crearInvitacionCliente(cid) { const { data, error } = await sb.rpc('crear_invitacion_cliente', { cid }); falla(error); return data; },
+    async canjearInvitacion(cod) { const { data, error } = await sb.rpc('canjear_invitacion_cliente', { cod }); falla(error); return data; },
+    async accesosDeCliente(cid) { const { data, error } = await sb.rpc('accesos_de_cliente', { cid }); falla(error); return data || []; },
+    async quitarAccesoCliente(cid, uid) { const { error } = await sb.rpc('quitar_acceso_cliente', { cid, uid }); falla(error); },
+    async misEmpresas() { const { data, error } = await sb.rpc('mis_empresas'); falla(error); return data || []; },
+
     // Red: directorio, amigos por código y mensajes (solo entre amigos; lo hace cumplir la base).
     // IA (Claude): siempre a través de la función "ia" de Supabase. La página nunca ve la clave.
     async ia(accion, datosPedido) {
@@ -402,7 +425,7 @@ function crearSupabase() {
 function crearDemo() {
   const uid = () => crypto.randomUUID();
   const rolDemo = new URLSearchParams(location.search).get('rol');
-  const yo = { id: 'demo-luciano', nombre: 'Luciano (demo)', rol: ['equipo', 'usuario'].includes(rolDemo) ? rolDemo : 'admin',
+  const yo = { id: 'demo-luciano', nombre: 'Luciano (demo)', rol: ['equipo', 'usuario', 'cliente'].includes(rolDemo) ? rolDemo : 'admin',
     usuario: null, descripcion: null, fecha_nacimiento: null, mostrar_edad: true, foto_path: null, banner_path: null,
     instagram: null, tiktok: null, linkedin: null, x: null, web: null, whatsapp: null,
     tema: localStorage.getItem('vy-tema') || 'vectyo', fondo_path: null, menu_pos: localStorage.getItem('vy-menu') || 'izquierda',
@@ -437,6 +460,8 @@ function crearDemo() {
   ];
   // ?como=juan: el demo se ve como Juan (usuario e integrante del compartido).
   if (new URLSearchParams(location.search).get('como') === 'juan') Object.assign(yo, { id: 'demo-juan', nombre: 'Juan (demo)', rol: 'usuario', usuario: 'juanchi' });
+  // ?rol=cliente: el demo se ve como la cuenta de un cliente (portal).
+  if (yo.rol === 'cliente') Object.assign(yo, { id: 'demo-cliente', nombre: 'Marcela (cliente demo)', usuario: null });
   const otrosPerfiles = () => perfilesDemo.filter((x) => x.id !== yo.id);
   // Tareas y feed de prueba en el compartido (esta semana: Juan 3 tareas, Luciano 2).
   // Work Now de prueba: agenda y checklist de Luciano.
@@ -772,6 +797,37 @@ function crearDemo() {
       db.tmsj.push(m); return espera(m);
     },
     urlAdjuntoTarea: async (p) => fotos.get(p) || null,
+
+    // Portal de clientes (demo): ?rol=cliente se ve como el cliente del primer cliente cargado.
+    portalDeCliente(cid) { db.portal ||= {}; return espera(db.portal[cid] || null); },
+    guardarPortal(cid, campos) {
+      db.portal ||= {};
+      const previo = db.portal[cid] || { cliente_id: cid, estado_proyecto: 'sin-empezar', estado_nota: null };
+      const c = { ...campos };
+      if (yo.rol === 'cliente') { delete c.estado_proyecto; delete c.estado_nota; }
+      db.portal[cid] = { ...previo, ...c, actualizado_en: new Date().toISOString() };
+      return espera(db.portal[cid]);
+    },
+    chatDeCliente(cid) {
+      if (!db.cchat) {
+        const c0 = db.clientes[0];
+        db.cchat = c0 ? [{ id: uid(), cliente_id: c0.id, autor_id: LU, autor_nombre: 'Luciano Duca', de_cliente: false, texto: '¡Bienvenido a tu panel de Vectyo! Completá "Mi empresa" y escribinos acá lo que necesites.', creado_en: new Date(Date.now() - 864e5).toISOString(), adjunto_path: null, adjunto_nombre: null, adjunto_tipo: null, adjunto_tamano: null }] : [];
+      }
+      return espera(db.cchat.filter((m) => m.cliente_id === cid).sort((x, y) => x.creado_en.localeCompare(y.creado_en)));
+    },
+    enviarChatCliente(cid, texto, archivo) {
+      db.cchat ||= [];
+      const m = { id: uid(), cliente_id: cid, autor_id: yo.id, autor_nombre: yo.nombre, de_cliente: yo.rol === 'cliente', texto: texto || null, creado_en: new Date().toISOString(),
+        adjunto_path: null, adjunto_nombre: null, adjunto_tipo: null, adjunto_tamano: null };
+      if (archivo) { const p = uid(); fotos.set(p, URL.createObjectURL(archivo)); Object.assign(m, { adjunto_path: p, adjunto_nombre: archivo.name, adjunto_tipo: archivo.type, adjunto_tamano: archivo.size }); }
+      db.cchat.push(m); return espera(m);
+    },
+    urlAdjuntoPortal: async (p) => fotos.get(p) || null,
+    crearInvitacionCliente: () => (yo.rol === 'admin' ? espera('demo' + Math.random().toString(16).slice(2, 14)) : sinPermiso()),
+    canjearInvitacion: () => espera(db.clientes[0]?.id || null),
+    accesosDeCliente(cid) { db.caccesos ||= []; return espera(db.caccesos.filter((x) => x.cliente_id === cid)); },
+    quitarAccesoCliente(cid, u) { db.caccesos = (db.caccesos || []).filter((x) => !(x.cliente_id === cid && x.usuario_id === u)); return espera(null); },
+    misEmpresas: () => espera(yo.rol === 'cliente' && db.clientes[0] ? [{ cliente_id: db.clientes[0].id, nombre: db.clientes[0].nombre }] : []),
     listarFeed: (cid) => espera(puedeVerId(cid) ? db.feed.filter((f) => f.cliente_id === cid).sort((a, b) => b.creado_en.localeCompare(a.creado_en)) : []),
     async subirFoto(c, archivo) { const p = uid(); fotos.set(p, URL.createObjectURL(archivo)); await guardar('clientes', { id: c.id, foto_path: p }); return p; },
     urlFoto: async (p) => fotos.get(p) || null,

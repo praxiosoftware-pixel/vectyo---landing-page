@@ -566,3 +566,27 @@ dialog.dlg-ancho { width: min(760px, calc(100% - 20px)); }
 .td-escribir-pie .btn[type=submit] { margin-left: auto; }
 .td-arch-nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
 .td-acciones { margin-top: 16px; flex-wrap: wrap; }
+
+/* Portal de clientes (2026-12-02) */
+.portal-panel h2 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.portal-panel h2 .chip { margin-left: auto; }
+.portal-panel > .btn { margin: 4px 0 14px; }
+.portal-accesos { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 8px; }
+.portal-accesos li { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.portal-estado { display: grid; gap: 8px; padding: 12px 0; border-top: 1px solid var(--linea); }
+.portal-estado-fila { display: flex; gap: 8px; align-items: center; }
+.portal-estado-fila select { flex: 1; }
+.portal-fila { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0; border-top: 1px solid var(--linea); flex-wrap: wrap; }
+.portal-chat { display: grid; gap: 10px; }
+.portal-hilo { margin-bottom: 0; }
+.td-msj.de-cliente:not(.mio) { background: rgb(var(--neutro-rgb) / .16); }
+.portal-aviso { display: flex; align-items: center; gap: 6px; margin: 0; }
+.portal-aviso .ico { width: 14px; height: 14px; flex: none; }
+.empresa-form { display: grid; gap: 18px; }
+.empresa-grupo { border: 0; margin: 0; padding: 0; }
+.empresa-grupo legend { font: 700 1rem var(--f-tit); color: var(--titulo); margin-bottom: 10px; }
+.portal-estado-cliente { display: grid; gap: 10px; justify-items: start; }
+.portal-estado-grande { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 1.05rem; }
+.portal-estado-grande .chip { font-size: .9rem; padding: 6px 14px; }
+.chip.estado-en-curso, .chip.estado-en-revision { background: var(--acento-suave); color: var(--acento); }
+.chip.estado-entregado { background: var(--bien-fondo); color: var(--bien); }
