@@ -92,6 +92,7 @@ const ICONOS = {
   mapa: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z|M3.6 9h16.8|M3.6 15h16.8|M12 3c2.3 2.5 3.4 5.5 3.4 9s-1.1 6.5-3.4 9c-2.3-2.5-3.4-5.5-3.4-9S9.7 5.5 12 3z',
   pin: 'M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z|M12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
   perfil: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z|M4.5 20.5c1-3.8 4-5.8 7.5-5.8s6.5 2 7.5 5.8',
+  celular: 'M8 2.5h8a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 20V4A1.5 1.5 0 0 1 8 2.5z|M11 18.5h2',
   candado: 'M6 11h12v10H6z|M8.5 11V8a3.5 3.5 0 0 1 7 0v3',
   check: 'M5 12.5l4.5 4.5L19 7',
   chispa: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z|M19 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z',
@@ -100,11 +101,29 @@ const ICONOS = {
   enviar: 'M4 12 20 4l-6 16-2.5-6.5z|M11.5 13.5 20 4',
   copiar: 'M9 9h11v11H9z|M5 15H4V4h11v1',
   usuarioMas: 'M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z|M3 20c.8-3.6 3.6-5.6 7-5.6 1.4 0 2.7.3 3.8 1|M19 14v6|M16 17h6',
+  agenda: 'M4 5.5h16v15H4z|M4 10h16|M8.5 3v4.5|M15.5 3v4.5|M8 14h2|M14 14h2|M8 17h2',
   imagen: 'M3 5h18v14H3z|M3 16l5-5 4 4 3-3 6 6|M15.5 9.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z',
 };
 function icono(nombre) {
   return s('svg', { class: 'ico', viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' },
     (ICONOS[nombre] || '').split('|').map((d) => s('path', { d })));
+}
+
+// Servicios para entrar o crear la cuenta. Se activan en Supabase (ver INSTALACION.md → "Entrar con Google")
+// y se listan en config.js → accesos. [nombre visible, [color, trazo]...]
+const ACCESOS = {
+  google: ['Google', ['#4285F4', 'M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z'],
+    ['#34A853', 'M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z'],
+    ['#FBBC05', 'M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z'],
+    ['#EA4335', 'M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z']],
+  facebook: ['Facebook', ['#1877F2', 'M24 12a12 12 0 1 0-13.88 11.85v-8.38H7.08V12h3.04V9.36c0-3 1.79-4.67 4.53-4.67 1.31 0 2.69.24 2.69.24v2.95h-1.52c-1.49 0-1.96.93-1.96 1.88V12h3.33l-.53 3.47h-2.8v8.38A12 12 0 0 0 24 12z']],
+  azure: ['Microsoft', ['#F25022', 'M1 1h10v10H1z'], ['#7FBA00', 'M13 1h10v10H13z'], ['#00A4EF', 'M1 13h10v10H1z'], ['#FFB900', 'M13 13h10v10H13z']],
+  github: ['GitHub', ['currentColor', 'M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z']],
+  apple: ['Apple', ['currentColor', 'M16.37 12.6c-.03-2.6 2.12-3.85 2.22-3.91-1.21-1.77-3.09-2.01-3.76-2.04-1.6-.16-3.12.94-3.93.94-.81 0-2.06-.92-3.39-.89-1.74.03-3.35 1.01-4.25 2.57-1.81 3.14-.46 7.79 1.3 10.34.86 1.25 1.89 2.65 3.24 2.6 1.3-.05 1.79-.84 3.36-.84 1.57 0 2.01.84 3.38.81 1.4-.02 2.29-1.27 3.14-2.53.99-1.45 1.4-2.86 1.42-2.93-.03-.01-2.72-1.04-2.75-4.14zM13.79 4.98c.72-.87 1.2-2.07 1.07-3.27-1.03.04-2.28.69-3.02 1.55-.66.77-1.24 2-1.09 3.18 1.15.09 2.32-.58 3.04-1.46z']],
+};
+function logoMarca(nombre) {
+  return s('svg', { class: 'ico-marca', viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' },
+    ACCESOS[nombre].slice(1).map(([fill, d]) => s('path', { d, fill })));
 }
 
 const formatos = {};
@@ -230,16 +249,25 @@ async function iniciar() {
   const codLink = location.hash.match(/^#\/amigo\/([^/?#]+)/)?.[1];
   if (codLink) sessionStorage.setItem('vy-amigo', decodeURIComponent(codLink));
   try {
+    await datos.completarRetorno(); // al volver de Google, Facebook, etc.
+  } catch (e) { return pantallaLogin(e.message); }
+  try {
     const ses = await datos.sesion();
-    if (!ses) return pantallaLogin();
+    // Desde la web (auditoría) se llega a #/crear: abre directo el registro.
+    if (!ses) return location.hash === '#/crear' ? pantallaRegistro() : pantallaLogin();
     // La sesión sobrevive al cierre de la pestaña, pero se corta tras X horas sin uso.
     const ultimo = Number(localStorage.getItem('vy-ultimo') || 0);
     if (ultimo && Date.now() - ultimo > limiteInactividad()) return salir('Se cerró la sesión por inactividad.');
     marcarActividad();
+    // Los 2 pasos se piden a quien entró con mail y contraseña. Quien entró con Google,
+    // Facebook, SMS, etc. pasa directo (17-acceso-social.sql), salvo el admin: si la base
+    // no le da el perfil y tiene el código activado, se lo pide igual.
     const mfa = await datos.estadoMfa();
-    if (mfa.nivel !== 'aal2') return pantallaMfa(mfa);
+    if (mfa.nivel !== 'aal2' && await datos.entroConClave()) return pantallaMfa(mfa);
     yo = await datos.perfil();
+    if (!yo && mfa.nivel !== 'aal2' && mfa.factor) return pantallaMfa(mfa);
     if (!yo) return pantallaSinPermiso();
+    if (location.hash === '#/crear') history.replaceState(null, '', location.pathname + location.search);
     // El estilo de la cuenta manda; si la base todavía no lo tiene, queda el de este dispositivo.
     await aplicarTema(yo.tema || localStorage.getItem('vy-tema'), yo.fondo_path);
     aplicarMenu(yo.menu_pos || localStorage.getItem('vy-menu'));
@@ -262,6 +290,112 @@ function pantallaSinConfigurar() {
     h('p', { class: 'suave', text: 'Este panel todavía no está conectado a la base de datos. Seguí los pasos de INSTALACION.md.' })));
 }
 
+// Botón oficial de Google (Google Identity Services) dentro de la web: la ventana de Google dice
+// "Continuar a vectyo.com". Si el script de Google no carga, queda el botón de siempre (vía Supabase).
+let gsiCarga = null;
+function cargarGoogle() {
+  gsiCarga ||= new Promise((ok, mal) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://accounts.google.com/gsi/client';
+    sc.async = true;
+    sc.onload = () => (window.google?.accounts?.id ? ok(window.google) : mal(new Error('Google no respondió.')));
+    sc.onerror = () => { gsiCarga = null; mal(new Error('No se pudo cargar Google.')); };
+    document.head.append(sc);
+  });
+  return gsiCarga;
+}
+const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+function botonGoogle(error, respaldo) {
+  const lugar = h('div', { class: 'google-btn' });
+  (async () => {
+    try {
+      const g = await cargarGoogle();
+      // nonce: a Google va cifrado (SHA-256) y a Supabase sin cifrar, así nadie reusa el comprobante.
+      const crudo = hex(crypto.getRandomValues(new Uint8Array(32)));
+      const cifrado = hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(crudo)));
+      g.accounts.id.initialize({
+        client_id: cfg.googleClientId,
+        nonce: cifrado,
+        ux_mode: 'popup',
+        use_fedcm_for_button: true,
+        callback: async (r) => {
+          error.textContent = '';
+          try { await datos.entrarConGoogle(r.credential, crudo); await iniciar(); }
+          catch (e) { error.textContent = e.message; }
+        },
+      });
+      g.accounts.id.renderButton(lugar, {
+        type: 'standard', theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with',
+        logo_alignment: 'center', locale: 'es', width: Math.min(400, Math.max(240, lugar.offsetWidth || 358)),
+      });
+    } catch (e) {
+      console.warn(e);
+      lugar.replaceWith(respaldo);
+    }
+  })();
+  return lugar;
+}
+
+// Botones "Seguir con Google", "Seguir con tu celular"... (los de config.js → accesos).
+function botonesAcceso(error) {
+  const lista = MODO_DEMO ? [...Object.keys(ACCESOS), 'celular'] : (cfg.accesos || []).filter((a) => ACCESOS[a] || a === 'celular');
+  if (!lista.length) return null;
+  return h('div', { class: 'accesos' },
+    lista.map((a) => {
+      if (a === 'celular') return h('button', { class: 'btn sec ancho acceso', type: 'button', onclick: () => pantallaCelular() }, icono('celular'), 'Seguir con tu celular');
+      const b = h('button', { class: 'btn sec ancho acceso', type: 'button' }, logoMarca(a), 'Seguir con ' + ACCESOS[a][0]);
+      b.addEventListener('click', async () => {
+        b.disabled = true; error.textContent = '';
+        try { await datos.entrarCon(a); if (MODO_DEMO) await iniciar(); }
+        catch (e) { error.textContent = e.message; b.disabled = false; }
+      });
+      if (a === 'google' && cfg.googleClientId && !MODO_DEMO) return botonGoogle(error, b);
+      return b;
+    }),
+    h('p', { class: 'separador chico suave' }, h('span', { text: 'o con tu mail' })));
+}
+
+// Entrar o crear la cuenta con el número de celular: SMS con un código de 6 números.
+function pantallaCelular(telefono) {
+  const error = h('p', { class: 'error' });
+  const volver = h('button', { class: 'btn sec ancho', type: 'button', text: 'Volver', onclick: () => pantallaLogin() });
+  if (!telefono) {
+    const tel = inp('telefono', '', { type: 'tel', autocomplete: 'tel', inputmode: 'tel', required: true, placeholder: '+54 9 261 123 4567' });
+    const nombre = inp('nombre', '', { autocomplete: 'name', maxlength: 80 });
+    const btn = h('button', { class: 'btn ancho', type: 'submit', text: 'Mandarme el código' });
+    const form = h('form', { novalidate: true },
+      campo('Tu celular, con el código de país', tel),
+      campo('Tu nombre (si es tu primera vez)', nombre),
+      error, btn, volver);
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      let t = tel.value.replace(/[\s()-]/g, '');
+      if (t.startsWith('00')) t = '+' + t.slice(2);
+      if (!/^\+\d{8,15}$/.test(t)) { error.textContent = 'Escribilo con el código de país, por ejemplo +54 9 261 123 4567.'; tel.focus(); return; }
+      btn.disabled = true; error.textContent = '';
+      try { await datos.enviarSms(t, nombre.value.trim()); pantallaCelular(t); }
+      catch (e) { error.textContent = e.message; btn.disabled = false; }
+    });
+    poner($app, caja(h('h1', { text: 'Seguí con tu celular' }),
+      h('p', { class: 'suave', text: 'Te mandamos un SMS con un código. Si es tu primera vez, se crea tu cuenta.' }), form));
+    tel.focus();
+    return;
+  }
+  const codigo = inp('code', '', { class: 'codigo', inputmode: 'numeric', autocomplete: 'one-time-code', pattern: '[0-9]*', maxlength: 6, required: true, 'aria-label': 'Código de 6 números' });
+  const btn = h('button', { class: 'btn ancho', type: 'submit', text: 'Confirmar' });
+  const form = h('form', {}, codigo, error, btn,
+    h('button', { class: 'btn sec ancho', type: 'button', text: 'Cambiar el número', onclick: () => pantallaCelular() }));
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    btn.disabled = true; error.textContent = '';
+    try { await datos.verificarSms(telefono, codigo.value.replace(/\D/g, '')); await iniciar(); }
+    catch (e) { error.textContent = e.message; btn.disabled = false; codigo.select(); }
+  });
+  poner($app, caja(h('h1', { text: 'Escribí el código' }),
+    h('p', { class: 'suave', text: `Te lo mandamos por SMS al ${telefono}. Puede tardar un minuto.` }), form));
+  codigo.focus();
+}
+
 function pantallaLogin(msg) {
   const error = h('p', { class: 'error', text: msg || '' });
   const btn = h('button', { class: 'btn ancho', type: 'submit', text: 'Entrar' });
@@ -278,7 +412,9 @@ function pantallaLogin(msg) {
   });
   const registro = cfg.registroAbierto === false ? null :
     h('p', { class: 'chico suave pie-login' }, '¿No tenés cuenta? ', h('button', { class: 'link', type: 'button', text: 'Crear cuenta', onclick: () => pantallaRegistro() }));
-  poner($app, caja(h('h1', { text: 'Panel Vectyo' }), h('p', { class: 'suave', text: 'Entrá con tu mail y contraseña.' }), form, registro));
+  const accesos = botonesAcceso(error);
+  poner($app, caja(h('h1', { text: 'Entrá a Vectyo' }),
+    h('p', { class: 'suave', text: accesos ? 'Elegí cómo entrar.' : 'Entrá con tu mail y contraseña.' }), accesos, form, registro));
 }
 
 function pantallaRegistro() {
@@ -313,7 +449,9 @@ function pantallaRegistro() {
       } else await iniciar();
     } catch (e) { error.textContent = e.message; btn.disabled = false; }
   });
-  poner($app, caja(h('h1', { text: 'Crear cuenta' }), h('p', { class: 'suave', text: 'Lo que cargues como personal lo ven solo vos y el administrador del panel.' }), form));
+  poner($app, caja(h('h1', { text: 'Creá tu cuenta de socio' }),
+    h('p', { class: 'suave', text: 'Sumate a la comunidad Vectyo. Después armás tu perfil, y lo que cargues como personal lo ven solo vos y el administrador.' }),
+    botonesAcceso(error), form));
 }
 
 async function pantallaMfa(mfa) {
@@ -393,7 +531,7 @@ function vigilarInactividad() {
 // ------------------------------------------------------------------
 let $main;
 function secciones() {
-  const l = [['#/clientes', 'Clientes', 'clientes'], ['#/finanzas', 'Finanzas', 'finanzas']];
+  const l = [['#/clientes', 'Clientes', 'clientes'], ['#/work', 'Work Now', 'agenda'], ['#/finanzas', 'Finanzas', 'finanzas']];
   if (esAdmin()) l.push(['#/mapa', 'Mapa', 'mapa'], ['#/registro', 'Registro', 'registro']);
   l.push(['#/red', 'Red', 'red'], ['#/perfil', 'Perfil', 'perfil']);
   return l;
@@ -410,7 +548,9 @@ function entrarAlPanel(destino) {
 function armarMarco() {
   const links = secciones();
   const nav = h('nav', { class: 'nav', 'aria-label': 'Secciones' }, links.map(([href, t, ic]) => h('a', { href }, icono(ic), t)));
-  const enTabbar = links.length > 5 ? links.filter(([href]) => href !== '#/perfil') : links;
+  // En el celular entran hasta 6: si sobran, se van Perfil (está arriba, en el avatar) y Registro.
+  let enTabbar = links.length > 5 ? links.filter(([href]) => href !== '#/perfil') : links;
+  if (enTabbar.length > 6) enTabbar = enTabbar.filter(([href]) => href !== '#/registro');
   const tabbar = h('nav', { class: 'tabbar', 'aria-label': 'Secciones' }, enTabbar.map(([href, t, ic]) => h('a', { href }, icono(ic), t)));
   $main = h('main', { id: 'contenido' });
   poner($app, 
@@ -492,6 +632,7 @@ async function ruta() {
   poner($main, h('p', { class: 'cargando', text: 'Cargando…' }));
   try {
     if (seccion === 'cliente' && id) await vistaFicha(decodeURIComponent(id));
+    else if (seccion === 'work') await vistaWorkNow();
     else if (['finanzas', 'plata', 'analytics'].includes(seccion)) await vistaFinanzas();
     else if (seccion === 'mapa' && esAdmin()) await vistaMapa();
     else if (seccion === 'registro' && esAdmin()) await vistaRegistro();
@@ -2006,6 +2147,204 @@ function filaMovimiento(m, nombres, { pref } = {}) {
       if (!await confirmar('¿Borrar "' + tituloMov(m) + '"?', recurrente ? 'Se borra de todos los meses, también de los pasados. Si solo dejó de pagarse, usá "Dar de baja".' : `${plata(m.monto, m.moneda)} del ${fechaLinda(m.fecha)}. No se puede deshacer.`)) return;
       await intentar(() => datos.borrarMovimiento(m.id), 'Borrado'); ruta();
     } }, icono('borrar')) : null);
+}
+
+// ------------------------------------------------------------------
+// Work Now: agenda personal (calendario) y checklist de cosas chicas.
+// Solo las ve su dueño. En el calendario también aparecen, para mirar,
+// las tareas de clientes asignadas a mí con fecha y la próxima acción de mis clientes.
+// ------------------------------------------------------------------
+const DIAS_CORTOS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+const DIAS_LARGOS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const isoDe = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const fechaDe = (iso) => { const [a, m, d] = iso.split('-').map(Number); return new Date(a, m - 1, d); };
+const diaLargo = (iso) => { const d = fechaDe(iso); return `${DIAS_LARGOS[d.getDay()]} ${d.getDate()} de ${MESES_LARGOS[d.getMonth()]}`; };
+const horaCorta = (t) => (t ? String(t).slice(0, 5) : '');
+
+function formEvento(ev = {}) {
+  return dialogo({
+    titulo: ev.id ? 'Editar en la agenda' : 'Agregar a la agenda',
+    cuerpo: h('div', { class: 'grilla-form' },
+      campo('Qué *', inp('titulo', ev.titulo, { required: true, maxlength: 200, placeholder: 'Ej: Llamada con Marta' }), 'entera'),
+      campo('Día *', inp('fecha', ev.fecha || hoyISO(), { type: 'date', required: true })),
+      campo('Hora', inp('hora', horaCorta(ev.hora), { type: 'time' })),
+      campo('Nota', area('nota', ev.nota, { rows: 3, maxlength: 1000, placeholder: 'Opcional' }), 'entera')),
+    alGuardar: (fd) => datos.guardarAgenda({
+      ...(ev.id ? { id: ev.id } : { tipo: 'evento' }),
+      titulo: fd.get('titulo').trim(), fecha: fd.get('fecha'), hora: fd.get('hora') || null, nota: fd.get('nota').trim() || null,
+    }),
+  });
+}
+
+async function vistaWorkNow() {
+  const hoy = hoyISO();
+  let mes = sessionStorage.getItem('vy-work-mes') || hoy.slice(0, 7);
+  let elegido = sessionStorage.getItem('vy-work-dia') || hoy;
+  if (elegido.slice(0, 7) !== mes) elegido = mes === hoy.slice(0, 7) ? hoy : mes + '-01';
+
+  const [checklist, mias, clientes] = await Promise.all([
+    datos.listarChecklist(), datos.listarMisTareas().catch(() => []), datos.listarClientes().catch(() => [])]);
+  const ACTIVAS = ['consulta', 'auditoria', 'llamada', 'propuesta', 'ganado', 'en-produccion'];
+  // Lo que viene de clientes no se edita acá: se mira y se abre la ficha.
+  const ajenos = [
+    ...mias.filter((t) => t.vence).map((t) => ({ clase: 'ev-tarea', fecha: t.vence, titulo: t.titulo, sub: t.clientes?.nombre || 'Tarea de cliente', tarea: t })),
+    ...clientes.filter((c) => esMio(c) && c.fecha_proxima_accion && ACTIVAS.includes(c.etapa))
+      .map((c) => ({ clase: 'ev-cliente', fecha: c.fecha_proxima_accion, titulo: c.proxima_accion || 'Próxima acción', sub: c.nombre, cliente: c })),
+  ];
+  let eventos = [];
+
+  const grilla = h('div', { class: 'cal-grilla', role: 'grid', 'aria-label': 'Calendario' });
+  const tituloMes = h('strong');
+  const btnHoy = h('button', { class: 'btn sec mini', type: 'button', text: 'Hoy', onclick: () => irA(hoy) });
+  const detalle = h('section', { class: 'panel cal-dia' });
+
+  function rango() {
+    const primero = fechaDe(mes + '-01');
+    const inicio = new Date(primero); inicio.setDate(1 - ((primero.getDay() + 6) % 7)); // arranca en lunes
+    const ultimo = new Date(primero.getFullYear(), primero.getMonth() + 1, 0);
+    const fin = new Date(ultimo); fin.setDate(ultimo.getDate() + (6 - ((ultimo.getDay() + 6) % 7)));
+    return { inicio, fin };
+  }
+  function delDia(iso) {
+    const propios = eventos.filter((e) => e.fecha === iso).map((e) => ({ clase: 'ev-propio' + (e.hecho ? ' hecho' : ''), fecha: e.fecha, titulo: e.titulo, hora: e.hora, ev: e }));
+    return [...propios, ...ajenos.filter((x) => x.fecha === iso)].sort((a, b) => (a.hora || '99').localeCompare(b.hora || '99'));
+  }
+  async function cargarMes() {
+    const { inicio, fin } = rango();
+    eventos = await datos.listarAgenda({ desde: isoDe(inicio), hasta: isoDe(fin) });
+  }
+  async function irA(iso) {
+    const nuevoMes = iso.slice(0, 7);
+    elegido = iso;
+    sessionStorage.setItem('vy-work-dia', iso);
+    if (nuevoMes !== mes) {
+      mes = nuevoMes;
+      sessionStorage.setItem('vy-work-mes', mes);
+      try { await cargarMes(); } catch (e) { aviso(e.message, true); }
+    }
+    pintarCalendario(); pintarDetalle();
+  }
+  function moverMes(n) {
+    const d = fechaDe(mes + '-01'); d.setMonth(d.getMonth() + n);
+    const m = isoDe(d).slice(0, 7);
+    irA(m === hoy.slice(0, 7) ? hoy : m + '-01');
+  }
+  async function recargar() { try { await cargarMes(); } catch (e) { aviso(e.message, true); } pintarCalendario(); pintarDetalle(); }
+
+  function pintarCalendario() {
+    const d = fechaDe(mes + '-01');
+    tituloMes.textContent = `${MESES_LARGOS[d.getMonth()]} ${d.getFullYear()}`;
+    btnHoy.hidden = elegido === hoy;
+    const { inicio, fin } = rango();
+    const celdas = [];
+    for (const x = new Date(inicio); x <= fin; x.setDate(x.getDate() + 1)) {
+      const iso = isoDe(x);
+      const cosas = delDia(iso);
+      const clase = ['cal-celda', iso.slice(0, 7) !== mes && 'fuera', iso === hoy && 'hoy', iso === elegido && 'elegido', iso < hoy && 'pasado'].filter(Boolean).join(' ');
+      celdas.push(h('button', { type: 'button', class: clase, role: 'gridcell', 'aria-selected': iso === elegido ? 'true' : 'false',
+        'aria-label': diaLargo(iso) + (cosas.length ? `, ${cosas.length} ${cosas.length === 1 ? 'cosa' : 'cosas'}` : ''), onclick: () => irA(iso) },
+        h('span', { class: 'cal-num', text: x.getDate() }),
+        h('span', { class: 'cal-cosas' }, cosas.slice(0, 3).map((c) => h('span', { class: 'cal-ev ' + c.clase, text: (c.hora ? horaCorta(c.hora) + ' ' : '') + c.titulo })),
+          cosas.length > 3 ? h('span', { class: 'cal-mas', text: `+${cosas.length - 3}` }) : null),
+        cosas.length ? h('span', { class: 'cal-puntos', 'aria-hidden': 'true' }, cosas.slice(0, 4).map((c) => h('i', { class: c.clase }))) : null));
+    }
+    poner(grilla, DIAS_CORTOS.map((t) => h('span', { class: 'cal-cab', role: 'columnheader', text: t })), celdas);
+  }
+
+  function filaDia(c) {
+    if (c.ev) {
+      const e = c.ev;
+      return h('li', { class: e.hecho ? 'hecha' : '' },
+        h('button', { class: 'check-tarea' + (e.hecho ? ' hecha' : ''), type: 'button', 'aria-pressed': e.hecho ? 'true' : 'false',
+          'aria-label': (e.hecho ? 'Desmarcar: ' : 'Marcar como hecho: ') + e.titulo, title: e.hecho ? 'Desmarcar' : 'Marcar como hecho',
+          onclick: async () => { await intentar(() => datos.guardarAgenda({ id: e.id, hecho: !e.hecho })).catch(() => {}); recargar(); } }, icono('check')),
+        h('div', { class: 'cuerpo' },
+          h('p', {}, e.hora ? h('span', { class: 'hora', text: horaCorta(e.hora) }) : null, h('strong', { text: e.titulo })),
+          e.nota ? h('p', { class: 'chico suave texto-largo', text: e.nota }) : null),
+        h('div', { class: 'acciones-fila' },
+          h('button', { class: 'btn sec mini btn-icono', type: 'button', 'aria-label': 'Editar: ' + e.titulo, title: 'Editar', onclick: async () => { const r = await formEvento(e); if (r) irA(r.fecha); } }, icono('editar')),
+          h('button', { class: 'btn sec mini btn-icono', type: 'button', 'aria-label': 'Borrar: ' + e.titulo, title: 'Borrar',
+            onclick: async () => { if (await confirmar('¿Borrar de la agenda?', `"${e.titulo}" se borra y no se puede recuperar.`)) { await intentar(() => datos.borrarAgenda(e.id), 'Borrado.').catch(() => {}); recargar(); } } }, icono('borrar'))));
+    }
+    const href = '#/cliente/' + encodeURIComponent(c.tarea?.cliente_id || c.cliente?.id);
+    return h('li', { class: 'de-cliente' },
+      h('span', { class: 'marca-ev ' + c.clase, 'aria-hidden': 'true' }),
+      h('div', { class: 'cuerpo' },
+        h('p', {}, h('strong', { text: c.titulo })),
+        h('p', { class: 'chico suave' }, c.tarea ? 'Tarea de ' : 'Próxima acción de ', h('a', { href, text: c.sub }))));
+  }
+  function pintarDetalle() {
+    const cosas = delDia(elegido);
+    poner(detalle,
+      h('h2', {}, h('span', { class: 'cal-dia-titulo', text: (elegido === hoy ? 'Hoy, ' : '') + diaLargo(elegido) }),
+        h('button', { class: 'btn mini', type: 'button', onclick: async () => { const r = await formEvento({ fecha: elegido }); if (r) irA(r.fecha); } }, icono('mas'), 'Agregar')),
+      cosas.length ? h('ul', { class: 'lista agenda-dia' }, cosas.map(filaDia)) :
+        h('p', { class: 'vacio', text: elegido < hoy ? 'No anotaste nada este día.' : 'Día libre. Tocá "Agregar" para anotar algo.' }),
+      h('p', { class: 'cal-leyenda chico suave' },
+        h('span', {}, h('i', { class: 'ev-propio' }), 'Tu agenda'), h('span', {}, h('i', { class: 'ev-tarea' }), 'Tareas de clientes'), h('span', {}, h('i', { class: 'ev-cliente' }), 'Próxima acción')));
+  }
+
+  // ---------- Checklist ----------
+  const lista = h('ul', { class: 'lista checklist' });
+  const contador = h('span', { class: 'suave chico' });
+  const borrarHechas = h('button', { class: 'btn sec mini', type: 'button', text: 'Borrar las tachadas',
+    onclick: async () => {
+      const n = checklist.filter((x) => x.hecho).length;
+      if (!await confirmar('¿Borrar las tachadas?', `Se borran ${n} ${n === 1 ? 'tarea hecha' : 'tareas hechas'} de la lista.`)) return;
+      await intentar(() => datos.borrarChecklistHechos(), 'Lista limpia.').catch(() => {});
+      checklist.splice(0, checklist.length, ...checklist.filter((x) => !x.hecho)); pintarChecklist();
+    } });
+  const nuevo = inp('nuevo', '', { placeholder: 'Algo chico para hacer…', maxlength: 200, 'aria-label': 'Nueva tarea del checklist', autocomplete: 'off' });
+  const formNuevo = h('form', { class: 'check-nuevo', novalidate: true },
+    nuevo, h('button', { class: 'btn', type: 'submit' }, icono('mas'), 'Agregar'));
+  formNuevo.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const titulo = nuevo.value.trim();
+    if (!titulo) { nuevo.focus(); return; }
+    nuevo.value = '';
+    try { checklist.unshift(await datos.guardarAgenda({ tipo: 'pendiente', titulo })); pintarChecklist(); }
+    catch (e) { nuevo.value = titulo; aviso(e.message, true); }
+    nuevo.focus();
+  });
+  function pintarChecklist() {
+    checklist.sort((a, b) => (a.hecho - b.hecho) || String(b.creado_en).localeCompare(String(a.creado_en)));
+    const faltan = checklist.filter((x) => !x.hecho).length;
+    contador.textContent = checklist.length ? (faltan ? `${faltan} por hacer` : '¡Todo hecho!') : '';
+    borrarHechas.hidden = !checklist.some((x) => x.hecho);
+    poner(lista, checklist.length ? checklist.map((x) => h('li', { class: x.hecho ? 'hecha' : '' },
+      h('button', { class: 'check-tarea' + (x.hecho ? ' hecha' : ''), type: 'button', 'aria-pressed': x.hecho ? 'true' : 'false',
+        'aria-label': (x.hecho ? 'Destachar: ' : 'Tachar: ') + x.titulo, title: x.hecho ? 'Destachar' : 'Tachar',
+        onclick: async () => {
+          x.hecho = !x.hecho; pintarChecklist();
+          try { await datos.guardarAgenda({ id: x.id, hecho: x.hecho }); } catch (e) { x.hecho = !x.hecho; pintarChecklist(); aviso(e.message, true); }
+        } }, icono('check')),
+      h('div', { class: 'cuerpo' }, h('p', {}, h('strong', { text: x.titulo }))),
+      h('button', { class: 'btn sec mini btn-icono', type: 'button', 'aria-label': 'Borrar: ' + x.titulo, title: 'Borrar',
+        onclick: async () => {
+          try { await datos.borrarAgenda(x.id); checklist.splice(checklist.indexOf(x), 1); pintarChecklist(); } catch (e) { aviso(e.message, true); }
+        } }, icono('borrar')))) :
+      h('li', { class: 'vacio-li suave chico', text: 'Nada pendiente. Anotá acá las cosas chicas que no querés olvidarte.' }));
+  }
+
+  await cargarMes();
+  pintarCalendario(); pintarDetalle(); pintarChecklist();
+  const deHoy = delDia(hoy).filter((c) => !c.ev?.hecho).length;
+  poner($main,
+    h('div', { class: 'encabezado' }, h('h1', { text: 'Work Now' }),
+      h('span', { class: 'suave chico', text: `Hoy es ${diaLargo(hoy)}` + (deHoy ? ` · ${deHoy} ${deHoy === 1 ? 'cosa' : 'cosas'} para hoy` : '') }),
+      h('div', { class: 'botones-encabezado' },
+        h('button', { class: 'btn', type: 'button', onclick: async () => { const r = await formEvento({ fecha: elegido }); if (r) irA(r.fecha); } }, icono('agenda'), 'Agregar a la agenda'))),
+    h('div', { class: 'work-arriba' },
+      h('section', { class: 'panel cal' },
+        h('h2', {}, h('span', { class: 'mes-nav' },
+          h('button', { class: 'btn sec mini btn-icono', type: 'button', 'aria-label': 'Mes anterior', onclick: () => moverMes(-1) }, icono('izq')),
+          tituloMes,
+          h('button', { class: 'btn sec mini btn-icono', type: 'button', 'aria-label': 'Mes siguiente', onclick: () => moverMes(1) }, icono('der'))), btnHoy),
+        grilla),
+      detalle),
+    h('section', { class: 'panel checklist-panel' },
+      h('h2', {}, 'Checklist', contador, borrarHechas),
+      formNuevo, lista));
 }
 
 async function vistaFinanzas() {

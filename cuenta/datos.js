@@ -24,9 +24,15 @@ export function traducirError(m) {
   if (t.includes('perfiles_usuario_formato')) return 'El @usuario va de 3 a 30 caracteres: letras minúsculas, números, punto o guion bajo.';
   if (t.includes('menu_pos')) return 'No se pudo guardar la posición del menú en tu cuenta (falta correr 11-menu.sql). En este dispositivo igual queda aplicada.';
   if (t.includes('perfiles_tema_check') || (t.includes('tema') && t.includes('column'))) return 'No se pudo guardar el estilo en tu cuenta (falta correr 09-estilos.sql). En este dispositivo igual queda aplicado.';
+  if (t.includes('agenda') && (t.includes('does not exist') || t.includes('schema cache') || t.includes('could not find'))) return 'Falta activar Work Now: hay que correr 18-work-now.sql en Supabase.';
   if (t.includes('perfiles_descripcion_largo')) return 'La descripción puede tener hasta 160 caracteres.';
   if (t.includes('fecha de nacimiento')) return 'La fecha de nacimiento no es válida (hay que tener al menos 13 años).';
   if (t.includes('invalid totp') || t.includes('invalid code') || t.includes('expired')) return 'El código no es válido o venció. Probá con el que aparece ahora en la app.';
+  if (t.includes('provider is not enabled') || t.includes('unsupported provider')) return 'Ese acceso todavía no está activado. Probá con otro o con tu mail.';
+  if (t.includes('sms') && (t.includes('provider') || t.includes('unable'))) return 'Todavía no podemos mandar SMS. Probá con Google o con tu mail.';
+  if (t.includes('invalid phone') || t.includes('phone number')) return 'Revisá el número: va con el código de país, por ejemplo +54 9 261 1234567.';
+  if (t.includes('token has expired') || t.includes('otp')) return 'El código no es válido o venció. Pedí uno nuevo.';
+  if (t.includes('access_denied') || t.includes('user denied')) return 'Cancelaste el ingreso. Probá de nuevo cuando quieras.';
   if (t.includes('rate limit') || t.includes('too many')) return 'Demasiados intentos. Esperá unos minutos y volvé a probar.';
   if (t.includes('row-level security') || t.includes('permission') || t.includes('sin permiso')) return 'No tenés permiso para hacer esto.';
   if (t.includes('mime') || t.includes('invalid_mime')) return 'Ese tipo de archivo no está permitido.';
@@ -50,6 +56,7 @@ function crearSupabase() {
       persistSession: true,
       autoRefreshToken: true,
       detectSessionInUrl: false,
+      flowType: 'pkce', // al volver de Google o Facebook llega un ?code= que se canjea en completarRetorno()
     },
   });
   const urlCache = new Map();
@@ -93,6 +100,52 @@ function crearSupabase() {
       });
       falla(error);
       return { necesitaConfirmar: !data.session };
+    },
+    // Entrar o crear cuenta con Google, Facebook, Microsoft (azure), GitHub o Apple.
+    // Sale de la página hacia el servicio y vuelve acá con ?code=.
+    async entrarCon(proveedor) {
+      const { error } = await sb.auth.signInWithOAuth({
+        provider: proveedor,
+        options: { redirectTo: location.origin + location.pathname, scopes: proveedor === 'azure' ? 'email' : undefined },
+      });
+      falla(error);
+    },
+    // Botón oficial de Google en la propia web (sin pasar por la página de Supabase):
+    // Google entrega un comprobante (credential) y acá se canjea por la sesión.
+    // nonce: el valor sin cifrar; a Google se le pasó su SHA-256.
+    async entrarConGoogle(credential, nonce) {
+      const { error } = await sb.auth.signInWithIdToken({ provider: 'google', token: credential, nonce });
+      falla(error);
+    },
+    // Al volver del servicio: canjea el ?code= por la sesión y limpia la dirección.
+    async completarRetorno() {
+      const q = new URLSearchParams(location.search);
+      const code = q.get('code'), err = q.get('error_description');
+      if (!code && !err) return;
+      history.replaceState(null, '', location.pathname + location.hash);
+      if (err) throw new Error(traducirError(err));
+      const { error } = await sb.auth.exchangeCodeForSession(code);
+      falla(error);
+    },
+    // Entrar o crear cuenta con el celular: manda un SMS con un código de 6 números.
+    async enviarSms(telefono, nombre) {
+      const { error } = await sb.auth.signInWithOtp({ phone: telefono, options: { data: nombre ? { nombre } : undefined } });
+      falla(error);
+    },
+    async verificarSms(telefono, codigo) {
+      const { error } = await sb.auth.verifyOtp({ phone: telefono, token: codigo, type: 'sms' });
+      falla(error);
+    },
+    // ¿Esta sesión entró con contraseña? Los 2 pasos se piden solo en ese caso (ver 17-acceso-social.sql).
+    async entroConClave() {
+      const { data } = await sb.auth.getSession();
+      const t = data.session?.access_token;
+      if (!t) return true;
+      try {
+        const b = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+        const amr = JSON.parse(decodeURIComponent(escape(atob(b + '='.repeat((4 - b.length % 4) % 4))))).amr || [];
+        return !amr.length || amr.some((x) => x.method === 'password');
+      } catch { return true; }
     },
     async estadoMfa() {
       const { data, error } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
@@ -179,6 +232,15 @@ function crearSupabase() {
     reabrirTarea: (id) => guardarEn('tareas', { id, estado: 'pendiente' }),
     borrarTarea: (id) => sel(sb.from('tareas').delete().eq('id', id)),
     listarFeed: (cid) => sel(sb.from('feed').select('*').eq('cliente_id', cid).order('creado_en', { ascending: false }).limit(60)),
+
+    // Work Now: agenda y checklist personales (solo los ve su dueño; lo hace cumplir la base).
+    listarAgenda({ desde, hasta }) {
+      return sel(sb.from('agenda').select('*').eq('tipo', 'evento').gte('fecha', desde).lte('fecha', hasta).order('fecha').order('hora', { nullsFirst: true }));
+    },
+    listarChecklist: () => sel(sb.from('agenda').select('*').eq('tipo', 'pendiente').order('hecho').order('creado_en', { ascending: false })),
+    guardarAgenda: (x) => guardarEn('agenda', x),
+    borrarAgenda: (id) => sel(sb.from('agenda').delete().eq('id', id)),
+    borrarChecklistHechos: () => sel(sb.from('agenda').delete().eq('tipo', 'pendiente').eq('hecho', true)),
 
     // Red: directorio, amigos por código y mensajes (solo entre amigos; lo hace cumplir la base).
     // IA (Claude): siempre a través de la función "ia" de Supabase. La página nunca ve la clave.
@@ -338,6 +400,19 @@ function crearDemo() {
   if (new URLSearchParams(location.search).get('como') === 'juan') Object.assign(yo, { id: 'demo-juan', nombre: 'Juan (demo)', rol: 'usuario', usuario: 'juanchi' });
   const otrosPerfiles = () => perfilesDemo.filter((x) => x.id !== yo.id);
   // Tareas y feed de prueba en el compartido (esta semana: Juan 3 tareas, Luciano 2).
+  // Work Now de prueba: agenda y checklist de Luciano.
+  const enDias = (d) => { const x = new Date(); x.setDate(x.getDate() + d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+  const ag = (tipo, titulo, extra = {}) => db.agenda.push({ id: uid(), dueno_id: LU, tipo, titulo, fecha: null, hora: null, nota: null, hecho: false, hecho_en: null, creado_en: new Date(Date.now() - db.agenda.length * 60000).toISOString(), ...extra });
+  db.agenda = [];
+  ag('evento', 'Reunión de equipo con Juan', { fecha: enDias(0), hora: '10:00' });
+  ag('evento', 'Llamada con Gimnasio Pulso', { fecha: enDias(1), hora: '17:30', nota: 'Revisar métricas del mes antes de llamar.' });
+  ag('evento', 'Grabar reel de la web de La Espiga', { fecha: enDias(3) });
+  ag('evento', 'Pagar hosting', { fecha: enDias(-2), hecho: true });
+  ag('evento', 'Publicar post de Instagram', { fecha: enDias(5), hora: '19:00' });
+  ag('pendiente', 'Responder DM de la peluquería');
+  ag('pendiente', 'Renovar dominio de prueba');
+  ag('pendiente', 'Ordenar carpeta de fotos de Artlist', { hecho: true, hecho_en: new Date().toISOString() });
+  ag('pendiente', 'Comprar adaptador HDMI');
   db.tareas = []; db.feed = [];
   const haceDias = (d, hora = 11) => { const x = new Date(); x.setDate(x.getDate() - d); x.setHours(hora, 0, 0, 0); return x.toISOString(); };
   const diaSemana = (new Date().getDay() + 6) % 7; // 0 = lunes
@@ -427,12 +502,18 @@ function crearDemo() {
     async sesion() { return logueado ? { user: { id: yo.id } } : null; },
     async iniciarSesion(email, pass) { if (!email || !pass) throw new Error('Mail o contraseña incorrectos.'); logueado = true; },
     async registrarse(nombre, email, pass) { if (!nombre || !email || !pass) throw new Error('Completá los campos obligatorios.'); yo.nombre = nombre; return { necesitaConfirmar: true }; },
+    async entrarCon() { logueado = true; nivel = 'aal1'; sessionStorage.setItem('demo-social', '1'); },
+    async completarRetorno() {},
+    async entrarConGoogle() { logueado = true; nivel = 'aal1'; sessionStorage.setItem('demo-social', '1'); },
+    async enviarSms(tel) { if (!/^\+\d{8,15}$/.test(tel)) throw new Error('Revisá el número.'); },
+    async verificarSms(_t, code) { if (!/^\d{6}$/.test(code)) throw new Error('El código no es válido o venció.'); logueado = true; sessionStorage.setItem('demo-social', '1'); },
+    async entroConClave() { return !sessionStorage.getItem('demo-social'); },
     async estadoMfa() { return { nivel, factor: sessionStorage.getItem('demo-mfa') ? { id: 'f1' } : null }; },
     async inscribirMfa() { return { factorId: 'f1', qr: 'favicon.svg', secreto: 'DEMO-SECRETO-2FA' }; },
     async verificarMfa(_f, code) { if (!/^\d{6}$/.test(code)) throw new Error('El código no es válido o venció. Probá con el que aparece ahora en la app.'); sessionStorage.setItem('demo-mfa', '1'); nivel = 'aal2'; },
-    async cerrarSesion() { logueado = false; nivel = 'aal1'; },
+    async cerrarSesion() { logueado = false; nivel = 'aal1'; sessionStorage.removeItem('demo-social'); },
     alCambiarSesion() {},
-    async perfil() { return nivel === 'aal2' ? yo : null; },
+    async perfil() { return nivel === 'aal2' || sessionStorage.getItem('demo-social') ? yo : null; },
     async registrarIngreso() { log('sesion', 'ingreso', null); },
     async guardarPerfil(campos) {
       if (campos.usuario != null) {
@@ -601,6 +682,17 @@ function crearDemo() {
       } };
     },
     async iaMiUso() { return { usados: iaUsados, limite: 20, restantes: 20 - iaUsados }; },
+    listarAgenda: ({ desde, hasta }) => espera(db.agenda.filter((x) => x.dueno_id === yo.id && x.tipo === 'evento' && x.fecha >= desde && x.fecha <= hasta)
+      .sort((p, q) => (p.fecha + (p.hora || '')).localeCompare(q.fecha + (q.hora || '')))),
+    listarChecklist: () => espera(db.agenda.filter((x) => x.dueno_id === yo.id && x.tipo === 'pendiente')
+      .sort((p, q) => (p.hecho - q.hecho) || q.creado_en.localeCompare(p.creado_en))),
+    guardarAgenda(x) {
+      if (x.id) { const i = db.agenda.findIndex((y) => y.id === x.id && y.dueno_id === yo.id); if (i < 0) return sinPermiso(); db.agenda[i] = { ...db.agenda[i], ...x, hecho_en: x.hecho ? new Date().toISOString() : null }; return espera(db.agenda[i]); }
+      const n = { tipo: 'evento', hora: null, nota: null, hecho: false, ...x, id: uid(), dueno_id: yo.id, creado_en: new Date().toISOString() };
+      db.agenda.push(n); return espera(n);
+    },
+    borrarAgenda(id) { db.agenda = db.agenda.filter((x) => !(x.id === id && x.dueno_id === yo.id)); return espera(null); },
+    borrarChecklistHechos() { db.agenda = db.agenda.filter((x) => !(x.dueno_id === yo.id && x.tipo === 'pendiente' && x.hecho)); return espera(null); },
     listarFeed: (cid) => espera(puedeVerId(cid) ? db.feed.filter((f) => f.cliente_id === cid).sort((a, b) => b.creado_en.localeCompare(a.creado_en)) : []),
     async subirFoto(c, archivo) { const p = uid(); fotos.set(p, URL.createObjectURL(archivo)); await guardar('clientes', { id: c.id, foto_path: p }); return p; },
     urlFoto: async (p) => fotos.get(p) || null,

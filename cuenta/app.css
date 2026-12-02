@@ -461,3 +461,70 @@ button.link { background: none; border: 0; padding: 4px 2px; min-height: 36px; f
 @keyframes cinta-aparece { to { opacity: 1; } }
 @keyframes cinta-viaja { to { left: 100%; } }
 @media (prefers-reduced-motion: reduce) { .cinta-datos { display: none; } }
+
+/* Entrar con Google, Facebook, celular... (2026-12-01) */
+.accesos { display: grid; gap: 10px; margin: 18px 0 4px; }
+.btn.acceso { display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
+.ico-marca { width: 20px; height: 20px; flex: none; }
+.separador { display: flex; align-items: center; gap: 12px; margin: 10px 0 2px; }
+.separador::before, .separador::after { content: ""; flex: 1; height: 1px; background: var(--linea); }
+.google-btn { display: flex; justify-content: center; min-height: 44px; color-scheme: light; }
+
+/* ---------- Work Now: calendario y checklist (2026-12-02) ---------- */
+.work-arriba { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr); gap: 16px; align-items: start; margin-bottom: 16px; }
+.work-arriba .panel + .panel { margin-top: 0; }
+.panel.cal > h2 { justify-content: space-between; }
+.panel.cal .mes-nav strong { text-transform: capitalize; }
+.cal-grilla { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal-cab { text-align: center; font-size: .74rem; font-weight: 600; color: var(--suave); padding: 2px 0 6px; text-transform: uppercase; letter-spacing: .04em; }
+.cal-celda { position: relative; min-height: 92px; padding: 6px; border: 0; border-radius: var(--radio-chico); background: var(--superficie); box-shadow: inset 0 0 0 1px var(--linea); color: var(--tinta); font: inherit; text-align: left; display: flex; flex-direction: column; gap: 4px; cursor: pointer; overflow: hidden; transition: background .15s, box-shadow .15s; }
+.cal-celda:hover { background: var(--superficie-fuerte); }
+.cal-celda.fuera { opacity: .42; }
+.cal-celda.pasado .cal-num { color: var(--suave); }
+.cal-num { font: 600 .86rem var(--f-mono); width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; flex-shrink: 0; }
+.cal-celda.hoy .cal-num { background: var(--acento); color: var(--sobre-acento); }
+.cal-celda.elegido { box-shadow: inset 0 0 0 2px var(--acento); background: var(--acento-suave); }
+.cal-cosas { display: grid; gap: 3px; min-width: 0; }
+.cal-ev { display: block; font-size: .7rem; line-height: 1.3; padding: 2px 6px; border-radius: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-ev.ev-propio { background: var(--acento-suave); color: var(--acento); }
+.cal-ev.ev-tarea { background: var(--titulo-suave); color: var(--titulo); }
+.cal-ev.ev-cliente { background: var(--alerta-fondo); color: var(--alerta); }
+.cal-ev.hecho { text-decoration: line-through; opacity: .6; }
+.cal-mas { font-size: .68rem; color: var(--suave); padding-left: 4px; }
+.cal-puntos { display: none; gap: 3px; justify-content: center; }
+.cal-puntos i, .cal-leyenda i { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+i.ev-propio { background: var(--acento); }
+i.ev-propio.hecho { background: rgb(var(--neutro-rgb) / .45); }
+i.ev-tarea { background: var(--titulo); }
+i.ev-cliente { background: var(--alerta); }
+.cal-leyenda { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 14px; }
+.cal-leyenda span { display: inline-flex; align-items: center; gap: 6px; }
+.cal-leyenda i { width: 8px; height: 8px; }
+.cal-dia > h2 { justify-content: space-between; }
+.cal-dia-titulo::first-letter { text-transform: uppercase; }
+.cal-dia .vacio { padding: 24px 8px; }
+.lista.agenda-dia li, .lista.checklist li { align-items: flex-start; flex-wrap: nowrap; }
+.lista.agenda-dia .hora { font: 600 .8rem var(--f-mono); color: var(--acento); margin-right: 8px; }
+.lista.agenda-dia li.hecha strong, .lista.checklist li.hecha strong { text-decoration: line-through; text-decoration-color: rgb(var(--tinta-rgb) / .4); color: var(--suave); font-weight: 500; }
+.lista.checklist li.hecha .check-tarea.hecha, .lista.agenda-dia li.hecha .check-tarea.hecha { cursor: pointer; }
+.lista.agenda-dia .cuerpo, .lista.checklist .cuerpo { padding-top: 6px; }
+.acciones-fila { display: flex; gap: 6px; flex-shrink: 0; }
+.lista.agenda-dia .btn-icono, .lista.checklist .btn-icono { width: 34px; height: 34px; }
+.lista.agenda-dia .btn-icono svg.ico, .lista.checklist .btn-icono svg.ico { width: 17px; height: 17px; }
+.lista.agenda-dia li.de-cliente { align-items: center; }
+.marca-ev { width: 10px; height: 10px; border-radius: 50%; margin: 0 12px 0 12px; flex-shrink: 0; }
+.marca-ev.ev-tarea { background: var(--titulo); }
+.marca-ev.ev-cliente { background: var(--alerta); }
+.lista.agenda-dia li.de-cliente .cuerpo { padding-top: 0; }
+.checklist-panel > h2 .btn { margin-left: auto; }
+.check-nuevo { display: flex; gap: 8px; margin-bottom: 14px; }
+.check-nuevo input { flex: 1; min-width: 0; }
+@media (max-width: 1100px) { .work-arriba { grid-template-columns: 1fr; } }
+@media (max-width: 700px) {
+  .cal-grilla { gap: 3px; }
+  .cal-celda { min-height: 52px; padding: 4px 2px; align-items: center; gap: 3px; }
+  .cal-cosas { display: none; }
+  .cal-puntos { display: flex; }
+  .panel.cal { padding: 14px 10px; }
+  .panel.cal .mes-nav strong { min-width: 0; }
+}
