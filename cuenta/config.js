@@ -9,7 +9,7 @@ window.VECTYO_CONFIG = {
   // Botones para entrar o crear la cuenta, en este orden. Poner solo los que ya estén
   // activados en Supabase > Authentication > Sign In / Providers (ver INSTALACION.md → "Entrar con Google").
   // Opciones: 'google', 'facebook', 'azure' (Microsoft), 'github', 'apple', 'celular' (SMS).
-  accesos: [],
+  accesos: ['google'], // Google activado en Supabase el 2026-12-02
   // ID de cliente de Google (Google Cloud > proyecto "vectyo" > Google Auth Platform > Clientes).
   // Es PÚBLICO por diseño (va en la página). Con esto, "Seguir con Google" usa el botón oficial de
   // Google dentro de la web y la ventana dice "Continuar a vectyo.com" (no supabase.co).
