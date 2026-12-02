@@ -242,6 +242,45 @@ function crearSupabase() {
     borrarAgenda: (id) => sel(sb.from('agenda').delete().eq('id', id)),
     borrarChecklistHechos: () => sel(sb.from('agenda').delete().eq('tipo', 'pendiente').eq('hecho', true)),
 
+    // Tareas designadas al equipo (SQL 19). Solo el admin crea; cada destinatario cambia su estado.
+    async equipoParaTareas() { const { data, error } = await sb.rpc('equipo_para_tareas'); falla(error); return data || []; },
+    listarTareasDesignadas: () => sel(sb.from('tareas_designadas').select('*, tarea_destinatarios(*)').order('cerrada').order('creado_en', { ascending: false })),
+    async crearTareaDesignada(t, ids) {
+      if (!ids.length) throw new Error('Elegí al menos una persona.');
+      const nueva = await sel(sb.from('tareas_designadas').insert(t).select().single());
+      const { error } = await sb.from('tarea_destinatarios').insert(ids.map((usuario_id) => ({ tarea_id: nueva.id, usuario_id })));
+      if (error) { await sb.from('tareas_designadas').delete().eq('id', nueva.id); falla(error); }
+      return nueva;
+    },
+    guardarTareaDesignada: ({ id, ...resto }) => sel(sb.from('tareas_designadas').update(resto).eq('id', id).select().single()),
+    async borrarTareaDesignada(id) {
+      const adj = await sel(sb.from('tarea_mensajes').select('adjunto_path').eq('tarea_id', id).not('adjunto_path', 'is', null));
+      if (adj.length) await sb.storage.from('tareas').remove(adj.map((x) => x.adjunto_path));
+      await sel(sb.from('tareas_designadas').delete().eq('id', id));
+    },
+    async cambiarEstadoTarea(tareaId, estado, usuarioId) {
+      const quien = usuarioId || await miId();
+      await sel(sb.from('tarea_destinatarios').update({ estado }).eq('tarea_id', tareaId).eq('usuario_id', quien));
+    },
+    async marcarTareaVista(tareaId) {
+      const quien = await miId();
+      await sb.from('tarea_destinatarios').update({ visto_en: new Date().toISOString() }).eq('tarea_id', tareaId).eq('usuario_id', quien);
+    },
+    mensajesDeTarea: (tareaId) => sel(sb.from('tarea_mensajes').select('*').eq('tarea_id', tareaId).order('creado_en')),
+    async enviarMensajeTarea(tareaId, texto, archivo) {
+      const fila = { tarea_id: tareaId, texto: texto || null };
+      if (archivo) {
+        if (archivo.size > 10 * 1024 * 1024) throw new Error('El archivo pesa más de 10 MB.');
+        const limpio = archivo.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w.-]+/g, '-').slice(-80) || 'archivo';
+        const path = `${tareaId}/${crypto.randomUUID()}-${limpio}`;
+        const { error } = await sb.storage.from('tareas').upload(path, archivo, { contentType: archivo.type || 'application/octet-stream', upsert: false });
+        falla(error);
+        Object.assign(fila, { adjunto_path: path, adjunto_nombre: archivo.name.slice(0, 200), adjunto_tipo: archivo.type || null, adjunto_tamano: archivo.size });
+      }
+      return sel(sb.from('tarea_mensajes').insert(fila).select().single());
+    },
+    urlAdjuntoTarea: (path) => urlFirmada('tareas', path, 300),
+
     // Red: directorio, amigos por código y mensajes (solo entre amigos; lo hace cumplir la base).
     // IA (Claude): siempre a través de la función "ia" de Supabase. La página nunca ve la clave.
     async ia(accion, datosPedido) {
@@ -693,6 +732,46 @@ function crearDemo() {
     },
     borrarAgenda(id) { db.agenda = db.agenda.filter((x) => !(x.id === id && x.dueno_id === yo.id)); return espera(null); },
     borrarChecklistHechos() { db.agenda = db.agenda.filter((x) => !(x.dueno_id === yo.id && x.tipo === 'pendiente' && x.hecho)); return espera(null); },
+
+    // Tareas designadas (demo): Juan y Tomás hacen de equipo.
+    equipoParaTareas: () => espera(perfilesDemo.filter((x) => x.id !== yo.id && ['demo-juan', 'demo-tomas'].includes(x.id)).map(({ id, nombre, usuario, foto_path }) => ({ id, nombre, usuario, foto_path }))),
+    listarTareasDesignadas() {
+      if (!db.tdes) { // una tarea de ejemplo, designada por Luciano a Juan
+        const ahora = Date.now(), t1 = uid();
+        db.tdes = [{ id: t1, autor_id: LU, autor_nombre: 'Luciano Duca', titulo: 'Responder las consultas de Instagram de esta semana', descripcion: 'Son 6 DMs sin contestar. Usá la plantilla de primera respuesta.', vence: new Date(ahora + 2 * 864e5).toISOString().slice(0, 10), prioridad: 'alta', para_todos: false, cerrada: false, creado_en: new Date(ahora - 3 * 3600e3).toISOString() }];
+        db.tdest = [{ tarea_id: t1, usuario_id: 'demo-juan', nombre: 'Juan (demo)', estado: 'pendiente', terminado_en: null, visto_en: null }];
+        db.tmsj = [{ id: uid(), tarea_id: t1, autor_id: LU, autor_nombre: 'Luciano Duca', texto: 'Juan, arrancá por las de la pizzería, que preguntaron precio.', creado_en: new Date(ahora - 2 * 3600e3).toISOString(), adjunto_path: null, adjunto_nombre: null, adjunto_tipo: null, adjunto_tamano: null }];
+      }
+      const vis = db.tdes.filter((t) => yo.rol === 'admin' || db.tdest.some((d) => d.tarea_id === t.id && d.usuario_id === yo.id));
+      return espera(vis.map((t) => ({ ...t, tarea_destinatarios: db.tdest.filter((d) => d.tarea_id === t.id) }))
+        .sort((x, y) => (x.cerrada - y.cerrada) || y.creado_en.localeCompare(x.creado_en)));
+    },
+    crearTareaDesignada(t, ids) {
+      if (yo.rol !== 'admin') return sinPermiso();
+      if (!ids.length) return Promise.reject(new Error('Elegí al menos una persona.'));
+      db.tdes ||= []; db.tdest ||= [];
+      const n = { prioridad: 'normal', para_todos: false, cerrada: false, descripcion: null, vence: null, ...t, id: uid(), autor_id: yo.id, autor_nombre: yo.nombre, creado_en: new Date().toISOString() };
+      db.tdes.push(n);
+      ids.forEach((u) => db.tdest.push({ tarea_id: n.id, usuario_id: u, nombre: perfilesDemo.find((x) => x.id === u)?.nombre || '', estado: 'pendiente', terminado_en: null, visto_en: null }));
+      return espera(n);
+    },
+    guardarTareaDesignada({ id, ...resto }) { const t = db.tdes.find((x) => x.id === id); Object.assign(t, resto); return espera(t); },
+    borrarTareaDesignada(id) { db.tdes = db.tdes.filter((x) => x.id !== id); db.tdest = db.tdest.filter((x) => x.tarea_id !== id); db.tmsj = (db.tmsj || []).filter((x) => x.tarea_id !== id); return espera(null); },
+    cambiarEstadoTarea(tareaId, estado, usuarioId) {
+      const d = (db.tdest || []).find((x) => x.tarea_id === tareaId && x.usuario_id === (usuarioId || yo.id));
+      if (!d) return sinPermiso();
+      d.estado = estado; d.terminado_en = estado === 'terminada' ? new Date().toISOString() : null; return espera(null);
+    },
+    marcarTareaVista(tareaId) { const d = (db.tdest || []).find((x) => x.tarea_id === tareaId && x.usuario_id === yo.id); if (d) d.visto_en = new Date().toISOString(); return espera(null); },
+    mensajesDeTarea: (tareaId) => espera((db.tmsj || []).filter((m) => m.tarea_id === tareaId).sort((x, y) => x.creado_en.localeCompare(y.creado_en))),
+    enviarMensajeTarea(tareaId, texto, archivo) {
+      db.tmsj ||= [];
+      const m = { id: uid(), tarea_id: tareaId, autor_id: yo.id, autor_nombre: yo.nombre, texto: texto || null, creado_en: new Date().toISOString(),
+        adjunto_path: null, adjunto_nombre: null, adjunto_tipo: null, adjunto_tamano: null };
+      if (archivo) { const p = uid(); fotos.set(p, URL.createObjectURL(archivo)); Object.assign(m, { adjunto_path: p, adjunto_nombre: archivo.name, adjunto_tipo: archivo.type, adjunto_tamano: archivo.size }); }
+      db.tmsj.push(m); return espera(m);
+    },
+    urlAdjuntoTarea: async (p) => fotos.get(p) || null,
     listarFeed: (cid) => espera(puedeVerId(cid) ? db.feed.filter((f) => f.cliente_id === cid).sort((a, b) => b.creado_en.localeCompare(a.creado_en)) : []),
     async subirFoto(c, archivo) { const p = uid(); fotos.set(p, URL.createObjectURL(archivo)); await guardar('clientes', { id: c.id, foto_path: p }); return p; },
     urlFoto: async (p) => fotos.get(p) || null,

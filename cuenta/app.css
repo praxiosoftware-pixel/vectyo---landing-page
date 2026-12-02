@@ -528,3 +528,41 @@ i.ev-cliente { background: var(--alerta); }
   .panel.cal { padding: 14px 10px; }
   .panel.cal .mes-nav strong { min-width: 0; }
 }
+
+/* Tareas designadas al equipo (2026-12-02) */
+.td-panel h2 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.td-panel h2 .btn { margin-left: auto; }
+.td-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.td-item { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 16px; border: 1px solid var(--linea); background: var(--superficie-fuerte); color: inherit; text-align: left; cursor: pointer; font: inherit; }
+.td-item:hover { border-color: var(--acento); }
+.td-item.cerrada { opacity: .7; }
+.td-item-txt { display: grid; gap: 3px; min-width: 0; }
+.td-item-txt strong { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.td-cerradas { margin-top: 12px; }
+.td-cerradas summary { cursor: pointer; color: var(--pizarra); font-size: .9rem; margin-bottom: 8px; }
+.chip.td-pendiente { background: rgb(var(--neutro-rgb) / .14); }
+.chip.td-en_curso, .chip.td-nueva { background: var(--acento-suave); color: var(--acento); }
+.chip.td-terminada { background: var(--bien-fondo); color: var(--bien); }
+.chip.td-alta { background: rgb(200 60 60 / .14); color: #b3261e; }
+.td-para { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
+.td-todos { padding-bottom: 6px; border-bottom: 1px solid var(--linea); }
+dialog.dlg-ancho { width: min(760px, calc(100% - 20px)); }
+.td-cabeza { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.td-cabeza h2 { margin-bottom: 6px; }
+.td-designado { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 12px; }
+.td-desc { white-space: pre-wrap; margin: 0 0 14px; padding: 12px 14px; border-radius: 14px; background: rgb(var(--neutro-rgb) / .08); }
+.td-quienes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; }
+.td-quien { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; border-radius: 999px; border: 1px solid var(--linea); font-size: .85rem; }
+.td-sub { margin: 4px 0 10px; font: 700 1rem var(--f-tit); color: var(--titulo); }
+.td-hilo { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 10px; max-height: 340px; overflow-y: auto; }
+.td-msj { justify-self: start; max-width: 85%; padding: 10px 14px; border-radius: 18px 18px 18px 6px; background: rgb(var(--neutro-rgb) / .1); display: grid; gap: 4px; }
+.td-msj.mio { justify-self: end; border-radius: 18px 18px 6px 18px; background: var(--acento-suave); }
+.td-msj-texto { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.td-adjunto { display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--linea); background: var(--superficie-fuerte); color: inherit; font: inherit; font-size: .88rem; cursor: pointer; text-align: left; }
+.td-adjunto:hover { border-color: var(--acento); }
+.td-escribir { display: grid; gap: 8px; padding: 0 !important; }
+.td-escribir textarea { width: 100%; }
+.td-escribir-pie { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.td-escribir-pie .btn[type=submit] { margin-left: auto; }
+.td-arch-nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
+.td-acciones { margin-top: 16px; flex-wrap: wrap; }

@@ -75,6 +75,7 @@ const ICONOS = {
   finanzas: 'M3 21h18|M6 17v-5|M11 17V7|M16 17v-8|M20.5 17V4',
   registro: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z|M12 7v5l3.2 2',
   mas: 'M12 5v14|M5 12h14',
+  clip: 'M20.5 11.5 12 20a5.5 5.5 0 0 1-7.8-7.8l8.9-8.9a3.7 3.7 0 0 1 5.2 5.2l-8.9 8.9a1.8 1.8 0 0 1-2.6-2.6l8.1-8.1',
   ingreso: 'M17 7 7 17|M15 17H7V9',
   gasto: 'M7 17 17 7|M9 7h8v8',
   editar: 'M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17v3z',
@@ -2176,6 +2177,185 @@ function formEvento(ev = {}) {
   });
 }
 
+// ------------------------------------------------------------------
+// Tareas designadas al equipo (SQL 19): el admin las da; cada destinatario
+// responde, adjunta y marca su parte. Se ven en Work Now.
+// ------------------------------------------------------------------
+const ESTADOS_TD = { pendiente: 'Pendiente', en_curso: 'En curso', terminada: 'Terminada' };
+const pesoLindo = (b) => (b < 1048576 ? Math.max(1, Math.round(b / 1024)) + ' KB' : (b / 1048576).toFixed(1).replace('.', ',') + ' MB');
+const chipEstadoTd = (e) => h('span', { class: 'chip td-' + e, text: ESTADOS_TD[e] || e });
+
+function panelTareasDesignadas() {
+  const seccion = h('section', { class: 'panel td-panel', hidden: true });
+  async function pintar() {
+    let lista;
+    try { lista = await datos.listarTareasDesignadas(); }
+    catch (e) {
+      console.warn(e);
+      if (!esAdmin()) return;
+      seccion.hidden = false;
+      poner(seccion, h('h2', { text: 'Tareas para el equipo' }),
+        h('p', { class: 'suave chico', text: 'Para usar esto falta correr 19-tareas-designadas.sql en Supabase (ver INSTALACION.md).' }));
+      return;
+    }
+    if (!esAdmin() && !lista.length) { seccion.hidden = true; return; }
+    seccion.hidden = false;
+    const abiertas = lista.filter((t) => !t.cerrada), cerradas = lista.filter((t) => t.cerrada);
+    const mia = (t) => (t.tarea_destinatarios || []).find((d) => d.usuario_id === yo.id);
+    const fila = (t) => {
+      const dest = t.tarea_destinatarios || [];
+      const listos = dest.filter((d) => d.estado === 'terminada').length;
+      const yoD = mia(t);
+      const sub = esAdmin()
+        ? (t.para_todos ? 'Todo el equipo' : dest.map((d) => d.nombre).join(', ')) + ` · ${listos} de ${dest.length} ${dest.length === 1 ? 'la terminó' : 'la terminaron'}`
+        : 'Designado por ' + (t.autor_nombre || 'Luciano');
+      return h('li', {},
+        h('button', { class: 'td-item' + (t.cerrada ? ' cerrada' : ''), type: 'button', onclick: async () => { await abrirTareaDesignada(t.id); pintar(); } },
+          h('span', { class: 'td-item-txt' },
+            h('strong', {}, t.titulo, t.prioridad === 'alta' ? h('span', { class: 'chip td-alta', text: 'Prioridad alta' }) : null,
+              yoD && !yoD.visto_en ? h('span', { class: 'chip td-nueva', text: 'Nueva' }) : null),
+            h('span', { class: 'suave chico', text: sub + (t.vence ? ` · vence ${fechaLinda(t.vence)}` : '') })),
+          t.cerrada ? h('span', { class: 'chip', text: 'Cerrada' }) : yoD ? chipEstadoTd(yoD.estado)
+            : h('span', { class: 'chip ' + (listos === dest.length && dest.length ? 'td-terminada' : 'td-pendiente'), text: `${listos}/${dest.length}` })));
+    };
+    const contador = h('span', { class: 'chip', text: String(abiertas.length) });
+    const btn = esAdmin() ? h('button', { class: 'btn mini', type: 'button', onclick: async () => { if (await formDesignarTarea()) pintar(); } }, icono('mas'), 'Designar tarea') : null;
+    poner(seccion,
+      h('h2', {}, esAdmin() ? 'Tareas para el equipo' : 'Tareas designadas', contador, btn),
+      abiertas.length ? h('ul', { class: 'td-lista' }, abiertas.map(fila))
+        : h('p', { class: 'suave chico', text: esAdmin() ? 'No hay tareas abiertas. Con "Designar tarea" le das una a alguien del equipo o a todos.' : 'No tenés tareas abiertas.' }),
+      cerradas.length ? h('details', { class: 'td-cerradas' }, h('summary', { text: `Cerradas (${cerradas.length})` }), h('ul', { class: 'td-lista' }, cerradas.map(fila))) : null);
+  }
+  pintar();
+  return seccion;
+}
+
+async function formDesignarTarea() {
+  let equipo;
+  try { equipo = await datos.equipoParaTareas(); } catch (e) { aviso(e.message, true); return null; }
+  if (!equipo.length) { aviso('Todavía no hay cuentas con rol "equipo" aprobadas para designarles tareas.', true); return null; }
+  const todos = h('input', { type: 'checkbox', name: 'para_todos' });
+  const personas = equipo.map((p) => h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'para', value: p.id }), h('span', { text: p.nombre + (p.usuario ? ` (@${p.usuario})` : '') })));
+  todos.addEventListener('change', () => personas.forEach((l) => { const c = l.querySelector('input'); c.checked = todos.checked; c.disabled = todos.checked; }));
+  const cuerpo = h('div', { class: 'grilla-form' },
+    campo('Qué hay que hacer *', inp('titulo', '', { required: true, maxlength: 200, placeholder: 'Ej: Subir las 3 historias del cliente Pizzería Roma' }), 'entera'),
+    campo('Detalle', area('descripcion', '', { rows: 3, maxlength: 4000, placeholder: 'Opcional: qué esperás, links, criterios…' }), 'entera'),
+    campo('Para cuándo', inp('vence', '', { type: 'date' })),
+    h('div', { class: 'campo' }, h('span', { class: 'suave chico', text: 'Prioridad' }), segmento('prioridad', [['normal', 'Normal'], ['alta', 'Alta']], 'normal')),
+    h('fieldset', { class: 'campo entera td-para' }, h('legend', { class: 'suave chico', text: 'Para quién *' }),
+      h('label', { class: 'check td-todos' }, todos, h('strong', { text: 'Todo el equipo' })), personas));
+  return dialogo({
+    titulo: 'Designar tarea', cuerpo, textoGuardar: 'Designar',
+    alGuardar: async (fd) => {
+      const ids = todos.checked ? equipo.map((p) => p.id) : fd.getAll('para').map(String);
+      if (!ids.length) throw new Error('Elegí a quién va la tarea, o "Todo el equipo".');
+      const t = { titulo: String(fd.get('titulo') || '').trim(), descripcion: String(fd.get('descripcion') || '').trim() || null,
+        vence: fd.get('vence') || null, prioridad: fd.get('prioridad') === 'alta' ? 'alta' : 'normal', para_todos: todos.checked };
+      if (!t.titulo) throw new Error('Escribí qué hay que hacer.');
+      await datos.crearTareaDesignada(t, ids);
+      aviso(ids.length === 1 ? 'Tarea designada.' : `Tarea designada a ${ids.length} personas.`);
+      return true;
+    },
+  });
+}
+
+// Ventana de una tarea: datos, quién la tiene, la conversación y los botones de estado.
+function abrirTareaDesignada(id) {
+  return new Promise((resolver) => {
+    const contenido = h('div', { class: 'contenido td-ventana' });
+    const dlg = h('dialog', { class: 'dlg-ancho' }, contenido);
+    dlg.addEventListener('close', () => { dlg.remove(); resolver(); });
+    document.body.append(dlg);
+    dlg.showModal();
+    let t, mensajes = [];
+
+    async function cargar() {
+      const lista = await datos.listarTareasDesignadas();
+      t = lista.find((x) => x.id === id);
+      if (!t) { aviso('Esa tarea ya no existe.', true); dlg.close(); return false; }
+      mensajes = await datos.mensajesDeTarea(id);
+      return true;
+    }
+    function burbuja(m) {
+      const mio = m.autor_id === yo.id;
+      const adj = m.adjunto_path ? h('button', { class: 'td-adjunto', type: 'button', onclick: async () => {
+        try { const u = await datos.urlAdjuntoTarea(m.adjunto_path); if (u) window.open(u, '_blank', 'noopener'); }
+        catch (e) { aviso(e.message, true); } } }, icono('clip'), h('span', { text: m.adjunto_nombre || 'Archivo' }),
+        m.adjunto_tamano ? h('span', { class: 'suave chico', text: pesoLindo(m.adjunto_tamano) }) : null) : null;
+      return h('li', { class: 'td-msj' + (mio ? ' mio' : '') },
+        h('span', { class: 'td-msj-quien chico suave', text: (mio ? 'Vos' : m.autor_nombre || 'Alguien') + ' · ' + haceCuanto(m.creado_en) }),
+        m.texto ? h('p', { class: 'td-msj-texto', text: m.texto }) : null, adj);
+    }
+    function pintar() {
+      const dest = t.tarea_destinatarios || [];
+      const yoD = dest.find((d) => d.usuario_id === yo.id);
+      const error = h('p', { class: 'error' });
+      const texto = area('texto', '', { rows: 2, maxlength: 4000, placeholder: t.cerrada ? 'La tarea está cerrada.' : 'Escribí un mensaje…', disabled: t.cerrada });
+      const archivo = h('input', { type: 'file', hidden: true, accept: '.pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.txt,.csv' });
+      const nombreArch = h('span', { class: 'chico suave td-arch-nombre' });
+      archivo.addEventListener('change', () => { const f = archivo.files[0]; nombreArch.textContent = f ? `${f.name} · ${pesoLindo(f.size)}` : ''; });
+      const enviar = h('button', { class: 'btn', type: 'submit', disabled: t.cerrada }, icono('enviar'), 'Enviar');
+      const form = h('form', { class: 'td-escribir', novalidate: true }, texto,
+        h('div', { class: 'td-escribir-pie' },
+          h('button', { class: 'btn sec mini', type: 'button', disabled: t.cerrada, onclick: () => archivo.click() }, icono('clip'), 'Adjuntar'),
+          nombreArch, archivo, enviar), error);
+      form.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const f = archivo.files[0], tx = texto.value.trim();
+        if (!tx && !f) { error.textContent = 'Escribí algo o adjuntá un archivo.'; return; }
+        enviar.disabled = true; error.textContent = '';
+        try { await datos.enviarMensajeTarea(t.id, tx, f); await cargar(); pintar(); }
+        catch (e) { error.textContent = e.message; enviar.disabled = false; }
+      });
+      const accion = async (fn, ok) => { try { await fn(); if (ok) aviso(ok); if (await cargar()) pintar(); } catch (e) { aviso(e.message, true); } };
+      const botones = [];
+      if (yoD && !t.cerrada) {
+        if (yoD.estado === 'pendiente') botones.push(h('button', { class: 'btn sec', type: 'button', text: 'Empecé', onclick: () => accion(() => datos.cambiarEstadoTarea(t.id, 'en_curso'), 'Marcada en curso.') }));
+        botones.push(yoD.estado === 'terminada'
+          ? h('button', { class: 'btn sec', type: 'button', text: 'Reabrir mi parte', onclick: () => accion(() => datos.cambiarEstadoTarea(t.id, 'en_curso')) })
+          : h('button', { class: 'btn', type: 'button', onclick: () => accion(() => datos.cambiarEstadoTarea(t.id, 'terminada'), '¡Listo! Tarea terminada.') }, icono('check'), 'Marcar como terminada'));
+      }
+      if (esAdmin()) {
+        botones.push(h('button', { class: 'btn sec', type: 'button', text: t.cerrada ? 'Reabrir tarea' : 'Cerrar tarea',
+          onclick: () => accion(() => datos.guardarTareaDesignada({ id: t.id, cerrada: !t.cerrada }), t.cerrada ? 'Tarea reabierta.' : 'Tarea cerrada.') }));
+        botones.push(h('button', { class: 'btn sec peligro', type: 'button', onclick: async () => {
+          const ok = await dialogo({ titulo: 'Borrar la tarea', peligro: true, textoGuardar: 'Borrar',
+            cuerpo: h('p', { text: `Se borra "${t.titulo}" con todos sus mensajes y archivos. No se puede deshacer.` }),
+            alGuardar: () => datos.borrarTareaDesignada(t.id) });
+          if (ok) { aviso('Tarea borrada.'); dlg.close(); }
+        } }, icono('borrar'), 'Borrar'));
+      }
+      poner(contenido,
+        h('div', { class: 'td-cabeza' },
+          h('h2', { text: t.titulo }),
+          h('button', { class: 'btn sec mini btn-icono', type: 'button', 'aria-label': 'Cerrar', onclick: () => dlg.close() }, '✕')),
+        h('p', { class: 'td-designado' }, 'Designado por ', h('strong', { text: t.autor_nombre || 'Luciano' }),
+          h('span', { class: 'suave', text: ' · ' + haceCuanto(t.creado_en) + (t.vence ? ` · vence ${fechaLinda(t.vence)}` : '') }),
+          t.prioridad === 'alta' ? h('span', { class: 'chip td-alta', text: 'Prioridad alta' }) : null,
+          t.cerrada ? h('span', { class: 'chip', text: 'Cerrada' }) : null),
+        t.descripcion ? h('p', { class: 'td-desc', text: t.descripcion }) : null,
+        h('div', { class: 'td-quienes' }, h('span', { class: 'chico suave', text: t.para_todos ? 'Para todo el equipo:' : 'Para:' }),
+          dest.map((d) => h('span', { class: 'td-quien' }, h('span', { text: d.usuario_id === yo.id ? 'Vos' : d.nombre }), chipEstadoTd(d.estado)))),
+        h('h3', { class: 'td-sub', text: 'Mensajes' }),
+        mensajes.length ? h('ul', { class: 'td-hilo' }, mensajes.map(burbuja))
+          : h('p', { class: 'suave chico', text: 'Todavía no hay mensajes. Escribí acá para dejar indicaciones o preguntar.' }),
+        form,
+        botones.length ? h('div', { class: 'acciones td-acciones' }, botones) : null);
+      const hilo = contenido.querySelector('.td-hilo');
+      if (hilo) hilo.scrollTop = hilo.scrollHeight;
+    }
+
+    poner(contenido, h('p', { class: 'suave', text: 'Cargando…' }));
+    (async () => {
+      try {
+        if (!(await cargar())) return;
+        if ((t.tarea_destinatarios || []).some((d) => d.usuario_id === yo.id && !d.visto_en)) datos.marcarTareaVista(t.id).catch(() => {});
+        pintar();
+      } catch (e) { aviso(e.message, true); dlg.close(); }
+    })();
+  });
+}
+
 async function vistaWorkNow() {
   const hoy = hoyISO();
   let mes = sessionStorage.getItem('vy-work-mes') || hoy.slice(0, 7);
@@ -2334,6 +2514,7 @@ async function vistaWorkNow() {
       h('span', { class: 'suave chico', text: `Hoy es ${diaLargo(hoy)}` + (deHoy ? ` · ${deHoy} ${deHoy === 1 ? 'cosa' : 'cosas'} para hoy` : '') }),
       h('div', { class: 'botones-encabezado' },
         h('button', { class: 'btn', type: 'button', onclick: async () => { const r = await formEvento({ fecha: elegido }); if (r) irA(r.fecha); } }, icono('agenda'), 'Agregar a la agenda'))),
+    panelTareasDesignadas(),
     h('div', { class: 'work-arriba' },
       h('section', { class: 'panel cal' },
         h('h2', {}, h('span', { class: 'mes-nav' },
