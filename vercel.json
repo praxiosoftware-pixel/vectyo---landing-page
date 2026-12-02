@@ -11,6 +11,11 @@
       "permanent": true
     },
     {
+      "source": "/mesa-bb81d8k2/",
+      "destination": "/cuenta/",
+      "permanent": true
+    },
+    {
       "source": "/mesa-bb81d8k2/:ruta*",
       "destination": "/cuenta/",
       "permanent": true
