@@ -253,6 +253,20 @@ function crearSupabase() {
       return nueva;
     },
     guardarTareaDesignada: ({ id, ...resto }) => sel(sb.from('tareas_designadas').update(resto).eq('id', id).select().single()),
+    // Secciones exclusivas de esta cuenta (SQL 23 y 24). Hoy: 'organigrama', solo Juan Manuel.
+    async misAccesosExclusivos() {
+      const { data, error } = await sb.from('accesos_exclusivos').select('seccion');
+      if (error) return []; // sin el SQL 23 corrido, nadie tiene secciones exclusivas
+      return (data || []).map((x) => x.seccion);
+    },
+    async leerOrganigrama() {
+      const { data, error } = await sb.from('organigramas').select('datos, actualizado_en').maybeSingle();
+      falla(error); return data;
+    },
+    async guardarOrganigrama(dibujo) {
+      const { error } = await sb.from('organigramas').upsert({ dueno_id: await miId(), datos: dibujo }, { onConflict: 'dueno_id' });
+      falla(error);
+    },
     // Vista previa de un link (función "enlace" de Supabase; solo admin).
     async vistaPreviaEnlace(url) {
       const { data, error } = await sb.functions.invoke('enlace', { body: { url } });
@@ -803,6 +817,14 @@ function crearDemo() {
       return espera(n);
     },
     guardarTareaDesignada({ id, ...resto }) { const t = db.tdes.find((x) => x.id === id); Object.assign(t, resto); return espera(t); },
+    // Organigrama (demo): en el demo lo prueba la cuenta de Juan (?como=juan). Se guarda en memoria.
+    misAccesosExclusivos: () => espera(yo.id === 'demo-juan' ? ['organigrama'] : []),
+    leerOrganigrama: () => (yo.id === 'demo-juan' ? espera(db.organigrama || null) : sinPermiso()),
+    guardarOrganigrama(dibujo) {
+      if (yo.id !== 'demo-juan') return sinPermiso();
+      db.organigrama = { datos: structuredClone(dibujo), actualizado_en: new Date().toISOString() };
+      return espera(null);
+    },
     vistaPreviaEnlace(url) {
       if (yo.rol !== 'admin') return sinPermiso();
       let u; try { u = new URL(url); } catch { return Promise.reject(new Error('Ese link no es válido.')); }

@@ -104,6 +104,7 @@ const ICONOS = {
   usuarioMas: 'M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z|M3 20c.8-3.6 3.6-5.6 7-5.6 1.4 0 2.7.3 3.8 1|M19 14v6|M16 17h6',
   agenda: 'M4 5.5h16v15H4z|M4 10h16|M8.5 3v4.5|M15.5 3v4.5|M8 14h2|M14 14h2|M8 17h2',
   imagen: 'M3 5h18v14H3z|M3 16l5-5 4 4 3-3 6 6|M15.5 9.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z',
+  organigrama: 'M9 3h6v5H9z|M3 16h6v5H3z|M15 16h6v5h-6z|M12 8v4|M6 16v-4h12v4',
 };
 function icono(nombre) {
   return s('svg', { class: 'ico', viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' },
@@ -277,6 +278,7 @@ async function iniciar() {
     yo = await datos.perfil();
     if (!yo && mfa.nivel !== 'aal2' && mfa.factor) return pantallaMfa(mfa);
     if (!yo) return pantallaSinPermiso();
+    yo.exclusivos = esCliente() || !datos.misAccesosExclusivos ? [] : await datos.misAccesosExclusivos().catch(() => []);
     if (location.hash === '#/crear') history.replaceState(null, '', location.pathname + location.search);
     // El estilo de la cuenta manda; si la base todavía no lo tiene, queda el de este dispositivo.
     await aplicarTema(yo.tema || localStorage.getItem('vy-tema'), yo.fondo_path);
@@ -555,6 +557,8 @@ function secciones() {
   if (esCliente()) return [['#/empresa', 'Mi empresa', 'clientes'], ['#/chat', 'Chat con Vectyo', 'enviar']];
   const l = [['#/clientes', 'Clientes', 'clientes'], ['#/work', 'Work Now', 'agenda'], ['#/finanzas', 'Finanzas', 'finanzas']];
   if (esAdmin()) l.push(['#/mapa', 'Mapa', 'mapa'], ['#/registro', 'Registro', 'registro']);
+  // Secciones exclusivas de una cuenta (SQL 23 y 24): el organigrama es solo de Juan Manuel.
+  if (tieneExclusivo('organigrama')) l.push(['#/organigrama', 'Organigrama', 'organigrama']);
   l.push(['#/red', 'Red', 'red'], ['#/perfil', 'Perfil', 'perfil']);
   return l;
 }
@@ -635,6 +639,7 @@ function entradaContenido(dir) {
 async function ruta() {
   if (!yo || !$main) return;
   if (typeof mapaPanel !== 'undefined' && mapaPanel) { try { mapaPanel.remove(); } catch { /* nada */ } mapaPanel = null; }
+  if (organigramaActivo) { const o = organigramaActivo; organigramaActivo = null; o.cerrar().catch(() => {}); }
   const [, seccionCruda, id, id2] = location.hash.split('?')[0].split('/');
   const seccion = seccionCruda || 'clientes';
   const clave = location.hash.split('?')[0] || '#/clientes';
@@ -659,6 +664,7 @@ async function ruta() {
     else if (['finanzas', 'plata', 'analytics'].includes(seccion)) await vistaFinanzas();
     else if (seccion === 'mapa' && esAdmin()) await vistaMapa();
     else if (seccion === 'registro' && esAdmin()) await vistaRegistro();
+    else if (seccion === 'organigrama' && tieneExclusivo('organigrama')) await vistaOrganigrama();
     else if (seccion === 'perfil') await vistaPerfil();
     else if (seccion === 'red' && id === 'chat' && id2) await vistaChat(decodeURIComponent(id2));
     else if (seccion === 'red') await vistaRed();
@@ -3363,6 +3369,30 @@ async function vistaRegistro() {
           h('td', { text: `${ACC[r.accion] || r.accion} ${TAB[r.tabla] ?? r.tabla}`.trim() }),
           h('td', { class: 'chico suave', text: resumen(r) }))))) :
         h('p', { class: 'suave', text: 'Sin registros todavía.' })));
+}
+
+// ------------------------------------------------------------------
+// Organigrama v0.1 (SQL 23 y 24): acceso exclusivo de Juan Manuel. El editor está en
+// organigrama.js y se carga solo al abrir esta pestaña.
+// ------------------------------------------------------------------
+const tieneExclusivo = (sec) => !!yo?.exclusivos?.includes(sec);
+let organigramaActivo = null;
+async function vistaOrganigrama() {
+  const [{ montarOrganigrama }, guardado] = await Promise.all([import('./organigrama.js'), datos.leerOrganigrama()]);
+  const estado = h('span', { class: 'org-estado chico suave', role: 'status', text: 'Guardado' });
+  const TXT = { cambios: 'Cambios sin guardar…', guardando: 'Guardando…', guardado: 'Guardado', error: 'No se pudo guardar' };
+  const editor = h('div', { class: 'org-raiz' });
+  poner($main,
+    h('div', { class: 'org-exclusivo', role: 'note' }, icono('candado'), h('strong', { text: 'Acceso exclusivo para Juan Manuel' }),
+      h('span', { class: 'chico', text: 'Esta sección solo la ve y la edita Juan Manuel.' })),
+    h('div', { class: 'encabezado' }, h('h1', {}, 'Organigrama ', h('span', { class: 'chip', text: 'v0.1' })), estado),
+    editor);
+  organigramaActivo = montarOrganigrama(editor, {
+    inicial: guardado?.datos,
+    guardar: (d) => datos.guardarOrganigrama(d),
+    alEstado: (e, msg) => { estado.textContent = TXT[e] || e; estado.classList.toggle('error', e === 'error'); if (e === 'error' && msg) aviso(msg, true); },
+    claveVista: 'vy-org-vista-' + yo.id,
+  });
 }
 
 // Roles de todas las cuentas (SQL 21). Admin hay uno solo: no se asigna desde acá.
