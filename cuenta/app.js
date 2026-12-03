@@ -3372,27 +3372,53 @@ async function vistaRegistro() {
 }
 
 // ------------------------------------------------------------------
-// Organigrama v0.1 (SQL 23 y 24): acceso exclusivo de Juan Manuel. El editor está en
+// Organigrama v0.1 (SQL 23 a 25): espacio compartido de Juan Manuel y Luciano. El editor está en
 // organigrama.js y se carga solo al abrir esta pestaña.
 // ------------------------------------------------------------------
 const tieneExclusivo = (sec) => !!yo?.exclusivos?.includes(sec);
 let organigramaActivo = null;
 async function vistaOrganigrama() {
-  const [{ montarOrganigrama }, guardado] = await Promise.all([import('./organigrama.js'), datos.leerOrganigrama()]);
+  const [{ montarOrganigrama }, guardado, cambios] = await Promise.all([import('./organigrama.js'), datos.leerOrganigrama(),
+    datos.cambiosOrganigrama().catch(() => [])]);
   const estado = h('span', { class: 'org-estado chico suave', role: 'status', text: 'Guardado' });
+  const ultimo = h('span', { class: 'org-ultimo chico suave' });
+  const pintarUltimo = (nombre, cuando) => { ultimo.textContent = nombre && cuando ? `Último cambio: ${nombre}, ${haceCuanto(cuando)}` : ''; };
+  pintarUltimo(guardado.actualizado_nombre, guardado.actualizado_en);
   const TXT = { cambios: 'Cambios sin guardar…', guardando: 'Guardando…', guardado: 'Guardado', error: 'No se pudo guardar' };
   const editor = h('div', { class: 'org-raiz' });
   poner($main,
-    h('div', { class: 'org-exclusivo', role: 'note' }, icono('candado'), h('strong', { text: 'Acceso exclusivo para Juan Manuel' }),
-      h('span', { class: 'chico', text: 'Esta sección solo la ve y la edita Juan Manuel.' })),
-    h('div', { class: 'encabezado' }, h('h1', {}, 'Organigrama ', h('span', { class: 'chip', text: 'v0.1' })), estado),
+    h('div', { class: 'org-exclusivo', role: 'note' }, icono('candado'), h('strong', { text: 'Acceso exclusivo: Juan Manuel y Luciano' }),
+      h('span', { class: 'chico', text: 'Es un espacio de trabajo de los dos: lo que cambia uno lo ve el otro, y queda anotado quién hizo qué.' })),
+    h('div', { class: 'encabezado' }, h('h1', {}, 'Organigrama ', h('span', { class: 'chip', text: 'v0.1' })),
+      h('div', { class: 'org-estados' }, estado, ultimo)),
     editor);
-  organigramaActivo = montarOrganigrama(editor, {
-    inicial: guardado?.datos,
-    guardar: (d) => datos.guardarOrganigrama(d),
+  const org = montarOrganigrama(editor, {
+    inicial: guardado.datos,
+    version: guardado.version || 0,
+    guardar: async (d, v) => {
+      const r = await datos.guardarOrganigrama(d, v);
+      if (!r.conflicto) pintarUltimo(r.actualizado_nombre || yo.nombre, r.actualizado_en || new Date().toISOString());
+      return r;
+    },
+    leer: () => datos.leerOrganigrama(),
+    registrar: async (texto) => { await datos.registrarCambioOrganigrama(texto); org.mostrarCambios(await datos.cambiosOrganigrama()); },
+    miNombre: yo.nombre,
+    haceCuanto,
     alEstado: (e, msg) => { estado.textContent = TXT[e] || e; estado.classList.toggle('error', e === 'error'); if (e === 'error' && msg) aviso(msg, true); },
     claveVista: 'vy-org-vista-' + yo.id,
   });
+  org.mostrarCambios(cambios);
+  // En vivo: si el otro guarda, se trae lo suyo; si anota un cambio, se actualiza la lista.
+  let dejar = null;
+  try {
+    dejar = datos.escucharOrganigrama(async (ev) => {
+      try {
+        if (ev.tipo === 'registro') org.mostrarCambios(await datos.cambiosOrganigrama());
+        else { const r = await datos.leerOrganigrama(); org.aplicarRemoto(r); pintarUltimo(r.actualizado_nombre, r.actualizado_en); }
+      } catch (e) { console.warn(e); }
+    });
+  } catch (e) { console.warn(e); }
+  organigramaActivo = { cerrar: async () => { dejar?.(); await org.cerrar(); } };
 }
 
 // Roles de todas las cuentas (SQL 21). Admin hay uno solo: no se asigna desde acá.

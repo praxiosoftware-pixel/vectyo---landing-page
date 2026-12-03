@@ -34,6 +34,8 @@ const color = (c, def) => (/^#[0-9a-f]{6}$/i.test(c || '') ? c : def);
 const num = (v, def, min, max) => { const n = Number(v); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : def; };
 
 // ---------- Datos ----------
+// Quién lo cambió por última vez y cuándo.
+const firma = (x) => (x?.por ? { por: String(x.por).slice(0, 80), en: String(x.en || '').slice(0, 40) } : {});
 function limpiar(d) {
   const nodos = (Array.isArray(d?.nodos) ? d.nodos : []).slice(0, 400).map((n) => ({
     id: String(n.id || uid()).slice(0, 40),
@@ -41,15 +43,16 @@ function limpiar(d) {
     w: num(n.w, 160, MIN_W, 2000), h: num(n.h, 64, MIN_H, 2000),
     forma: FORMAS.some(([f]) => f === n.forma) ? n.forma : 'redondeado',
     fondo: color(n.fondo, '#542F3C'), borde: color(n.borde, '#542F3C'), colorTexto: color(n.colorTexto, '#FFFFFF'),
-    texto: String(n.texto ?? '').slice(0, 500),
+    texto: String(n.texto ?? '').slice(0, 500), ...firma(n),
   }));
   const ids = new Set(nodos.map((n) => n.id));
-  const extremo = (e) => (e && ids.has(e.nodo) ? { nodo: e.nodo } : { x: num(e?.x, 0, -1e5, 1e5), y: num(e?.y, 0, -1e5, 1e5) });
+  // Un extremo atado a un módulo que ya no existe (puede pasar al juntar cambios de dos personas) descarta la flecha.
+  const extremo = (e) => (e?.nodo ? (ids.has(e.nodo) ? { nodo: e.nodo } : null) : { x: num(e?.x, 0, -1e5, 1e5), y: num(e?.y, 0, -1e5, 1e5) });
   const flechas = (Array.isArray(d?.flechas) ? d.flechas : []).slice(0, 800).map((f) => ({
     id: String(f.id || uid()).slice(0, 40), de: extremo(f.de), a: extremo(f.a),
     color: color(f.color, '#8A7F85'), grosor: num(f.grosor, 2, 1, 8),
-    estilo: f.estilo === 'codo' ? 'codo' : 'recta', punta: PUNTAS.some(([p]) => p === f.punta) ? f.punta : 'fin',
-  }));
+    estilo: f.estilo === 'codo' ? 'codo' : 'recta', punta: PUNTAS.some(([p]) => p === f.punta) ? f.punta : 'fin', ...firma(f),
+  })).filter((f) => f.de && f.a);
   return { nodos, flechas };
 }
 function ejemplo() {
@@ -60,6 +63,62 @@ function ejemplo() {
       n('e', 232, 352, 'Equipo de producción', '#CCDDF1', '#1D1519')],
     flechas: [f('d', 'v'), f('d', 'p'), f('d', 'r'), f('p', 'e')],
   };
+}
+
+// ---------- Trabajo compartido: qué cambió, juntar cambios y contarlo ----------
+const sinFirma = ({ por, en, ...resto }) => JSON.stringify(resto);
+function diferencias(base, actual) {
+  const r = {};
+  for (const k of ['nodos', 'flechas']) {
+    const b = new Map(base[k].map((x) => [x.id, x])), a = new Map(actual[k].map((x) => [x.id, x]));
+    r[k] = { nuevos: [], borrados: [], cambiados: [] };
+    for (const [id, x] of a) { if (!b.has(id)) r[k].nuevos.push(id); else if (sinFirma(b.get(id)) !== sinFirma(x)) r[k].cambiados.push(id); }
+    for (const id of b.keys()) if (!a.has(id)) r[k].borrados.push(id);
+  }
+  return r;
+}
+const hayDiferencias = (d) => ['nodos', 'flechas'].some((k) => d[k].nuevos.length || d[k].borrados.length || d[k].cambiados.length);
+// Junta los cambios míos (base → mío) sobre la versión del otro (remoto). Si tocamos lo mismo, gana lo mío.
+function fusionar(base, mio, remoto) {
+  const d = diferencias(base, mio), out = {};
+  for (const k of ['nodos', 'flechas']) {
+    const m = new Map(mio[k].map((x) => [x.id, x]));
+    const borrados = new Set(d[k].borrados), cambiados = new Set(d[k].cambiados);
+    const lista = remoto[k].filter((x) => !borrados.has(x.id)).map((x) => (cambiados.has(x.id) ? m.get(x.id) : x));
+    const ya = new Set(lista.map((x) => x.id));
+    for (const id of [...d[k].nuevos, ...d[k].cambiados]) if (!ya.has(id)) lista.push(m.get(id));
+    out[k] = lista;
+  }
+  return limpiar(out);
+}
+const etiqueta = (n) => '«' + ((n?.texto || '').split('\n')[0].trim().slice(0, 30) || 'un módulo') + '»';
+// Frases para el registro de cambios. Cada una con una clave, para no repetir "movió X" diez veces.
+function describir(base, actual, d) {
+  const bN = new Map(base.nodos.map((x) => [x.id, x])), aN = new Map(actual.nodos.map((x) => [x.id, x]));
+  const bF = new Map(base.flechas.map((x) => [x.id, x])), aF = new Map(actual.flechas.map((x) => [x.id, x]));
+  const punta = (e) => (e?.nodo ? etiqueta(aN.get(e.nodo) || bN.get(e.nodo)) : 'un punto suelto');
+  const out = [];
+  // Muchos de golpe (por ejemplo, el organigrama inicial): una sola frase.
+  if (d.nodos.nuevos.length > 3) { out.push(['muchos-n:' + d.nodos.nuevos[0], `agregó ${d.nodos.nuevos.length} módulos`]); d = { ...d, nodos: { ...d.nodos, nuevos: [] } }; }
+  if (d.flechas.nuevos.length > 3) { out.push(['muchas-f:' + d.flechas.nuevos[0], `agregó ${d.flechas.nuevos.length} flechas`]); d = { ...d, flechas: { ...d.flechas, nuevos: [] } }; }
+  for (const id of d.nodos.nuevos) out.push([id + ':n', `agregó ${etiqueta(aN.get(id))}`]);
+  for (const id of d.nodos.borrados) out.push([id + ':b', `borró ${etiqueta(bN.get(id))}`]);
+  for (const id of d.nodos.cambiados) {
+    const o = bN.get(id), n = aN.get(id);
+    if (o.texto !== n.texto) out.push([id + ':t', `renombró ${etiqueta(o)} a ${etiqueta(n)}`]);
+    if (o.x !== n.x || o.y !== n.y) out.push([id + ':m', `movió ${etiqueta(n)}`]);
+    if (o.w !== n.w || o.h !== n.h) out.push([id + ':s', `cambió el tamaño de ${etiqueta(n)}`]);
+    if (o.forma !== n.forma) out.push([id + ':f', `cambió la forma de ${etiqueta(n)}`]);
+    if (o.fondo !== n.fondo || o.borde !== n.borde || o.colorTexto !== n.colorTexto) out.push([id + ':c', `cambió los colores de ${etiqueta(n)}`]);
+  }
+  for (const id of d.flechas.nuevos) { const f = aF.get(id); out.push([id + ':n', `agregó una flecha de ${punta(f.de)} a ${punta(f.a)}`]); }
+  for (const id of d.flechas.borrados) out.push([id + ':b', 'borró una flecha']);
+  for (const id of d.flechas.cambiados) {
+    const o = bF.get(id), f = aF.get(id);
+    const suelta = (o.de.nodo && !f.de.nodo) || (o.a.nodo && !f.a.nodo);
+    out.push([id + (suelta ? ':d' : ':e'), suelta ? 'desvinculó una flecha' : `editó la flecha de ${punta(f.de)} a ${punta(f.a)}`]);
+  }
+  return out;
 }
 
 // ---------- Geometría ----------
@@ -99,8 +158,14 @@ function borde(n, tx, ty) {
 }
 
 // =====================================================================
-export function montarOrganigrama(raiz, { inicial, guardar, alEstado = () => {}, claveVista = 'vy-org-vista' }) {
-  let { nodos, flechas } = limpiar(inicial && (inicial.nodos?.length || inicial.flechas?.length) ? inicial : ejemplo());
+// Opciones: inicial (datos guardados), version, guardar(datos, version) → { version } o { conflicto: true },
+// leer() → { datos, version }, registrar(resumen), miNombre, haceCuanto(fecha), alEstado(estado, msg).
+export function montarOrganigrama(raiz, { inicial, version: versionInicial = 0, guardar, leer, registrar = async () => {}, miNombre = '',
+  haceCuanto = (f) => f, alEstado = () => {}, claveVista = 'vy-org-vista' }) {
+  const vacio = !(inicial && (inicial.nodos?.length || inicial.flechas?.length));
+  let base = limpiar(vacio ? {} : inicial); // lo último que está guardado en la base (de cualquiera de los dos)
+  let version = versionInicial;
+  let { nodos, flechas } = limpiar(vacio ? ejemplo() : inicial);
   let porId = new Map(nodos.map((n) => [n.id, n]));
   let sel = null; // { tipo: 'nodo'|'flecha', id }
   let vista = { x: 40, y: 40, z: 1 }, vistaGuardada = false;
@@ -136,11 +201,86 @@ export function montarOrganigrama(raiz, { inicial, guardar, alEstado = () => {},
     clearTimeout(tGuardar);
     if (!pendiente || guardando) return;
     guardando = true; pendiente = false; alEstado('guardando');
-    try { await guardar({ version: 1, nodos, flechas }); alEstado(pendiente ? 'cambios' : 'guardado'); }
-    catch (e) { pendiente = true; alEstado('error', e.message); }
+    try {
+      for (let intento = 0; intento < 4; intento++) {
+        const d = diferencias(base, { nodos, flechas });
+        if (!hayDiferencias(d)) break;
+        // Firma: lo que cambié lleva mi nombre y la hora.
+        const ahora = new Date().toISOString();
+        for (const id of [...d.nodos.nuevos, ...d.nodos.cambiados]) Object.assign(porId.get(id), { por: miNombre, en: ahora });
+        const fs = new Map(flechas.map((f) => [f.id, f]));
+        for (const id of [...d.flechas.nuevos, ...d.flechas.cambiados]) Object.assign(fs.get(id), { por: miNombre, en: ahora });
+        const frases = describir(base, { nodos, flechas }, d);
+        const enviado = JSON.parse(JSON.stringify({ nodos, flechas }));
+        const r = await guardar({ version: 1, ...enviado }, version);
+        if (r?.conflicto) {
+          // El otro guardó antes: traigo lo suyo, le sumo lo mío y vuelvo a intentar.
+          const rem = await leer();
+          const remoto = limpiar(rem?.datos || {});
+          const junto = fusionar(base, { nodos, flechas }, remoto);
+          base = remoto; version = rem?.version ?? version;
+          reemplazar(junto, diferencias(base, junto));
+          continue;
+        }
+        version = r?.version ?? version + 1;
+        base = limpiar(enviado);
+        anotar(frases);
+        break;
+      }
+      alEstado(pendiente ? 'cambios' : 'guardado');
+    } catch (e) { pendiente = true; alEstado('error', e.message); }
     guardando = false;
+    revisarRemotoPendiente();
     if (pendiente) programarGuardado();
   }
+
+  // ---------- Registro de cambios (se manda agrupado, cada ~15 s) ----------
+  const frasesPend = new Map();
+  let tRegistro = null;
+  function anotar(frases) {
+    for (const [k, t] of frases) { frasesPend.delete(k); frasesPend.set(k, t); }
+    if (frasesPend.size && !tRegistro) tRegistro = setTimeout(mandarRegistro, 15000);
+  }
+  async function mandarRegistro() {
+    clearTimeout(tRegistro); tRegistro = null;
+    if (!frasesPend.size) return;
+    const lista = [...frasesPend.values()]; frasesPend.clear();
+    let texto = lista.slice(0, 12).join(', ');
+    if (lista.length > 12) texto += ` y ${lista.length - 12} cambios más`;
+    try { await registrar(texto.slice(0, 600)); } catch (e) { console.warn(e); }
+  }
+
+  // ---------- Cambios que llegan del otro ----------
+  let remotoPendiente = null;
+  function reemplazar(datos, marcar) {
+    nodos = datos.nodos; flechas = datos.flechas;
+    porId = new Map(nodos.map((n) => [n.id, n]));
+    if (sel && !(sel.tipo === 'nodo' ? porId.has(sel.id) : flechas.some((f) => f.id === sel.id))) sel = null;
+    historial = [foto()]; posHist = 0; // deshacer no debe borrar lo que hizo el otro
+    pintar(); pintarInspector(); pintarBarra();
+    if (marcar) requestAnimationFrame(() => {
+      for (const id of [...marcar.nodos.nuevos, ...marcar.nodos.cambiados]) {
+        const g = nodosDom.get(id)?.g; if (!g) continue;
+        g.classList.remove('remoto'); void g.getBBox(); g.classList.add('remoto');
+        setTimeout(() => g.classList.remove('remoto'), 2600);
+      }
+    });
+  }
+  function aplicarRemoto(rem) {
+    if (!rem || !(rem.version > version)) return;
+    if (arr || edicion || guardando) { remotoPendiente = rem; return; }
+    const remoto = limpiar(rem.datos || {});
+    const local = { nodos, flechas };
+    const misCambios = hayDiferencias(diferencias(base, local));
+    const delOtro = diferencias(base, remoto);
+    const nuevo = misCambios ? fusionar(base, local, remoto) : remoto;
+    base = remoto; version = rem.version;
+    reemplazar(nuevo, delOtro);
+    if (misCambios) programarGuardado();
+  }
+  function revisarRemotoPendiente() { if (remotoPendiente && !arr && !edicion && !guardando) { const r = remotoPendiente; remotoPendiente = null; aplicarRemoto(r); } }
+  let cambios = [];
+  function mostrarCambios(lista) { cambios = lista || []; if (!sel) pintarInspector(); }
 
   // ---------- Estructura ----------
   const capaFlechas = sv('g', { class: 'org-capa-flechas' });
@@ -393,7 +533,7 @@ export function montarOrganigrama(raiz, { inicial, guardar, alEstado = () => {},
       const destino = nodoEn(mx, my, a.origen);
       if (destino) a.f.a = { nodo: destino.id };
       else if (Math.hypot(mx - a.x0, my - a.y0) < 16 / vista.z) { flechas = flechas.filter((f) => f !== a.f); pintar(); return; }
-      confirmar(); seleccionar({ tipo: 'flecha', id: a.f.id });
+      confirmar(); seleccionar({ tipo: 'flecha', id: a.f.id }); revisarRemotoPendiente();
       return;
     }
     if (a.tipo === 'extremo') {
@@ -402,9 +542,10 @@ export function montarOrganigrama(raiz, { inicial, guardar, alEstado = () => {},
       if (destino) a.f[a.fin] = { nodo: destino.id };
       pintarInspector();
     }
-    if (a.tipo === 'panear') { guardarVista(); return; }
+    if (a.tipo === 'panear') { guardarVista(); revisarRemotoPendiente(); return; }
     confirmar(); pintar();
     if (a.tipo === 'tamano' || a.tipo === 'mover') pintarInspector();
+    revisarRemotoPendiente();
   };
   svg.addEventListener('pointerup', terminar);
   svg.addEventListener('pointercancel', terminar);
@@ -416,6 +557,7 @@ export function montarOrganigrama(raiz, { inicial, guardar, alEstado = () => {},
     const { ta, n } = edicion; edicion = null;
     if (guardarTexto && porId.has(n.id)) { n.texto = ta.value.slice(0, 500); confirmar(); pintarInspector(); }
     ta.remove(); pintar();
+    revisarRemotoPendiente();
   }
   svg.addEventListener('dblclick', (ev) => {
     const t = ev.target.closest('[data-tipo="nodo"]');
@@ -477,12 +619,18 @@ export function montarOrganigrama(raiz, { inicial, guardar, alEstado = () => {},
       onclick: () => alCambiar(v),
     })));
   }
+  const lineaFirma = (x) => (x.por ? el('p', { class: 'org-firma chico' }, 'Último cambio: ', el('strong', { text: x.por }), el('span', { class: 'suave', text: ' · ' + haceCuanto(x.en) })) : null);
   function pintarInspector() {
     if (!sel) {
       inspector.replaceChildren(el('h3', { text: 'Organigrama' }),
         el('p', { class: 'chico suave', text: `${nodos.length} módulos · ${flechas.length} flechas` }),
         el('p', { class: 'chico suave', text: 'Tocá un módulo o una flecha para cambiar su forma, tamaño y colores.' }),
-        el('button', { type: 'button', class: 'btn mini', text: '+ Módulo', onclick: () => agregarNodo() }));
+        el('button', { type: 'button', class: 'btn mini', text: '+ Módulo', onclick: () => agregarNodo() }),
+        el('h3', { class: 'org-sub', text: 'Últimos cambios' }),
+        cambios.length ? el('ul', { class: 'org-cambios' }, cambios.slice(0, 20).map((c) => el('li', {},
+          el('span', { class: 'org-cambio-quien' }, el('strong', { text: c.autor_nombre || 'Alguien' }), el('span', { class: 'chico suave', text: ' · ' + haceCuanto(c.creado_en) })),
+          el('span', { class: 'chico', text: c.resumen }))))
+          : el('p', { class: 'chico suave', text: 'Todavía no hay cambios registrados.' }));
       return;
     }
     if (sel.tipo === 'nodo') {
@@ -496,7 +644,7 @@ export function montarOrganigrama(raiz, { inicial, guardar, alEstado = () => {},
         i.addEventListener('change', () => { cambiar(k, num(i.value, n[k], min, 2000)); i.value = n[k]; });
         return i;
       };
-      inspector.replaceChildren(el('h3', { text: 'Módulo' }),
+      inspector.replaceChildren(el('h3', { text: 'Módulo' }), lineaFirma(n),
         campo('Texto', texto),
         campo('Forma', opciones(FORMAS, n.forma, (v) => { cambiar('forma', v); pintarInspector(); })),
         el('div', { class: 'org-fila' }, campo('Ancho', medida('w', MIN_W)), campo('Alto', medida('h', MIN_H))),
@@ -514,7 +662,7 @@ export function montarOrganigrama(raiz, { inicial, guardar, alEstado = () => {},
     const grosor = el('input', { type: 'range', min: 1, max: 8, step: 1, value: f.grosor });
     grosor.addEventListener('input', () => cambiar('grosor', Number(grosor.value), false));
     grosor.addEventListener('change', () => confirmar());
-    inspector.replaceChildren(el('h3', { text: 'Flecha' }),
+    inspector.replaceChildren(el('h3', { text: 'Flecha' }), lineaFirma(f),
       el('p', { class: 'chico suave' }, 'Desde ', el('strong', { text: atada(f.de) }), ' hasta ', el('strong', { text: atada(f.a) }), '.'),
       campo('Trazo', opciones(ESTILOS, f.estilo, (v) => { cambiar('estilo', v); pintarInspector(); })),
       campo('Punta', opciones(PUNTAS, f.punta, (v) => { cambiar('punta', v); pintarInspector(); })),
@@ -527,18 +675,21 @@ export function montarOrganigrama(raiz, { inicial, guardar, alEstado = () => {},
   }
 
   // ---------- Arranque ----------
-  const alSalir = () => { if (pendiente) guardarYa(); };
+  const alSalir = () => { if (pendiente) guardarYa(); mandarRegistro(); };
   addEventListener('beforeunload', alSalir);
   pintar(); pintarInspector(); pintarBarra();
   if (!vistaGuardada) requestAnimationFrame(ajustar);
-  if (!(inicial && (inicial.nodos?.length || inicial.flechas?.length))) programarGuardado(); // guarda el ejemplo inicial
+  if (vacio) programarGuardado(); // guarda el ejemplo inicial
 
   return {
+    aplicarRemoto,
+    mostrarCambios,
     async cerrar() {
       document.removeEventListener('keydown', teclas);
       removeEventListener('beforeunload', alSalir);
       cerrarEdicion();
       await guardarYa();
+      await mandarRegistro();
     },
   };
 }

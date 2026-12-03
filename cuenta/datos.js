@@ -259,13 +259,30 @@ function crearSupabase() {
       if (error) return []; // sin el SQL 23 corrido, nadie tiene secciones exclusivas
       return (data || []).map((x) => x.seccion);
     },
+    // Organigrama compartido (SQL 25): una sola fila "principal" que editan Juan Manuel y Luciano.
     async leerOrganigrama() {
-      const { data, error } = await sb.from('organigramas').select('datos, actualizado_en').maybeSingle();
-      falla(error); return data;
-    },
-    async guardarOrganigrama(dibujo) {
-      const { error } = await sb.from('organigramas').upsert({ dueno_id: await miId(), datos: dibujo }, { onConflict: 'dueno_id' });
+      const { data, error } = await sb.from('organigrama_compartido')
+        .select('datos, version, actualizado_en, actualizado_nombre').eq('id', 'principal').maybeSingle();
+      if (error?.code === '42P01' || error?.code === 'PGRST205') throw new Error('Falta correr 25-organigrama-compartido.sql en Supabase.');
       falla(error);
+      return data || { datos: null, version: 0 };
+    },
+    // Guarda solo si nadie guardó en el medio (misma versión). Si no, avisa el conflicto y la página junta los cambios.
+    async guardarOrganigrama(dibujo, version) {
+      const { data, error } = await sb.from('organigrama_compartido').update({ datos: dibujo })
+        .eq('id', 'principal').eq('version', version).select('version, actualizado_en, actualizado_nombre');
+      falla(error);
+      return data?.length ? data[0] : { conflicto: true };
+    },
+    async registrarCambioOrganigrama(resumen) { await sel(sb.from('organigrama_cambios').insert({ resumen })); },
+    cambiosOrganigrama: () => sel(sb.from('organigrama_cambios').select('autor_id, autor_nombre, resumen, creado_en').order('creado_en', { ascending: false }).limit(30)),
+    // Avisos en vivo: el otro guardó o hay un cambio nuevo en el registro.
+    escucharOrganigrama(alCambiar) {
+      const canal = sb.channel('organigrama-' + Math.random().toString(36).slice(2))
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'organigrama_compartido' }, (x) => alCambiar({ tipo: 'dibujo', version: x.new?.version }))
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'organigrama_cambios' }, () => alCambiar({ tipo: 'registro' }))
+        .subscribe();
+      return () => sb.removeChannel(canal);
     },
     // Vista previa de un link (función "enlace" de Supabase; solo admin).
     async vistaPreviaEnlace(url) {
@@ -818,13 +835,18 @@ function crearDemo() {
     },
     guardarTareaDesignada({ id, ...resto }) { const t = db.tdes.find((x) => x.id === id); Object.assign(t, resto); return espera(t); },
     // Organigrama (demo): en el demo lo prueba la cuenta de Juan (?como=juan). Se guarda en memoria.
-    misAccesosExclusivos: () => espera(yo.id === 'demo-juan' ? ['organigrama'] : []),
-    leerOrganigrama: () => (yo.id === 'demo-juan' ? espera(db.organigrama || null) : sinPermiso()),
-    guardarOrganigrama(dibujo) {
-      if (yo.id !== 'demo-juan') return sinPermiso();
-      db.organigrama = { datos: structuredClone(dibujo), actualizado_en: new Date().toISOString() };
-      return espera(null);
+    // En el demo entran Juan (?como=juan, hace de Juan Manuel) y el admin.
+    misAccesosExclusivos: () => espera(['demo-juan', LU].includes(yo.id) ? ['organigrama'] : []),
+    leerOrganigrama: () => (['demo-juan', LU].includes(yo.id) ? espera(structuredClone(db.organigrama || { datos: null, version: 0 })) : sinPermiso()),
+    guardarOrganigrama(dibujo, version) {
+      if (!['demo-juan', LU].includes(yo.id)) return sinPermiso();
+      if ((db.organigrama?.version || 0) !== version) return espera({ conflicto: true });
+      db.organigrama = { datos: structuredClone(dibujo), version: version + 1, actualizado_en: new Date().toISOString(), actualizado_nombre: yo.nombre };
+      return espera({ version: version + 1, actualizado_en: db.organigrama.actualizado_en, actualizado_nombre: yo.nombre });
     },
+    registrarCambioOrganigrama(resumen) { (db.orgCambios ||= []).unshift({ autor_id: yo.id, autor_nombre: yo.nombre, resumen, creado_en: new Date().toISOString() }); return espera(null); },
+    cambiosOrganigrama: () => espera((db.orgCambios || []).slice(0, 30)),
+    escucharOrganigrama: () => () => {},
     vistaPreviaEnlace(url) {
       if (yo.rol !== 'admin') return sinPermiso();
       let u; try { u = new URL(url); } catch { return Promise.reject(new Error('Ese link no es válido.')); }

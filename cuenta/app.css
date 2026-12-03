@@ -680,3 +680,11 @@ body[data-vista="organigrama"] .fab { display: none; }
   .org-inspector { position: static; }
   .org-lienzo { height: 62vh; min-height: 360px; }
 }
+.org-estados { display: grid; justify-items: end; gap: 2px; text-align: right; }
+.org-sub { margin-top: 6px !important; font-size: .95rem !important; }
+.org-cambios { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 320px; overflow-y: auto; }
+.org-cambios li { display: grid; gap: 2px; padding: 8px 10px; border-radius: 12px; background: rgb(var(--neutro-rgb) / .08); overflow-wrap: anywhere; }
+.org-firma { padding: 6px 10px; border-radius: 10px; background: var(--acento-suave); }
+.org-nodo.remoto .org-forma { animation: org-remoto 2.4s ease-out; }
+@keyframes org-remoto { 0%, 40% { stroke: var(--acento); stroke-width: 5; } 100% { stroke-width: 1.5; } }
+@media (prefers-reduced-motion: reduce) { .org-nodo.remoto .org-forma { animation: none; } }
