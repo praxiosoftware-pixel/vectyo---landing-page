@@ -396,6 +396,23 @@ select option { background: var(--superficie-max); color: var(--tinta); }
   [data-tema="asal"][data-menu="arriba"] .nav a[aria-current="page"]::after,
   [data-tema="asal"][data-menu="abajo"] .nav a[aria-current="page"]::after { top: auto; bottom: -9px; left: 30%; right: 30%; width: auto; height: 3px; }
 }
+/* Barra horizontal con muchas secciones (2026-12-03): primero se achica el aire, nunca se corta en dos renglones */
+@media (min-width: 1121px) and (max-width: 1360px) {
+  [data-menu="arriba"] .nav a, [data-menu="abajo"] .nav a { padding: 8px 11px; gap: 6px; font-size: .9rem; }
+  [data-menu="arriba"] .barra, [data-menu="abajo"] .barra { gap: 8px; }
+}
+/* Menú de la foto (Mi perfil · Salir) */
+@media (min-width: 761px) {
+  /* En el lateral se despliega adentro del mismo panel, arriba de la foto */
+  :root:not([data-menu="arriba"]):not([data-menu="abajo"]) .menu-usuario { position: static; order: -1; min-width: 0; padding: 0; background: none; box-shadow: none; }
+  :root:not([data-menu="arriba"]):not([data-menu="abajo"]) .menu-quien { display: none; }
+  :root:not([data-menu="arriba"]):not([data-menu="abajo"]) .yo-mini { width: 100%; justify-content: flex-start; }
+  :root:not([data-menu="arriba"]):not([data-menu="abajo"]) .yo-mini > .ico { margin-left: auto; transform: rotate(180deg); }
+  :root:not([data-menu="arriba"]):not([data-menu="abajo"]) .yo-mini[aria-expanded="true"] > .ico { transform: none; }
+  [data-menu="abajo"] .menu-usuario { top: auto; bottom: calc(100% + 12px); }
+}
+/* Work Now usa más ancho */
+@media (min-width: 761px) { [data-vista="work"] main > * { max-width: 1600px; } }
 /* Barra horizontal en pantallas medianas: solo íconos (el nombre sigue para lectores de pantalla) */
 @media (min-width: 761px) and (max-width: 1120px) {
   [data-menu="arriba"] .nav a, [data-menu="abajo"] .nav a { font-size: 0; gap: 0; padding: 8px 12px; }
@@ -438,3 +455,74 @@ select option { background: var(--superficie-max); color: var(--tinta); }
   .red-codigo .codigo-amigo { font-size: 1.4rem; }
   .red-codigo-otro .sumar-integrante input { min-width: 0; }
 }
+
+/* ---------- Red estilo WhatsApp (2026-12-03) ----------
+   Chats a la izquierda, conversación o "Añadir amigos" a la derecha.
+   En el celular se ve una sola columna: la lista, o lo que se abrió. */
+.red-wa { display: grid; grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); height: calc(100dvh - 190px); min-height: 520px; border-radius: var(--radio); overflow: hidden; }
+.red-col { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-right: 1px solid var(--linea); }
+.red-col-cab { display: flex; gap: 8px; align-items: center; padding: 12px; border-bottom: 1px solid var(--linea); }
+.red-col-cab input { flex: 1; min-width: 0; }
+.red-col-cab .btn { flex-shrink: 0; white-space: nowrap; }
+.red-col-cab .btn.activo { box-shadow: inset 0 0 0 2px var(--sobre-acento, #fff), var(--brillo); }
+.red-chats { list-style: none; margin: 0; padding: 6px; display: grid; gap: 2px; }
+.red-col > .red-chats { flex: 1; overflow-y: auto; align-content: start; }
+.red-sub { margin: 10px 14px 2px; font-size: .74rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--suave); }
+.red-solicitudes:empty { display: none; }
+.red-solicitudes { border-bottom: 1px solid var(--linea); }
+.chat-fila { min-width: 0; padding: 10px 12px; }
+.chat-fila.activa { background: var(--acento-suave); }
+.chat-fila-txt { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.chat-fila-arriba, .chat-fila-abajo { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.chat-fila-arriba strong { min-width: 0; }
+.chat-fila-arriba > span, .chat-fila-abajo .badge { flex-shrink: 0; }
+.chat-fila.solicitud { cursor: default; }
+.chat-fila.solicitud:hover { background: none; }
+.chat-fila.solicitud a { color: var(--tinta); font-weight: 600; text-decoration: none; }
+.chat-fila .acciones-li { display: flex; gap: 4px; flex-shrink: 0; }
+.red-vacio { padding: 18px 14px; text-align: center; }
+.red-derecha { min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.red-derecha > .chat { flex: 1; height: auto; max-width: none; min-height: 0; border-radius: 0; background: none; box-shadow: none; }
+.chat-quien { min-width: 0; }
+.chat-quien span { min-width: 0; }
+.burbuja .texto-largo { overflow-wrap: anywhere; }
+.red-vacio-panel { margin: auto; max-width: 420px; padding: 32px 24px; text-align: center; display: grid; justify-items: center; gap: 10px; }
+.red-vacio-panel > svg.ico { width: 46px; height: 46px; color: var(--acento); opacity: .8; }
+.red-sumar { flex: 1; overflow-y: auto; padding: 18px 20px 24px; display: grid; gap: 22px; align-content: start; }
+.red-sumar-cab { display: flex; align-items: center; gap: 10px; }
+.red-sumar h3 { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.red-sumar h3 svg.ico { width: 18px; height: 18px; color: var(--titulo); }
+.red-sumar .red-codigo { margin: 0; padding-bottom: 22px; border-bottom: 1px solid var(--linea); }
+.red-enviadas { margin-top: 12px; }
+.red-enviadas .red-sub { margin-left: 0; }
+.solo-celu { display: none; }
+
+/* Tarjetas de integrantes: todas del mismo alto, los textos recortados y el botón siempre abajo, alineado */
+.personas { grid-auto-rows: 1fr; }
+.persona { min-width: 0; }
+.persona-cuerpo { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.persona-cuerpo > * { margin: 0; min-width: 0; }
+.persona-cuerpo h3 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.persona-cuerpo > p { overflow-wrap: anywhere; }
+.persona-cuerpo > p:first-of-type { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 1.4em; }
+.persona .desc { min-height: calc(3 * 1.45em); line-height: 1.45; }
+.persona .enlaces { min-height: 34px; flex-wrap: wrap; overflow: hidden; max-height: 34px; }
+.persona .acciones-li { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--linea); }
+
+@media (max-width: 760px) {
+  .red-wa { grid-template-columns: minmax(0, 1fr); height: calc(100dvh - 200px - var(--barra-alto)); min-height: 420px; }
+  .red-wa:not(.con-panel) .red-derecha { display: none; }
+  .red-wa.con-panel .red-col { display: none; }
+  .solo-celu { display: inline-flex; }
+  .red-col-cab .btn { padding-inline: 10px; }
+  .red-sumar { padding: 14px; }
+  .personas { grid-auto-rows: auto; }
+}
+.red-sumar .personas { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.red-sumar .persona-cab .banner { aspect-ratio: auto; height: 84px; }
+.persona-cuerpo > p:nth-of-type(2) { display: flex; flex-wrap: nowrap; gap: 4px; overflow: hidden; }
+.persona-cuerpo > p:nth-of-type(2) .chip { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex-shrink: 1; }
+.persona .acciones-li { flex-wrap: nowrap; min-height: 52px; gap: 6px; }
+.persona .acciones-li .btn { flex-shrink: 1; min-width: 0; white-space: nowrap; }
+.persona .acciones-li > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 760px) { [data-vista="red"] .fab { display: none; } }

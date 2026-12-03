@@ -253,6 +253,26 @@ function crearSupabase() {
       return nueva;
     },
     guardarTareaDesignada: ({ id, ...resto }) => sel(sb.from('tareas_designadas').update(resto).eq('id', id).select().single()),
+    // Bolsa de tareas (SQL 26): el admin carga, el equipo toma, entrega y el admin aprueba o pide cambios.
+    async listarBolsa() {
+      const { data, error } = await sb.from('tareas_designadas').select('*, tarea_destinatarios(*)').eq('modo', 'bolsa').order('creado_en', { ascending: false });
+      if (error && /modo/.test(error.message || '')) throw new Error('Falta correr 26-bolsa-y-en-vivo.sql en Supabase.');
+      falla(error);
+      return data || [];
+    },
+    crearTareaBolsa: (t) => sel(sb.from('tareas_designadas').insert({ ...t, modo: 'bolsa', para_todos: true }).select().single()),
+    async tomarTarea(id) { const { error } = await sb.rpc('tomar_tarea', { t: id }); falla(error); },
+    async soltarTarea(id) { const { error } = await sb.rpc('soltar_tarea', { t: id }); falla(error); },
+    async liberarTarea(id) { await sel(sb.from('tarea_destinatarios').delete().eq('tarea_id', id)); },
+    // En vivo: tareas nuevas, cambios de estado y mensajes (Realtime respeta las reglas: llega solo lo que cada uno puede ver).
+    escucharTareas(alCambiar) {
+      const canal = sb.channel('tareas-' + Math.random().toString(36).slice(2))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'tareas_designadas' }, (x) => alCambiar({ tipo: 'tarea', evento: x.eventType, fila: x.new, antes: x.old }))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'tarea_destinatarios' }, (x) => alCambiar({ tipo: 'destinatario', evento: x.eventType, fila: x.new, antes: x.old }))
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'tarea_mensajes' }, (x) => alCambiar({ tipo: 'mensaje', evento: 'INSERT', fila: x.new }))
+        .subscribe();
+      return () => sb.removeChannel(canal);
+    },
     // Secciones exclusivas de esta cuenta (SQL 23 y 24). Hoy: 'organigrama', solo Juan Manuel.
     async misAccesosExclusivos() {
       const { data, error } = await sb.from('accesos_exclusivos').select('seccion');
@@ -298,7 +318,7 @@ function crearSupabase() {
     async tareasCompletadas(usuarioId) {
       const quien = usuarioId || await miId();
       const filas = await sel(sb.from('tarea_destinatarios')
-        .select('terminado_en, tareas_designadas(id, titulo, descripcion, autor_nombre, enlaces, creado_en)')
+        .select('terminado_en, tareas_designadas(*)')
         .eq('usuario_id', quien).eq('estado', 'terminada').order('terminado_en', { ascending: false }));
       return filas.filter((f) => f.tareas_designadas).map((f) => ({ ...f.tareas_designadas, terminado_en: f.terminado_en }));
     },
@@ -501,17 +521,17 @@ function crearDemo() {
   db.clientes.push(c1, c2, c3, c4);
   const perfilesDemo = [
     { id: LU, nombre: 'Luciano (demo)', usuario: 'luciano', email: 'luciano@vectyo.com', rol: 'admin', foto_path: null, codigo: 'K7QH-3MXP', descripcion: 'Fundador de Vectyo. Webs, IA y marca para negocios de San Luis.', edad: 27, instagram: '@vectyo', web: 'vectyo.com', whatsapp: '2664639451' },
-    { id: 'demo-juan', nombre: 'Juan (demo)', usuario: 'juanchi', email: 'juanchi@vectyo.com', rol: 'usuario', foto_path: null, codigo: 'JUAN-7RTE', descripcion: 'Ventas y redes en Vectyo. Si tenés un negocio, hablemos.', edad: 26, instagram: '@juanchi.demo', whatsapp: '2660000002' },
+    { id: 'demo-juan', nombre: 'Juan (demo)', usuario: 'juanchi', email: 'juanchi@vectyo.com', rol: 'equipo', foto_path: null, codigo: 'JUAN-7RTE', descripcion: 'Ventas y redes en Vectyo. Si tenés un negocio, hablemos.', edad: 26, instagram: '@juanchi.demo', whatsapp: '2660000002' },
     { id: 'demo-marta', nombre: 'Marta Prueba (demo)', usuario: 'marta', email: 'marta@ejemplo.com', rol: 'usuario', foto_path: null, codigo: 'MRTA-8KQW', descripcion: 'Fotografía de producto para tiendas online.', edad: null, instagram: '@marta.foto', tiktok: '@marta.foto' },
     { id: 'demo-sofi', nombre: 'Sofía Prueba (demo)', usuario: 'sofi.ux', email: 'sofi@ejemplo.com', rol: 'usuario', foto_path: null, codigo: 'SOFI-5HNB', descripcion: 'Diseño UX/UI. Prototipos en Figma en 48 h.', edad: 31, linkedin: 'sofia-prueba', web: 'sofi.design' },
-    { id: 'demo-tomas', nombre: 'Tomás Prueba (demo)', usuario: 'tomas.dev', email: 'tomas@ejemplo.com', rol: 'usuario', foto_path: null, codigo: 'TMAS-9WXE', descripcion: 'Automatizaciones con IA y bots de WhatsApp.', edad: 24, x: '@tomasdev', instagram: '@tomas.dev' },
+    { id: 'demo-tomas', nombre: 'Tomás Prueba (demo)', usuario: 'tomas.dev', email: 'tomas@ejemplo.com', rol: 'equipo', foto_path: null, codigo: 'TMAS-9WXE', descripcion: 'Automatizaciones con IA y bots de WhatsApp.', edad: 24, x: '@tomasdev', instagram: '@tomas.dev' },
   ];
   db.miembros = [
     { cliente_id: c2.id, usuario_id: LU, rol: 'dueno', creado_en: new Date().toISOString() },
     { cliente_id: c2.id, usuario_id: 'demo-juan', rol: 'integrante', creado_en: new Date().toISOString() },
   ];
   // ?como=juan: el demo se ve como Juan (usuario e integrante del compartido).
-  if (new URLSearchParams(location.search).get('como') === 'juan') Object.assign(yo, { id: 'demo-juan', nombre: 'Juan (demo)', rol: 'usuario', usuario: 'juanchi' });
+  if (new URLSearchParams(location.search).get('como') === 'juan') Object.assign(yo, { id: 'demo-juan', nombre: 'Juan (demo)', rol: 'equipo', usuario: 'juanchi' });
   // ?rol=cliente: el demo se ve como la cuenta de un cliente (portal).
   if (yo.rol === 'cliente') Object.assign(yo, { id: 'demo-cliente', nombre: 'Marcela (cliente demo)', usuario: null });
   const otrosPerfiles = () => perfilesDemo.filter((x) => x.id !== yo.id);
@@ -563,6 +583,7 @@ function crearDemo() {
     { id: uid(), de: 'demo-juan', para: LU, texto: 'Te dejé una tarea nueva en el compartido 👀', creado_en: new Date(Date.now() - 20 * 60000).toISOString(), leido_en: null },
   ];
   let oyenteRed = null;
+  let oyenteTareas = null;
   let iaUsados = 0;
   const amigosDemo = (a, b) => db.amistades.some((x) => x.estado === 'aceptada' && ((x.de === a && x.para === b) || (x.de === b && x.para === a)));
   const alFeed = (cid, fila) => { if (db.clientes.find((c) => c.id === cid)?.tipo === 'compartido') db.feed.push({ id: uid(), cliente_id: cid, creado_en: new Date().toISOString(), ...fila }); };
@@ -834,6 +855,55 @@ function crearDemo() {
       return espera(n);
     },
     guardarTareaDesignada({ id, ...resto }) { const t = db.tdes.find((x) => x.id === id); Object.assign(t, resto); return espera(t); },
+    // Bolsa de tareas (demo): una en cada columna, para ver el tablero armado.
+    listarBolsa() {
+      if (!['admin', 'equipo'].includes(yo.rol)) return espera([]);
+      if (!db.tdes) this.listarTareasDesignadas();
+      if (!db.bolsaLista) {
+        db.bolsaLista = true;
+        const hace = (h) => new Date(Date.now() - h * 3600e3).toISOString();
+        const nueva = (titulo, puntos, extra = {}) => { const t = { id: uid(), autor_id: LU, autor_nombre: 'Luciano Duca', titulo, descripcion: null, vence: null, prioridad: 'normal', para_todos: true, cerrada: false, enlaces: [], modo: 'bolsa', puntos, creado_en: hace(30), ...extra }; db.tdes.push(t); return t; };
+        const toma = (t, u, estado, extra = {}) => db.tdest.push({ tarea_id: t.id, usuario_id: u, nombre: perfilesDemo.find((x) => x.id === u)?.nombre || '', estado, terminado_en: estado === 'terminada' ? hace(2) : null, entregado_en: estado === 'en_revision' ? hace(1) : null, visto_en: hace(5), ...extra });
+        nueva('Diseñar 3 historias para Gimnasio Pulso', 2, { descripcion: 'Formato 1080x1920, paleta del cliente. Usá fotos de Artlist.', vence: enDias(3) });
+        nueva('Buscar 10 negocios de San Luis sin web', 1, { descripcion: 'Anotalos en el Sheet "Prospectos" con su Instagram.' });
+        nueva('Landing de prueba para el Estudio Ríos', 5, { prioridad: 'alta', vence: enDias(5) });
+        toma(nueva('Editar el reel de La Espiga', 3), 'demo-juan', 'en_curso');
+        toma(nueva('Responder los comentarios del último post', 1), 'demo-tomas', 'cambios');
+        db.tmsj.push({ id: uid(), tarea_id: db.tdes.at(-1).id, autor_id: LU, autor_nombre: 'Luciano Duca', texto: 'Faltan los de ayer a la noche. Sumalos y volvé a entregar.', creado_en: hace(3), adjunto_path: null, adjunto_nombre: null, adjunto_tipo: null, adjunto_tamano: null });
+        toma(nueva('Armar el brief de la panadería', 2), 'demo-tomas', 'en_revision');
+        toma(nueva('Subir las fotos del cliente al Drive', 1), 'demo-juan', 'terminada');
+      }
+      return espera(db.tdes.filter((t) => t.modo === 'bolsa').map((t) => ({ ...t, tarea_destinatarios: db.tdest.filter((d) => d.tarea_id === t.id) }))
+        .sort((x, y) => y.creado_en.localeCompare(x.creado_en)));
+    },
+    crearTareaBolsa(t) {
+      if (yo.rol !== 'admin') return sinPermiso();
+      const n = { prioridad: 'normal', cerrada: false, descripcion: null, vence: null, enlaces: [], puntos: 1, ...t, modo: 'bolsa', para_todos: true, id: uid(), autor_id: yo.id, autor_nombre: yo.nombre, creado_en: new Date().toISOString() };
+      db.tdes.push(n); oyenteTareas?.({ tipo: 'tarea', evento: 'INSERT', fila: structuredClone(n) }); return espera(n);
+    },
+    tomarTarea(id) {
+      if (yo.rol !== 'equipo') return Promise.reject(new Error('Solo el equipo puede tomar tareas de la bolsa.'));
+      if (db.tdest.some((d) => d.tarea_id === id)) return Promise.reject(new Error('Alguien ya tomó esta tarea.'));
+      db.tdest.push({ tarea_id: id, usuario_id: yo.id, nombre: yo.nombre, estado: 'en_curso', terminado_en: null, entregado_en: null, visto_en: new Date().toISOString() });
+      return espera(null);
+    },
+    soltarTarea(id) {
+      const i = db.tdest.findIndex((d) => d.tarea_id === id && d.usuario_id === yo.id && d.estado !== 'terminada');
+      if (i < 0) return Promise.reject(new Error('No podés soltar esta tarea.'));
+      db.tdest.splice(i, 1); return espera(null);
+    },
+    liberarTarea(id) { if (yo.rol !== 'admin') return sinPermiso(); db.tdest = db.tdest.filter((d) => d.tarea_id !== id); return espera(null); },
+    // En el demo, a los 6 segundos Luciano "carga" una tarea nueva en la bolsa (para probar el aviso en vivo).
+    escucharTareas(fn) {
+      oyenteTareas = fn;
+      const api = this;
+      const reloj = yo.rol === 'equipo' ? setTimeout(() => {
+        api.listarBolsa(); // arma los datos de ejemplo si todavía no están
+        const n = { id: uid(), autor_id: LU, autor_nombre: 'Luciano Duca', titulo: 'Probar el formulario de contacto de la web', descripcion: 'Mandá 2 consultas de prueba y fijate que lleguen al mail.', vence: null, prioridad: 'normal', para_todos: true, cerrada: false, enlaces: [], modo: 'bolsa', puntos: 1, creado_en: new Date().toISOString() };
+        db.tdes.push(n); oyenteTareas?.({ tipo: 'tarea', evento: 'INSERT', fila: structuredClone(n) });
+      }, 6000) : null;
+      return () => { clearTimeout(reloj); oyenteTareas = null; };
+    },
     // Organigrama (demo): en el demo lo prueba la cuenta de Juan (?como=juan). Se guarda en memoria.
     // En el demo entran Juan (?como=juan, hace de Juan Manuel) y el admin.
     misAccesosExclusivos: () => espera(['demo-juan', LU].includes(yo.id) ? ['organigrama'] : []),

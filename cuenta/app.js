@@ -105,6 +105,12 @@ const ICONOS = {
   agenda: 'M4 5.5h16v15H4z|M4 10h16|M8.5 3v4.5|M15.5 3v4.5|M8 14h2|M14 14h2|M8 17h2',
   imagen: 'M3 5h18v14H3z|M3 16l5-5 4 4 3-3 6 6|M15.5 9.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z',
   organigrama: 'M9 3h6v5H9z|M3 16h6v5H3z|M15 16h6v5h-6z|M12 8v4|M6 16v-4h12v4',
+  abajo: 'M6 9l6 6 6-6',
+  campana: 'M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z|M10 20.5a2 2 0 0 0 4 0',
+  carpeta: 'M3 6h6l2 2h10v11H3z',
+  terminal: 'M3 5h18v14H3z|M7 10l3 2-3 2|M12 15h5',
+  mano: 'M8 13V5.5a1.5 1.5 0 0 1 3 0V11|M11 10V4.5a1.5 1.5 0 0 1 3 0V11|M14 10.5V6a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-7 7h-.5a6 6 0 0 1-4.6-2.2L3 15.5a1.5 1.5 0 0 1 2.3-1.9L8 16',
+  lupa: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z|M20 20l-4-4',
 };
 function icono(nombre) {
   return s('svg', { class: 'ico', viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' },
@@ -521,7 +527,8 @@ function pantallaSinPermiso() {
 
 async function salir(msg) {
   try { dejarDeEscuchar?.(); } catch { /* nada */ }
-  dejarDeEscuchar = null; chatAbierto = null;
+  try { dejarTareas?.(); } catch { /* nada */ }
+  dejarDeEscuchar = null; dejarTareas = null; chatAbierto = null; avisosWork = 0; estadoConocido.clear();
   try { await datos.cerrarSesion(); } catch { /* igual salimos */ }
   sessionStorage.clear();
   localStorage.removeItem('vy-ultimo');
@@ -559,13 +566,13 @@ function secciones() {
   if (esAdmin()) l.push(['#/mapa', 'Mapa', 'mapa'], ['#/registro', 'Registro', 'registro']);
   // Secciones exclusivas de una cuenta (SQL 23 y 24): el organigrama es solo de Juan Manuel.
   if (tieneExclusivo('organigrama')) l.push(['#/organigrama', 'Organigrama', 'organigrama']);
-  l.push(['#/red', 'Red', 'red'], ['#/perfil', 'Perfil', 'perfil']);
+  l.push(['#/red', 'Red', 'red']); // Perfil va en el menú de la foto (arriba a la derecha)
   return l;
 }
 // Entra al panel ya armado. Si llegó con un link de amigo, va directo a esa solicitud.
 function entrarAlPanel(destino) {
   armarMarco();
-  if (!esCliente()) escucharRed();
+  if (!esCliente()) { escucharRed(); escucharTareasEnVivo(); }
   const cod = esCliente() ? null : sessionStorage.getItem('vy-amigo');
   const nuevo = cod ? '#/amigo/' + encodeURIComponent(cod) : destino;
   if (nuevo && location.hash !== nuevo) location.hash = nuevo; // el cambio de dirección dispara ruta()
@@ -573,24 +580,48 @@ function entrarAlPanel(destino) {
 }
 function armarMarco() {
   const links = secciones();
-  const nav = h('nav', { class: 'nav', 'aria-label': 'Secciones' }, links.map(([href, t, ic]) => h('a', { href }, icono(ic), t)));
-  // En el celular entran hasta 6: si sobran, se van Perfil (está arriba, en el avatar) y Registro.
-  let enTabbar = links.length > 5 ? links.filter(([href]) => href !== '#/perfil') : links;
-  if (enTabbar.length > 6) enTabbar = enTabbar.filter(([href]) => href !== '#/registro');
-  const tabbar = h('nav', { class: 'tabbar', 'aria-label': 'Secciones' }, enTabbar.map(([href, t, ic]) => h('a', { href }, icono(ic), t)));
+  const nav = h('nav', { class: 'nav', 'aria-label': 'Secciones' }, links.map(([href, t, ic]) => h('a', { href, title: t }, icono(ic), h('span', { class: 'nav-txt', text: t }))));
+  // En el celular entran hasta 6: si sobran, se va Registro (queda en el menú de la foto).
+  const enTabbar = links.length > 6 ? links.filter(([href]) => href !== '#/registro') : links;
+  const tabbar = h('nav', { class: 'tabbar', 'aria-label': 'Secciones' }, enTabbar.map(([href, t, ic]) => h('a', { href, title: t }, icono(ic), h('span', { class: 'tab-txt', text: t }))));
   $main = h('main', { id: 'contenido' });
   poner($app, 
     h('header', { class: 'barra' },
       h('a', { class: 'marca', href: esCliente() ? '#/empresa' : '#/clientes' }, h('img', { class: 'logo-claro', src: 'isotipo-ciruela.svg', alt: '' }), h('img', { class: 'logo-oscuro', src: 'isotipo.svg', alt: '' }), 'VECTYO'),
       nav,
-      h('div', { class: 'usuario' },
-        h('a', { class: 'yo-mini', href: esCliente() ? '#/empresa' : '#/perfil', title: esCliente() ? 'Mi empresa' : 'Mi perfil' }, avatarPerfil(yo, 'mini'), h('span', { class: 'quien suave chico', text: yo.nombre })),
-        h('button', { class: 'btn sec mini', onclick: () => salir() }, icono('salir'), 'Salir'))),
+      menuUsuario()),
     MODO_DEMO ? h('div', { class: 'demo', text: 'Modo demo: datos inventados, solo en esta compu. Nada se guarda.' }) : null,
     $main,
     tabbar,
     esCliente() ? null : h('button', { class: 'fab', 'aria-label': 'Cargar algo nuevo', title: 'Cargar algo nuevo', onclick: hojaNuevo }, icono('mas')));
-  if (!esCliente()) actualizarAvisosRed();
+  if (!esCliente()) { actualizarAvisosRed(); pintarAvisosWork(); }
+}
+// Menú de la foto: Mi perfil (o Mi empresa), Registro en el celular y Salir.
+function menuUsuario() {
+  const items = [
+    esCliente() ? h('a', { href: '#/empresa', role: 'menuitem' }, icono('clientes'), 'Mi empresa')
+      : h('a', { href: '#/perfil', role: 'menuitem' }, icono('perfil'), 'Mi perfil'),
+    esAdmin() ? h('a', { href: '#/registro', role: 'menuitem', class: 'solo-celu' }, icono('registro'), 'Registro') : null,
+    h('button', { type: 'button', role: 'menuitem', class: 'salir', onclick: () => salir() }, icono('salir'), 'Salir'),
+  ].filter(Boolean);
+  const menu = h('div', { class: 'menu-usuario', role: 'menu', hidden: true },
+    h('div', { class: 'menu-quien' }, h('strong', { text: yo.nombre }), h('span', { class: 'chico suave', text: NOMBRE_ROL[yo.rol] || '' })), items);
+  const boton = h('button', { class: 'yo-mini', type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false', title: 'Tu cuenta' },
+    avatarPerfil(yo, 'mini'), h('span', { class: 'quien suave chico', text: yo.nombre }), icono('abajo'));
+  const caja = h('div', { class: 'usuario' }, boton, menu);
+  // El clic afuera solo se escucha mientras el menú está abierto (la barra se rearma seguido).
+  const afuera = (ev) => { if (!caja.contains(ev.target)) cerrar(); };
+  const cerrar = () => { menu.hidden = true; boton.setAttribute('aria-expanded', 'false'); document.removeEventListener('click', afuera); };
+  boton.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    if (!menu.hidden) return cerrar();
+    menu.hidden = false; boton.setAttribute('aria-expanded', 'true');
+    document.addEventListener('click', afuera);
+    menu.querySelector('[role="menuitem"]')?.focus();
+  });
+  menu.addEventListener('click', (ev) => { if (ev.target.closest('[role="menuitem"]')) cerrar(); });
+  caja.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !menu.hidden) { cerrar(); boton.focus(); } });
+  return caja;
 }
 function marcarNav() {
   let actual = location.hash.split('?')[0].split('/')[1] || 'clientes';
@@ -647,9 +678,10 @@ async function ruta() {
   const primera = rutaPrevia == null;
   const dir = primera ? 1 : (ordenSeccion(seccion) >= ordenSeccion(rutaPrevia.split('/')[1] || 'clientes') ? 1 : -1);
   rutaPrevia = clave;
-  chatAbierto = null;
+  chatAbierto = null; redActiva = null;
   document.body.dataset.vista = seccion === 'red' && id === 'chat' ? 'chat' : seccion;
   marcarNav();
+  if (seccion === 'work' && avisosWork) { avisosWork = 0; pintarAvisosWork(); }
   let cinta = null;
   if (animar && !primera) {
     await salidaContenido(dir);
@@ -666,7 +698,7 @@ async function ruta() {
     else if (seccion === 'registro' && esAdmin()) await vistaRegistro();
     else if (seccion === 'organigrama' && tieneExclusivo('organigrama')) await vistaOrganigrama();
     else if (seccion === 'perfil') await vistaPerfil();
-    else if (seccion === 'red' && id === 'chat' && id2) await vistaChat(decodeURIComponent(id2));
+    else if (seccion === 'red' && id === 'chat' && id2) await vistaRed(decodeURIComponent(id2));
     else if (seccion === 'red') await vistaRed();
     else if (seccion === 'persona' && id) await vistaPersona(decodeURIComponent(id));
     else if (seccion === 'amigo' && id) await vistaCodigoAmigo(decodeURIComponent(id));
@@ -800,14 +832,125 @@ function bannerPerfil(p) {
   return b;
 }
 async function cambiarImagen(tipo) {
-  const [f] = await elegirArchivo('image/jpeg,image/png,image/webp');
+  let [f] = await elegirArchivo('image/jpeg,image/png,image/webp');
   if (!f) return false;
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(f.type)) { aviso('Usá una imagen JPG, PNG o WebP.', true); return false; }
+  if (f.size > 15 * 1024 * 1024) { aviso('La imagen pesa más de 15 MB. Probá con una más chica.', true); return false; }
+  // La foto y el banner se encuadran antes de subir (así no quedan cortadas ni estiradas).
+  if (tipo !== 'fondo') {
+    f = await recortarImagen(f, tipo === 'banner' ? { forma: 'banner', ancho: 1500, alto: 500 } : { forma: 'circulo', ancho: 600, alto: 600 });
+    if (!f) return false;
+  }
   if (f.size > 5 * 1024 * 1024) { aviso('La imagen pesa más de 5 MB. Probá con una más chica.', true); return false; }
   const nuevo = await intentar(() => datos.subirImagenPerfil(yo, tipo, f), { banner: 'Banner actualizado.', fondo: 'Foto de fondo actualizada.' }[tipo] || 'Foto actualizada.');
   yo = { ...yo, ...nuevo };
   return true;
 }
+// Ventana para encuadrar una imagen: se arrastra para moverla y se acerca con la barra o la ruedita.
+// Devuelve un archivo JPG ya recortado al tamaño final, o null si se cancela. Sin librerías externas.
+function recortarImagen(archivo, { forma = 'circulo', ancho = 600, alto = 600 } = {}) {
+  return new Promise((resolver) => {
+    const url = URL.createObjectURL(archivo);
+    const img = new Image();
+    img.onerror = () => { URL.revokeObjectURL(url); aviso('No se pudo abrir esa imagen.', true); resolver(null); };
+    img.onload = () => {
+      const prop = ancho / alto;
+      const lienzo = h('canvas', { class: 'recorte-lienzo', 'aria-label': 'Arrastrá para mover la imagen', role: 'img' });
+      const W = prop >= 1 ? 560 : 360, H = Math.round(W / prop); // tamaño visible del marco
+      const pad = 24; // borde oscurecido alrededor del marco
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      lienzo.width = (W + pad * 2) * dpr; lienzo.height = (H + pad * 2) * dpr;
+      const ctx = lienzo.getContext('2d');
+      const base = Math.max(W / img.naturalWidth, H / img.naturalHeight); // escala mínima que cubre el marco
+      let zoom = 1, cx = img.naturalWidth / 2, cy = img.naturalHeight / 2; // centro de la imagen que cae en el centro del marco
+      const escala = () => base * zoom;
+      const limitar = () => {
+        const mw = W / 2 / escala(), mh = H / 2 / escala();
+        cx = Math.min(Math.max(cx, mw), img.naturalWidth - mw);
+        cy = Math.min(Math.max(cy, mh), img.naturalHeight - mh);
+      };
+      const dibujar = () => {
+        limitar();
+        const e = escala();
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, W + pad * 2, H + pad * 2);
+        ctx.drawImage(img, pad + W / 2 - cx * e, pad + H / 2 - cy * e, img.naturalWidth * e, img.naturalHeight * e);
+        ctx.save();
+        ctx.fillStyle = 'rgba(20, 14, 18, .62)';
+        ctx.beginPath();
+        ctx.rect(0, 0, W + pad * 2, H + pad * 2);
+        if (forma === 'circulo') ctx.arc(pad + W / 2, pad + H / 2, Math.min(W, H) / 2, 0, Math.PI * 2, true);
+        else ctx.rect(pad + W, pad, -W, H);
+        ctx.fill('evenodd');
+        ctx.strokeStyle = 'rgba(255, 255, 255, .9)'; ctx.lineWidth = 2;
+        ctx.beginPath();
+        if (forma === 'circulo') ctx.arc(pad + W / 2, pad + H / 2, Math.min(W, H) / 2, 0, Math.PI * 2);
+        else ctx.rect(pad, pad, W, H);
+        ctx.stroke();
+        ctx.restore();
+      };
+      // Arrastrar (mouse, dedo o lápiz)
+      let arrastre = null;
+      lienzo.addEventListener('pointerdown', (ev) => { lienzo.setPointerCapture(ev.pointerId); arrastre = { x: ev.clientX, y: ev.clientY, cx, cy }; });
+      lienzo.addEventListener('pointermove', (ev) => {
+        if (!arrastre) return;
+        const k = (W + pad * 2) / lienzo.getBoundingClientRect().width; // px de pantalla → px del marco
+        cx = arrastre.cx - (ev.clientX - arrastre.x) * k / escala();
+        cy = arrastre.cy - (ev.clientY - arrastre.y) * k / escala();
+        dibujar();
+      });
+      const soltar = () => { arrastre = null; };
+      lienzo.addEventListener('pointerup', soltar); lienzo.addEventListener('pointercancel', soltar);
+      // Zoom
+      const barra = h('input', { type: 'range', min: '1', max: '4', step: '0.01', value: '1', 'aria-label': 'Acercar o alejar' });
+      const ponerZoom = (z) => { zoom = Math.min(4, Math.max(1, z)); barra.value = String(zoom); dibujar(); };
+      barra.addEventListener('input', () => ponerZoom(Number(barra.value)));
+      lienzo.addEventListener('wheel', (ev) => { ev.preventDefault(); ponerZoom(zoom * (ev.deltaY < 0 ? 1.08 : 1 / 1.08)); }, { passive: false });
+      // Teclado: flechas mueven, + y - acercan
+      lienzo.tabIndex = 0;
+      lienzo.addEventListener('keydown', (ev) => {
+        const paso = 20 / escala();
+        const m = { ArrowLeft: [-paso, 0], ArrowRight: [paso, 0], ArrowUp: [0, -paso], ArrowDown: [0, paso] }[ev.key];
+        if (m) { ev.preventDefault(); cx += m[0]; cy += m[1]; dibujar(); }
+        if (ev.key === '+' || ev.key === '=') ponerZoom(zoom * 1.1);
+        if (ev.key === '-') ponerZoom(zoom / 1.1);
+      });
+      const usar = h('button', { class: 'btn', type: 'button', text: 'Usar esta' });
+      const cancelar = h('button', { class: 'btn sec', type: 'button', text: 'Cancelar' });
+      const dlg = h('dialog', { class: 'dlg-recorte' },
+        h('div', { class: 'contenido' },
+          h('h2', { text: forma === 'circulo' ? 'Encuadrá tu foto' : 'Encuadrá el banner' }),
+          h('p', { class: 'chico suave', text: 'Arrastrá la imagen para moverla y usá la barra (o la ruedita del mouse) para acercarla. Lo que queda adentro del marco es lo que se ve.' }),
+          h('div', { class: 'recorte-marco' + (forma === 'circulo' ? ' circulo' : '') }, lienzo),
+          h('label', { class: 'recorte-zoom' }, h('span', { class: 'chico suave', text: 'Alejar' }), barra, h('span', { class: 'chico suave', text: 'Acercar' })),
+          h('div', { class: 'acciones' }, cancelar, usar)));
+      let resultado = null;
+      dlg.addEventListener('close', () => { URL.revokeObjectURL(url); dlg.remove(); resolver(resultado); });
+      cancelar.onclick = () => dlg.close();
+      usar.onclick = () => {
+        usar.disabled = true;
+        const out = document.createElement('canvas');
+        out.width = ancho; out.height = alto;
+        const o = out.getContext('2d');
+        o.imageSmoothingQuality = 'high';
+        const e = escala(), sw = W / e, sh = H / e;
+        o.fillStyle = '#fff'; o.fillRect(0, 0, ancho, alto); // los PNG transparentes quedan sobre blanco
+        o.drawImage(img, cx - sw / 2, cy - sh / 2, sw, sh, 0, 0, ancho, alto);
+        out.toBlob((b) => {
+          if (!b) { usar.disabled = false; aviso('No se pudo preparar la imagen.', true); return; }
+          resultado = new File([b], (forma === 'circulo' ? 'foto' : 'banner') + '.jpg', { type: 'image/jpeg' });
+          dlg.close();
+        }, 'image/jpeg', 0.9);
+      };
+      document.body.append(dlg);
+      dlg.showModal();
+      dibujar();
+      lienzo.focus();
+    };
+    img.src = url;
+  });
+}
+
 // Lee del formulario solo los campos del perfil que están en él, y los valida.
 function camposPerfil(form) {
   const fd = new FormData(form), out = {};
@@ -865,7 +1008,7 @@ function pantallaBienvenida(paso = 1) {
       h('div', { class: 'acciones izq' },
         h('button', { class: 'btn sec', type: 'button', onclick: subir('foto') }, icono('camara'), yo.foto_path ? 'Cambiar foto' : 'Subir foto'),
         h('button', { class: 'btn sec', type: 'button', onclick: subir('banner') }, icono('imagen'), yo.banner_path ? 'Cambiar banner' : 'Subir banner')),
-      h('p', { class: 'chico suave bloque-arriba', text: 'JPG, PNG o WebP de hasta 5 MB. El banner se ve mejor horizontal (por ejemplo, 1500 × 500).' }));
+      h('p', { class: 'chico suave bloque-arriba', text: 'JPG, PNG o WebP. Al elegirla se abre una ventana para encuadrarla, así no queda cortada ni estirada.' }));
   } else if (paso === 3) {
     titulo = 'Contanos de vos';
     texto = 'Una línea que diga qué hacés. La edad es opcional y la podés ocultar.';
@@ -1028,7 +1171,7 @@ function accionesRelacion(p, rel, { grande = false } = {}) {
 }
 
 function tarjetaPersona(p, rel) {
-  const estado = { amigo: 'Amigo', recibida: 'Te pidió amistad', enviada: 'Solicitud enviada' }[rel?.estado];
+  const estado = rel?.estado === 'amigo' ? 'Amigo' : null; // las solicitudes ya se ven en los botones de abajo
   return h('article', { class: 'persona vidrio' },
     h('a', { class: 'persona-cab', href: '#/persona/' + encodeURIComponent(p.id), 'aria-label': 'Ver el perfil de ' + p.nombre },
       bannerPerfil(p), avatarPerfil(p)),
@@ -1041,100 +1184,132 @@ function tarjetaPersona(p, rel) {
       h('div', { class: 'acciones-li' }, accionesRelacion(p, rel))));
 }
 
-async function vistaRed() {
+// Red estilo WhatsApp (2026-12-03): a la izquierda los chats (foto, último mensaje, sin leer) y a la
+// derecha la conversación abierta. "Añadir amigos" despliega el código, el link y los integrantes de la Red.
+let redActiva = null; // { refrescarLista() } mientras la Red está en pantalla
+async function vistaRed(chatId = null) {
   const params = new URLSearchParams(location.hash.split('?')[1] || '');
-  const [personas, amistades, codigo, msgs] = await Promise.all([
-    datos.listarRed(), datos.listarAmistades(), datos.miCodigoAmigo().catch(() => null), datos.resumenMensajes().catch(() => []),
-  ]);
-  const rel = relaciones(amistades);
+  const sumar = !chatId && ['sumar', 'personas'].includes(params.get('ver'));
+  const [personas, amistades, codigo] = await Promise.all([
+    datos.listarRed(), datos.listarAmistades(), datos.miCodigoAmigo().catch(() => null)]);
+  let rel = relaciones(amistades);
   const porId = new Map(personas.map((p) => [p.id, p]));
   const otros = personas.filter((p) => p.id !== yo.id);
-  const amigos = otros.filter((p) => rel.get(p.id)?.estado === 'amigo');
-  const recibidas = [...rel.entries()].filter(([, r]) => r.estado === 'recibida');
-  const enviadas = [...rel.entries()].filter(([, r]) => r.estado === 'enviada');
-  let ver = ['personas', 'amigos', 'solicitudes'].includes(params.get('ver')) ? params.get('ver') : (recibidas.length ? 'solicitudes' : 'personas');
 
-  // Mi código y agregar por código
-  const codigoBox = h('strong', { class: 'codigo-amigo', text: codigo || '—' });
-  const campoCod = inp('cod', '', { placeholder: 'Ej: K7QH-3MXP', autocapitalize: 'characters', spellcheck: 'false', maxlength: 9, 'aria-label': 'Código de amigo' });
-  const formCod = h('form', { class: 'sumar-integrante' }, campoCod, h('button', { class: 'btn mini', type: 'submit' }, icono('usuarioMas'), 'Buscar'));
-  formCod.addEventListener('submit', (ev) => { ev.preventDefault(); const c = campoCod.value.trim().toUpperCase(); if (c) location.hash = '#/amigo/' + encodeURIComponent(c); else campoCod.focus(); });
-  const panelCodigo = h('section', { class: 'panel red-codigo' },
-    h('div', { class: 'red-codigo-mio' },
-      h('h2', {}, icono('candado'), 'Tu código de amigo'),
-      codigoBox,
-      h('p', { class: 'chico suave', text: 'Pasáselo solo a quien quieras como amigo. Con él te manda la solicitud y vos la aceptás. Nadie que no sea tu amigo te puede escribir.' }),
-      codigo ? h('div', { class: 'acciones izq' },
-        h('button', { class: 'btn mini', onclick: () => copiar(linkAmigo(codigo), 'Link copiado. Pasalo por WhatsApp o por donde quieras.') }, icono('copiar'), 'Copiar link'),
-        h('button', { class: 'btn sec mini', onclick: () => copiar(codigo, 'Código copiado.') }, 'Copiar código'),
-        h('button', { class: 'btn sec mini', onclick: async () => {
-          if (!await confirmar('¿Cambiar tu código?', 'El código y el link viejos dejan de servir. Tus amigos siguen siendo tus amigos.', 'Sí, cambiarlo')) return;
-          const n = await intentar(() => datos.renovarCodigoAmigo(), 'Código nuevo listo.').catch(() => null);
-          if (n) codigoBox.textContent = n;
-        } }, 'Cambiar código')) : null),
-    h('div', { class: 'red-codigo-otro' },
-      h('h2', {}, icono('usuarioMas'), 'Agregar con un código'),
-      h('p', { class: 'chico suave', text: 'Escribí el código que te pasó la otra persona (o abrí su link).' }),
-      formCod));
-
-  // Pestañas
-  const seg = segmento('ver-red', [['personas', `Personas ${otros.length}`], ['amigos', `Amigos ${amigos.length}`], ['solicitudes', recibidas.length ? `Solicitudes ${recibidas.length}` : 'Solicitudes']], ver);
-  const cont = h('div');
-  const buscar = inp('q', '', { type: 'search', placeholder: 'Buscar por nombre, @usuario o lo que hace', 'aria-label': 'Buscar personas' });
-  // Último mensaje y no leídos por amigo
-  const ultimo = new Map(), sinLeer = new Map();
-  for (const m of msgs) {
-    const otro = m.de === yo.id ? m.para : m.de;
-    if (!ultimo.has(otro)) ultimo.set(otro, m);
-    if (m.para === yo.id && !m.leido_en) sinLeer.set(otro, (sinLeer.get(otro) || 0) + 1);
+  // ---------- Columna de chats ----------
+  const buscar = inp('q', '', { type: 'search', placeholder: 'Buscar un chat', 'aria-label': 'Buscar un chat', autocomplete: 'off' });
+  const lista = h('ul', { class: 'red-chats', 'aria-label': 'Chats' });
+  const solicitudes = h('div', { class: 'red-solicitudes' });
+  let msgs = [];
+  async function refrescarLista() {
+    try { [msgs, rel] = await Promise.all([datos.resumenMensajes().catch(() => []), datos.listarAmistades().then(relaciones)]); } catch { /* queda lo que había */ }
+    pintarLista();
   }
-  function pintar() {
-    if (ver === 'personas') {
-      const q = buscar.value.trim().toLowerCase();
-      const l = [...otros].filter((p) => !q || [p.nombre, p.usuario, p.descripcion].join(' ').toLowerCase().includes(q));
-      poner(cont, h('div', { class: 'filtros' }, buscar),
-        l.length ? h('div', { class: 'personas' }, l.map((p) => tarjetaPersona(p, rel.get(p.id))))
-          : h('p', { class: 'vacio', text: otros.length ? 'Nadie coincide con esa búsqueda.' : 'Todavía no hay otras personas en la Red.' }));
-    } else if (ver === 'amigos') {
-      const l = [...amigos].sort((a, b) => String(ultimo.get(b.id)?.creado_en || '').localeCompare(String(ultimo.get(a.id)?.creado_en || '')));
-      poner(cont, l.length ? h('ul', { class: 'lista chats' }, l.map((p) => {
-        const u = ultimo.get(p.id), n = sinLeer.get(p.id) || 0;
-        return h('li', {},
-          h('a', { class: 'chat-fila', href: '#/red/chat/' + encodeURIComponent(p.id) },
-            avatarPerfil(p, 'mini'),
-            h('div', { class: 'cuerpo' },
-              h('p', {}, h('strong', { text: p.nombre })),
-              h('p', { class: 'chico suave recorte', text: u ? (u.de === yo.id ? 'Vos: ' : '') + u.texto : 'Todavía no se escribieron. Mandale un mensaje.' })),
-            u ? h('span', { class: 'chico suave', text: haceCuanto(u.creado_en) }) : null,
-            n ? h('span', { class: 'badge', text: String(n), 'aria-label': n + ' sin leer' }) : null));
-      })) : h('p', { class: 'vacio', text: 'Todavía no tenés amigos en la Red. Pasá tu código o pedí el de alguien.' }));
-    } else {
-      const fila = ([id, r]) => {
-        const p = porId.get(id) || { id, nombre: 'Cuenta' };
-        return h('li', {}, avatarPerfil(p, 'mini'),
-          h('div', { class: 'cuerpo' }, h('p', {}, h('a', { href: '#/persona/' + encodeURIComponent(id), text: p.nombre })),
-            h('p', { class: 'chico suave', text: (p.usuario ? '@' + p.usuario + ' · ' : '') + haceCuanto(r.desde) })),
-          h('div', { class: 'acciones-li' }, r.estado === 'recibida'
-            ? [h('button', { class: 'btn mini', onclick: () => responder(r, true, p.nombre) }, icono('check'), 'Aceptar'), h('button', { class: 'btn sec mini', onclick: () => responder(r, false, p.nombre) }, 'Rechazar')]
-            : h('button', { class: 'btn sec mini', onclick: () => dejarAmistad(r, p.nombre, 'cancelar') }, 'Cancelar')));
-      };
-      poner(cont,
-        h('section', { class: 'panel' }, h('h2', { text: `Recibidas (${recibidas.length})` }),
-          recibidas.length ? h('ul', { class: 'lista' }, recibidas.map(fila)) : h('p', { class: 'suave', text: 'No tenés solicitudes nuevas.' })),
-        h('section', { class: 'panel' }, h('h2', { text: `Enviadas (${enviadas.length})` }),
-          enviadas.length ? h('ul', { class: 'lista' }, enviadas.map(fila)) : h('p', { class: 'suave', text: 'No tenés solicitudes esperando respuesta.' })));
+  function pintarLista() {
+    const ultimo = new Map(), sinLeer = new Map();
+    for (const m of msgs) {
+      const otro = m.de === yo.id ? m.para : m.de;
+      if (!ultimo.has(otro)) ultimo.set(otro, m);
+      if (m.para === yo.id && !m.leido_en) sinLeer.set(otro, (sinLeer.get(otro) || 0) + 1);
     }
+    const q = buscar.value.trim().toLowerCase();
+    const amigos = otros.filter((p) => rel.get(p.id)?.estado === 'amigo')
+      .filter((p) => !q || [p.nombre, p.usuario].join(' ').toLowerCase().includes(q))
+      .sort((a, b) => String(ultimo.get(b.id)?.creado_en || '').localeCompare(String(ultimo.get(a.id)?.creado_en || '')) || a.nombre.localeCompare(b.nombre));
+    poner(lista, amigos.length ? amigos.map((p) => {
+      const u = ultimo.get(p.id), n = sinLeer.get(p.id) || 0;
+      return h('li', {}, h('a', { class: 'chat-fila' + (p.id === chatId ? ' activa' : ''), href: '#/red/chat/' + encodeURIComponent(p.id), 'aria-current': p.id === chatId ? 'true' : null },
+        avatarPerfil(p, 'mini'),
+        h('span', { class: 'chat-fila-txt' },
+          h('span', { class: 'chat-fila-arriba' }, h('strong', { class: 'recorte', text: p.nombre }), u ? h('span', { class: 'chico suave', text: haceCuanto(u.creado_en) }) : null),
+          h('span', { class: 'chat-fila-abajo' },
+            h('span', { class: 'chico suave recorte', text: u ? (u.de === yo.id ? 'Vos: ' : '') + u.texto : 'Todavía no se escribieron.' }),
+            n ? h('span', { class: 'badge', text: String(n), 'aria-label': n + ' sin leer' }) : null))));
+    }) : h('li', { class: 'red-vacio chico suave', text: q ? 'Ningún chat coincide.' : 'Todavía no tenés amigos en la Red. Tocá "Añadir amigos".' }));
+    const recibidas = [...rel.entries()].filter(([, r]) => r.estado === 'recibida');
+    poner(solicitudes, recibidas.length ? [h('p', { class: 'red-sub', text: `Solicitudes (${recibidas.length})` }),
+      h('ul', { class: 'red-chats' }, recibidas.map(([id, r]) => {
+        const p = porId.get(id) || { id, nombre: 'Cuenta' };
+        return h('li', { class: 'chat-fila solicitud' }, avatarPerfil(p, 'mini'),
+          h('span', { class: 'chat-fila-txt' }, h('a', { class: 'recorte', href: '#/persona/' + encodeURIComponent(id), text: p.nombre }),
+            h('span', { class: 'chico suave recorte', text: 'Te pidió amistad · ' + haceCuanto(r.desde) })),
+          h('span', { class: 'acciones-li' },
+            h('button', { class: 'btn mini btn-icono', type: 'button', title: 'Aceptar', 'aria-label': 'Aceptar a ' + p.nombre, onclick: () => responder(r, true, p.nombre) }, icono('check')),
+            h('button', { class: 'btn sec mini btn-icono', type: 'button', title: 'Rechazar', 'aria-label': 'Rechazar a ' + p.nombre, onclick: () => responder(r, false, p.nombre) }, '✕')));
+      }))] : []);
   }
-  seg.addEventListener('change', (ev) => { ver = ev.target.value; history.replaceState(null, '', '#/red?ver=' + ver); pintar(); });
-  buscar.addEventListener('input', pintar);
-  pintar();
-  // Toda la Red va dentro de una sola hoja (blanca en el estilo Vectyo): las pestañas
-  // quedan pegadas arriba, como solapas, y la activa se funde con la hoja con una curva suave.
+  buscar.addEventListener('input', pintarLista);
+  const nRecibidas = [...rel.values()].filter((r) => r.estado === 'recibida').length;
+  const columna = h('aside', { class: 'red-col' },
+    h('div', { class: 'red-col-cab' }, buscar,
+      h('a', { class: 'btn mini' + (sumar ? ' activo' : ''), href: sumar ? '#/red' : '#/red?ver=sumar', 'aria-pressed': sumar ? 'true' : 'false' }, icono('usuarioMas'), 'Añadir amigos')),
+    solicitudes, lista);
+
+  // ---------- Panel de la derecha ----------
+  let derecho;
+  if (chatId) derecho = await armarChat(chatId, porId.get(chatId), rel.get(chatId)?.estado === 'amigo');
+  else if (sumar) derecho = panelAnadirAmigos({ codigo, otros, rel, porId });
+  else derecho = h('section', { class: 'red-vacio-panel' }, icono('mensaje'),
+    h('h2', { text: 'Tus chats de Vectyo' }),
+    h('p', { class: 'suave', text: 'Elegí una conversación de la izquierda. Para sumar a alguien, tocá "Añadir amigos": ahí está tu código, el link para copiar y toda la gente de la Red.' }),
+    nRecibidas ? h('p', { class: 'chico', text: `Tenés ${nRecibidas} ${nRecibidas === 1 ? 'solicitud' : 'solicitudes'} de amistad arriba de tus chats.` }) : null);
+
   poner($main,
     h('div', { class: 'encabezado' }, h('h1', { text: 'Red' }), h('span', { class: 'suave chico', text: 'Las personas que trabajan en Vectyo' })),
-    h('div', { class: 'red-hoja' },
-      h('div', { class: 'red-pestanas' }, seg),
-      h('div', { class: 'red-hoja-cuerpo' }, panelCodigo, cont)));
+    h('div', { class: 'red-wa vidrio' + (chatId || sumar ? ' con-panel' : '') }, columna, h('div', { class: 'red-derecha' }, derecho)));
+  redActiva = { refrescarLista };
+  await refrescarLista();
+}
+
+// Panel "Añadir amigos": tu código y link, agregar con un código, solicitudes enviadas y los integrantes.
+function panelAnadirAmigos({ codigo, otros, rel, porId }) {
+  const codigoBox = h('strong', { class: 'codigo-amigo', text: codigo || '—' });
+  const campoCod = inp('cod', '', { placeholder: 'Ej: K7QH-3MXP', autocapitalize: 'characters', spellcheck: 'false', maxlength: 9, 'aria-label': 'Código de amigo' });
+  const formCod = h('form', { class: 'sumar-integrante' }, campoCod, h('button', { class: 'btn mini', type: 'submit' }, icono('lupa'), 'Buscar'));
+  formCod.addEventListener('submit', (ev) => { ev.preventDefault(); const c = campoCod.value.trim().toUpperCase(); if (c) location.hash = '#/amigo/' + encodeURIComponent(c); else campoCod.focus(); });
+  const enviadas = [...rel.entries()].filter(([, r]) => r.estado === 'enviada');
+  const buscar = inp('qp', '', { type: 'search', placeholder: 'Buscar por nombre, @usuario o lo que hace', 'aria-label': 'Buscar integrantes' });
+  const grilla = h('div', { class: 'personas' });
+  const pintar = () => {
+    const q = buscar.value.trim().toLowerCase();
+    const l = otros.filter((p) => !q || [p.nombre, p.usuario, p.descripcion].join(' ').toLowerCase().includes(q));
+    poner(grilla, l.length ? l.map((p) => tarjetaPersona(p, rel.get(p.id)))
+      : h('p', { class: 'vacio', text: otros.length ? 'Nadie coincide con esa búsqueda.' : 'Todavía no hay otras personas en la Red.' }));
+  };
+  buscar.addEventListener('input', pintar);
+  pintar();
+  return h('section', { class: 'red-sumar' },
+    h('div', { class: 'red-sumar-cab' },
+      h('a', { class: 'btn sec mini btn-icono solo-celu', href: '#/red', 'aria-label': 'Volver a los chats' }, icono('volver')),
+      h('h2', { text: 'Añadir amigos' })),
+    h('div', { class: 'red-codigo' },
+      h('div', { class: 'red-codigo-mio' },
+        h('h3', {}, icono('candado'), 'Tu código de amigo'),
+        codigoBox,
+        h('p', { class: 'chico suave', text: 'Pasáselo solo a quien quieras como amigo. Con él te manda la solicitud y vos la aceptás. Nadie que no sea tu amigo te puede escribir.' }),
+        codigo ? h('div', { class: 'acciones izq' },
+          h('button', { class: 'btn mini', type: 'button', onclick: () => copiar(linkAmigo(codigo), 'Link copiado. Pasalo por WhatsApp o por donde quieras.') }, icono('copiar'), 'Copiar link'),
+          h('button', { class: 'btn sec mini', type: 'button', onclick: () => copiar(codigo, 'Código copiado.') }, 'Copiar código'),
+          h('button', { class: 'btn sec mini', type: 'button', onclick: async () => {
+            if (!await confirmar('¿Cambiar tu código?', 'El código y el link viejos dejan de servir. Tus amigos siguen siendo tus amigos.', 'Sí, cambiarlo')) return;
+            const n = await intentar(() => datos.renovarCodigoAmigo(), 'Código nuevo listo.').catch(() => null);
+            if (n) codigoBox.textContent = n;
+          } }, 'Cambiar código')) : null),
+      h('div', { class: 'red-codigo-otro' },
+        h('h3', {}, icono('usuarioMas'), 'Agregar con un código'),
+        h('p', { class: 'chico suave', text: 'Escribí el código que te pasó la otra persona (o abrí su link).' }),
+        formCod,
+        enviadas.length ? h('div', { class: 'red-enviadas' }, h('p', { class: 'red-sub', text: `Esperando respuesta (${enviadas.length})` }),
+          h('ul', { class: 'red-chats' }, enviadas.map(([id, r]) => {
+            const p = porId.get(id) || { id, nombre: 'Cuenta' };
+            return h('li', { class: 'chat-fila solicitud' }, avatarPerfil(p, 'mini'),
+              h('span', { class: 'chat-fila-txt' }, h('span', { class: 'recorte', text: p.nombre }), h('span', { class: 'chico suave', text: haceCuanto(r.desde) })),
+              h('button', { class: 'btn sec mini', type: 'button', onclick: () => dejarAmistad(r, p.nombre, 'cancelar') }, 'Cancelar'));
+          }))) : null)),
+    h('div', { class: 'red-integrantes' },
+      h('h3', {}, icono('red'), `Integrantes de la Red (${otros.length})`),
+      h('div', { class: 'filtros' }, buscar),
+      grilla));
 }
 
 async function vistaPersona(id) {
@@ -1173,7 +1348,7 @@ async function vistaCodigoAmigo(cod) {
     btn.disabled = true;
     const r = await intentar(() => datos.enviarSolicitud(c)).catch(() => null);
     btn.disabled = false;
-    if (r) { aviso(r === 'aceptada' ? `¡Ya son amigos con ${p.nombre}!` : `Solicitud enviada a ${p.nombre}.`); actualizarAvisosRed(); location.hash = r === 'aceptada' ? '#/red?ver=amigos' : '#/red?ver=solicitudes'; }
+    if (r) { aviso(r === 'aceptada' ? `¡Ya son amigos con ${p.nombre}!` : `Solicitud enviada a ${p.nombre}.`); actualizarAvisosRed(); location.hash = r === 'aceptada' ? '#/red/chat/' + encodeURIComponent(p.id) : '#/red?ver=sumar'; }
   } }, icono('usuarioMas'), 'Mandar solicitud de amistad');
   poner($main,
     h('a', { class: 'volver', href: '#/red' }, icono('volver'), 'Red'),
@@ -1201,10 +1376,9 @@ function etiquetaDia(iso) {
   if (d.toDateString() === ayer.toDateString()) return 'Ayer';
   return fechaLinda(iso);
 }
-async function vistaChat(id) {
-  const [personas, amistades, mensajes] = await Promise.all([datos.listarRed(), datos.listarAmistades(), datos.listarMensajes(id)]);
-  const p = personas.find((x) => x.id === id) || { id, nombre: 'Cuenta' };
-  const amigo = relaciones(amistades).get(id)?.estado === 'amigo';
+async function armarChat(id, p, amigo) {
+  p ||= { id, nombre: 'Cuenta' };
+  const mensajes = await datos.listarMensajes(id);
   const lista = h('ol', { class: 'burbujas', 'aria-live': 'polite' });
   let ultimoDia = '';
   const agregar = (m) => {
@@ -1226,6 +1400,7 @@ async function vistaChat(id) {
       const m = await datos.enviarMensaje(id, t);
       if (!mensajes.length && lista.firstChild?.classList.contains('dia') && !ultimoDia) lista.replaceChildren();
       agregar(m); texto.value = ''; texto.style.height = '';
+      redActiva?.refrescarLista();
     } catch (e) { aviso(e.message, true); }
     finally { enviar.disabled = false; texto.focus(); }
   };
@@ -1233,19 +1408,17 @@ async function vistaChat(id) {
   // Enter manda; Shift+Enter hace un renglón nuevo. El cuadro crece con el texto.
   texto.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); mandar(); } });
   texto.addEventListener('input', () => { texto.style.height = ''; texto.style.height = Math.min(texto.scrollHeight, 160) + 'px'; });
-  poner($main,
-    h('section', { class: 'chat vidrio' },
-      h('header', { class: 'chat-cab' },
-        h('a', { class: 'btn sec mini btn-icono', href: '#/red?ver=amigos', 'aria-label': 'Volver a la Red' }, icono('volver')),
-        h('a', { class: 'chat-quien', href: '#/persona/' + encodeURIComponent(id) }, avatarPerfil(p, 'mini'),
-          h('span', {}, h('strong', { text: p.nombre }), h('small', { class: 'suave', text: p.usuario ? '@' + p.usuario : '' })))),
-      lista,
-      amigo ? form : h('p', { class: 'chico suave chat-aviso', text: 'Ya no son amigos: no se pueden escribir. Para volver a hablar, hace falta su código otra vez.' })));
-  lista.scrollTop = lista.scrollHeight;
-  chatAbierto = { id, agregar: (m) => { agregar(m); datos.marcarLeidos(id).then(actualizarAvisosRed).catch(() => {}); } };
-  if (amigo && matchMedia('(min-width: 700px)').matches) texto.focus();
-  await datos.marcarLeidos(id).catch(() => {});
-  actualizarAvisosRed();
+  const nodo = h('section', { class: 'chat' },
+    h('header', { class: 'chat-cab' },
+      h('a', { class: 'btn sec mini btn-icono solo-celu', href: '#/red', 'aria-label': 'Volver a los chats' }, icono('volver')),
+      h('a', { class: 'chat-quien', href: '#/persona/' + encodeURIComponent(id) }, avatarPerfil(p, 'mini'),
+        h('span', {}, h('strong', { class: 'recorte', text: p.nombre }), h('small', { class: 'suave', text: p.usuario ? '@' + p.usuario : 'Ver perfil' })))),
+    lista,
+    amigo ? form : h('p', { class: 'chico suave chat-aviso', text: 'Ya no son amigos: no se pueden escribir. Para volver a hablar, hace falta su código otra vez.' }));
+  chatAbierto = { id, agregar: (m) => { agregar(m); datos.marcarLeidos(id).then(() => { actualizarAvisosRed(); redActiva?.refrescarLista(); }).catch(() => {}); } };
+  requestAnimationFrame(() => { lista.scrollTop = lista.scrollHeight; if (amigo && matchMedia('(min-width: 700px)').matches) texto.focus(); });
+  datos.marcarLeidos(id).then(() => { actualizarAvisosRed(); redActiva?.refrescarLista(); }).catch(() => {});
+  return nodo;
 }
 
 // ---------- Avisos de la Red (número en el menú y mensajes en vivo) ----------
@@ -1267,16 +1440,105 @@ async function escucharRed() {
       if (ev.tipo === 'mensaje') {
         if (chatAbierto && ev.fila.de === chatAbierto.id && location.hash.startsWith('#/red/chat/')) chatAbierto.agregar(ev.fila);
         else {
+          redActiva?.refrescarLista();
           const quien = (await datos.listarRed().catch(() => [])).find((x) => x.id === ev.fila.de);
           aviso(`💬 ${quien?.nombre || 'Un amigo'}: ${ev.fila.texto.slice(0, 60)}`);
+          notificarChrome(quien?.nombre || 'Mensaje nuevo', ev.fila.texto.slice(0, 120), '#/red/chat/' + encodeURIComponent(ev.fila.de), 'chat-' + ev.fila.de);
           actualizarAvisosRed();
         }
       } else {
         actualizarAvisosRed();
-        if (location.hash.startsWith('#/red') && !location.hash.startsWith('#/red/chat/')) ruta();
+        if (redActiva) redActiva.refrescarLista();
       }
     });
   } catch { dejarDeEscuchar = null; }
+}
+
+// ------------------------------------------------------------------
+// Panel en vivo (SQL 26): tareas nuevas, entregas, correcciones y mensajes llegan sin recargar.
+// Aviso dentro del panel, contador en Work Now y, si la persona lo permitió, notificación de Chrome.
+// ------------------------------------------------------------------
+let dejarTareas = null, avisosWork = 0, refrescoTareas = null;
+const estadoConocido = new Map(); // "tarea:usuario" → estado, para avisar solo cuando cambia de verdad
+const titulosTarea = new Map();
+const puedeNotificar = () => 'Notification' in window && Notification.permission === 'granted';
+function notificarChrome(titulo, cuerpo, destino, etiqueta) {
+  if (!puedeNotificar() || (document.visibilityState === 'visible' && document.hasFocus())) return;
+  try {
+    const n = new Notification(titulo, { body: cuerpo, icon: 'favicon.svg', tag: etiqueta || undefined, lang: 'es-AR' });
+    n.onclick = () => { window.focus(); if (destino) location.hash = destino; n.close(); };
+  } catch { /* algunos navegadores solo notifican desde un service worker */ }
+}
+async function pedirPermisoAvisos() {
+  if (!('Notification' in window)) { aviso('Este navegador no permite notificaciones.', true); return false; }
+  const r = await Notification.requestPermission();
+  if (r === 'granted') aviso('Listo: te van a llegar los avisos de Chrome aunque estés en otra pestaña.');
+  else aviso('Chrome no dio permiso. Lo podés activar desde el candado de la barra de direcciones.', true);
+  return r === 'granted';
+}
+function botonActivarAvisos() {
+  if (!('Notification' in window) || Notification.permission !== 'default') return null;
+  const b = h('button', { class: 'btn sec mini', type: 'button', onclick: async () => { await pedirPermisoAvisos(); b.remove(); } }, icono('campana'), 'Activar avisos de Chrome');
+  return b;
+}
+function pintarAvisosWork() {
+  if (location.hash.startsWith('#/work')) avisosWork = 0;
+  document.querySelectorAll('a[href="#/work"]').forEach((a) => {
+    a.querySelector('.badge')?.remove();
+    if (avisosWork) a.append(h('span', { class: 'badge', text: avisosWork > 99 ? '99+' : String(avisosWork), 'aria-label': `${avisosWork} novedades de tareas` }));
+  });
+}
+// Refresca lo que esté en pantalla (tablero, designadas y la tarea abierta), agrupando ráfagas.
+function refrescarTareasEnPantalla(idTarea) {
+  clearTimeout(refrescoTareas);
+  refrescoTareas = setTimeout(() => {
+    if (tableroActivo?.nodo.isConnected) tableroActivo.pintar();
+    if (designadasActivo?.nodo.isConnected) designadasActivo.pintar();
+    if (tareaAbierta && (!idTarea || tareaAbierta.id === idTarea)) tareaAbierta.recargar();
+  }, 250);
+}
+function recordarTitulos(lista) { for (const t of lista || []) titulosTarea.set(t.id, t.titulo); }
+function escucharTareasEnVivo() {
+  if (dejarTareas || !datos.escucharTareas) return;
+  try {
+    dejarTareas = datos.escucharTareas((ev) => {
+      const f = ev.fila || {};
+      const idTarea = f.tarea_id || f.id;
+      const titulo = f.titulo || titulosTarea.get(idTarea) || 'una tarea';
+      let msg = null;
+      if (ev.tipo === 'tarea') {
+        if (f.titulo) titulosTarea.set(f.id, f.titulo);
+        if (ev.evento === 'INSERT' && f.autor_id !== yo.id && f.modo === 'bolsa') msg = `Nueva tarea en la bolsa: ${f.titulo}`;
+      } else if (ev.tipo === 'destinatario' && f.usuario_id) {
+        const clave = idTarea + ':' + f.usuario_id;
+        const antes = estadoConocido.get(clave);
+        estadoConocido.set(clave, f.estado);
+        const cambio = antes !== f.estado;
+        if (ev.evento === 'INSERT') {
+          if (f.usuario_id === yo.id && f.estado === 'pendiente') msg = `Te designaron una tarea: ${titulo}`;
+          else if (esAdmin() && f.usuario_id !== yo.id && f.estado === 'en_curso') msg = `${f.nombre || 'Alguien'} tomó "${titulo}"`;
+        } else if (ev.evento === 'UPDATE' && cambio) {
+          if (esAdmin() && f.estado === 'en_revision') msg = `${f.nombre || 'Alguien'} entregó "${titulo}" para revisar`;
+          else if (!esAdmin() && f.usuario_id === yo.id && f.estado === 'cambios') msg = `Luciano te pidió cambios en "${titulo}"`;
+          else if (!esAdmin() && f.usuario_id === yo.id && f.estado === 'terminada' && antes) msg = `¡Te aprobaron "${titulo}"!`;
+          else if (esAdmin() && f.estado === 'terminada' && f.usuario_id !== yo.id && antes && antes !== 'en_revision') msg = `${f.nombre || 'Alguien'} terminó "${titulo}"`;
+        }
+      } else if (ev.tipo === 'mensaje' && f.autor_id !== yo.id && tareaAbierta?.id !== f.tarea_id) {
+        msg = `💬 ${f.autor_nombre || 'Alguien'} en "${titulo}": ${(f.texto || 'mandó un archivo').slice(0, 60)}`;
+      }
+      if (msg) {
+        aviso(msg);
+        notificarChrome('Vectyo · Tareas', msg, '#/work', 'tarea-' + idTarea);
+        if (!location.hash.startsWith('#/work')) { avisosWork++; pintarAvisosWork(); }
+      }
+      refrescarTareasEnPantalla(idTarea);
+    });
+  } catch (e) { console.warn(e); dejarTareas = null; }
+  // Al volver a la pestaña se refresca por si se cortó la conexión mientras estaba dormida.
+  if (!escucharTareasEnVivo.visible) {
+    escucharTareasEnVivo.visible = true;
+    document.addEventListener('visibilitychange', () => { if (yo && document.visibilityState === 'visible') refrescarTareasEnPantalla(); });
+  }
 }
 
 // ------------------------------------------------------------------
@@ -2212,7 +2474,7 @@ function formEvento(ev = {}) {
 // Tareas designadas al equipo (SQL 19): el admin las da; cada destinatario
 // responde, adjunta y marca su parte. Se ven en Work Now.
 // ------------------------------------------------------------------
-const ESTADOS_TD = { pendiente: 'Pendiente', en_curso: 'En curso', terminada: 'Terminada' };
+const ESTADOS_TD = { pendiente: 'Pendiente', en_curso: 'En curso', en_revision: 'Para revisar', cambios: 'Con cambios', terminada: 'Terminada' };
 const pesoLindo = (b) => (b < 1048576 ? Math.max(1, Math.round(b / 1024)) + ' KB' : (b / 1048576).toFixed(1).replace('.', ',') + ' MB');
 const chipEstadoTd = (e) => h('span', { class: 'chip td-' + e, text: ESTADOS_TD[e] || e });
 
@@ -2296,11 +2558,12 @@ function panelTareasCompletadas(usuarioId, { titulo = 'Tareas completadas', siVa
   return seccion;
 }
 
+let designadasActivo = null;
 function panelTareasDesignadas() {
   const seccion = h('section', { class: 'panel td-panel', hidden: true });
   async function pintar() {
     let lista;
-    try { lista = await datos.listarTareasDesignadas(); }
+    try { lista = (await datos.listarTareasDesignadas()).filter((t) => t.modo !== 'bolsa'); }
     catch (e) {
       console.warn(e);
       if (!esAdmin()) return;
@@ -2309,6 +2572,7 @@ function panelTareasDesignadas() {
         h('p', { class: 'suave chico', text: 'Para usar esto falta correr 19-tareas-designadas.sql en Supabase (ver INSTALACION.md).' }));
       return;
     }
+    recordarTitulos(lista);
     if (!esAdmin() && !lista.length) { seccion.hidden = true; return; }
     seccion.hidden = false;
     const abiertas = lista.filter((t) => !t.cerrada), cerradas = lista.filter((t) => t.cerrada);
@@ -2333,12 +2597,13 @@ function panelTareasDesignadas() {
     const contador = h('span', { class: 'chip', text: String(abiertas.length) });
     const btn = esAdmin() ? h('button', { class: 'btn mini', type: 'button', onclick: async () => { if (await formDesignarTarea()) pintar(); } }, icono('mas'), 'Designar tarea') : null;
     poner(seccion,
-      h('h2', {}, esAdmin() ? 'Tareas para el equipo' : 'Tareas designadas', contador, btn),
+      h('h2', {}, esAdmin() ? 'Tareas designadas a alguien' : 'Tareas designadas para vos', contador, btn),
       abiertas.length ? h('ul', { class: 'td-lista' }, abiertas.map(fila))
-        : h('p', { class: 'suave chico', text: esAdmin() ? 'No hay tareas abiertas. Con "Designar tarea" le das una a alguien del equipo o a todos.' : 'No tenés tareas abiertas.' }),
+        : h('p', { class: 'suave chico', text: esAdmin() ? 'No hay tareas designadas abiertas. Para una persona puntual usá "Designar tarea"; para que la tome cualquiera, cargala en la bolsa.' : 'No tenés tareas abiertas.' }),
       cerradas.length ? h('details', { class: 'td-cerradas' }, h('summary', { text: `Cerradas (${cerradas.length})` }), h('ul', { class: 'td-lista' }, cerradas.map(fila))) : null);
   }
   pintar();
+  designadasActivo = { nodo: seccion, pintar };
   return seccion;
 }
 
@@ -2376,18 +2641,24 @@ async function formDesignarTarea() {
 }
 
 // Ventana de una tarea: datos, quién la tiene, la conversación y los botones de estado.
+let tareaAbierta = null;
 function abrirTareaDesignada(id) {
   return new Promise((resolver) => {
     const contenido = h('div', { class: 'contenido td-ventana' });
     const dlg = h('dialog', { class: 'dlg-ancho' }, contenido);
-    dlg.addEventListener('close', () => { dlg.remove(); resolver(); });
+    dlg.addEventListener('close', () => { if (tareaAbierta?.id === id) tareaAbierta = null; dlg.remove(); resolver(); });
     document.body.append(dlg);
     dlg.showModal();
     let t, mensajes = [];
+    // Si llega algo en vivo de esta tarea, se recarga (sin pisar lo que la persona está escribiendo).
+    tareaAbierta = { id, async recargar() {
+      const caja = contenido.querySelector('textarea'), borrador = caja?.value || '';
+      if (await cargar().catch(() => false)) { pintar(); const n = contenido.querySelector('textarea'); if (n && borrador) n.value = borrador; }
+    } };
 
     async function cargar() {
-      const lista = await datos.listarTareasDesignadas();
-      t = lista.find((x) => x.id === id);
+      t = (await datos.listarTareasDesignadas()).find((x) => x.id === id);
+      if (!t && datos.listarBolsa) t = (await datos.listarBolsa().catch(() => [])).find((x) => x.id === id);
       if (!t) { aviso('Esa tarea ya no existe.', true); dlg.close(); return false; }
       mensajes = await datos.mensajesDeTarea(id);
       return true;
@@ -2424,8 +2695,35 @@ function abrirTareaDesignada(id) {
         catch (e) { error.textContent = e.message; enviar.disabled = false; }
       });
       const accion = async (fn, ok) => { try { await fn(); if (ok) aviso(ok); if (await cargar()) pintar(); } catch (e) { aviso(e.message, true); } };
+      // Lo escrito en la caja de mensaje viaja con la entrega o con el pedido de cambios.
+      const conMensaje = async (fn, { obligatorio, ok } = {}) => {
+        const tx = texto.value.trim(), f = archivo.files[0];
+        if (obligatorio && !tx) { error.textContent = obligatorio; texto.focus(); return; }
+        error.textContent = '';
+        await accion(async () => { if (tx || f) await datos.enviarMensajeTarea(t.id, tx, f); await fn(); }, ok);
+      };
       const botones = [];
-      if (yoD && !t.cerrada) {
+      const bolsa = t.modo === 'bolsa';
+      const tomada = dest[0];
+      if (bolsa && !t.cerrada) {
+        if (!tomada && yo.rol === 'equipo') botones.push(h('button', { class: 'btn', type: 'button', onclick: () => accion(() => datos.tomarTarea(t.id), '¡Es tuya! Ya figura en "En curso".') }, icono('mano'), 'Tomar tarea'));
+        if (yoD && ['en_curso', 'cambios', 'pendiente'].includes(yoD.estado)) {
+          botones.push(h('button', { class: 'btn', type: 'button', onclick: () => conMensaje(() => datos.cambiarEstadoTarea(t.id, 'en_revision'), { ok: 'Entregada. Luciano la va a revisar.' }) }, icono('enviar'), 'Entregar para revisión'));
+          botones.push(h('button', { class: 'btn sec', type: 'button', onclick: async () => {
+            if (await confirmar('¿Soltar la tarea?', 'Vuelve a "Disponibles" para que la tome otra persona. Los mensajes quedan.', 'Sí, soltarla')) accion(() => datos.soltarTarea(t.id), 'Tarea soltada.');
+          } }, 'Soltar'));
+        }
+        if (yoD?.estado === 'en_revision') botones.push(h('button', { class: 'btn sec', type: 'button', text: 'Retirar la entrega', onclick: () => accion(() => datos.cambiarEstadoTarea(t.id, 'en_curso'), 'Volvió a "En curso".') }));
+        if (esAdmin() && tomada) {
+          if (tomada.estado !== 'terminada') botones.push(h('button', { class: 'btn', type: 'button', onclick: () => conMensaje(() => datos.cambiarEstadoTarea(t.id, 'terminada', tomada.usuario_id), { ok: `Aprobada. ${tomada.nombre} suma ${t.puntos || 1} ${Number(t.puntos || 1) === 1 ? 'punto' : 'puntos'}.` }) }, icono('check'), 'Aprobar'));
+          if (tomada.estado === 'en_revision') botones.push(h('button', { class: 'btn sec', type: 'button', onclick: () => conMensaje(() => datos.cambiarEstadoTarea(t.id, 'cambios', tomada.usuario_id), { obligatorio: 'Escribí qué hay que corregir y después tocá "Pedir cambios".', ok: 'Le pediste cambios.' }) }, icono('editar'), 'Pedir cambios'));
+          if (tomada.estado === 'terminada') botones.push(h('button', { class: 'btn sec', type: 'button', text: 'Reabrir', onclick: () => accion(() => datos.cambiarEstadoTarea(t.id, 'cambios', tomada.usuario_id), 'Reabierta: volvió a "En curso".') }));
+          else botones.push(h('button', { class: 'btn sec', type: 'button', onclick: async () => {
+            if (await confirmar('¿Liberar la tarea?', `${tomada.nombre} deja de tenerla y vuelve a "Disponibles".`, 'Sí, liberar')) accion(() => datos.liberarTarea(t.id), 'Tarea liberada.');
+          } }, 'Liberar'));
+        }
+      }
+      if (!bolsa && yoD && !t.cerrada) {
         if (yoD.estado === 'pendiente') botones.push(h('button', { class: 'btn sec', type: 'button', text: 'Empecé', onclick: () => accion(() => datos.cambiarEstadoTarea(t.id, 'en_curso'), 'Marcada en curso.') }));
         botones.push(yoD.estado === 'terminada'
           ? h('button', { class: 'btn sec', type: 'button', text: 'Reabrir mi parte', onclick: () => accion(() => datos.cambiarEstadoTarea(t.id, 'en_curso')) })
@@ -2445,17 +2743,19 @@ function abrirTareaDesignada(id) {
         h('div', { class: 'td-cabeza' },
           h('h2', { text: t.titulo }),
           h('button', { class: 'btn sec mini btn-icono', type: 'button', 'aria-label': 'Cerrar', onclick: () => dlg.close() }, '✕')),
-        h('p', { class: 'td-designado' }, 'Designado por ', h('strong', { text: t.autor_nombre || 'Luciano' }),
+        h('p', { class: 'td-designado' }, bolsa ? 'Cargada en la bolsa por ' : 'Designado por ', h('strong', { text: t.autor_nombre || 'Luciano' }),
           h('span', { class: 'suave', text: ' · ' + haceCuanto(t.creado_en) + (t.vence ? ` · vence ${fechaLinda(t.vence)}` : '') }),
+          bolsa ? chipImportancia(t.puntos || 1) : null,
           t.prioridad === 'alta' ? h('span', { class: 'chip td-alta', text: 'Prioridad alta' }) : null,
           t.cerrada ? h('span', { class: 'chip', text: 'Cerrada' }) : null),
         t.descripcion ? h('p', { class: 'td-desc', text: t.descripcion }) : null,
         listaEnlaces(t.enlaces),
-        h('div', { class: 'td-quienes' }, h('span', { class: 'chico suave', text: t.para_todos ? 'Para todo el equipo:' : 'Para:' }),
-          dest.map((d) => h('span', { class: 'td-quien' }, h('span', { text: d.usuario_id === yo.id ? 'Vos' : d.nombre }), chipEstadoTd(d.estado)))),
+        bolsa && !dest.length ? h('div', { class: 'td-quienes' }, h('span', { class: 'chip td-disponible', text: 'Disponible: la puede tomar cualquiera del equipo' }))
+          : h('div', { class: 'td-quienes' }, h('span', { class: 'chico suave', text: bolsa ? 'La tomó:' : t.para_todos ? 'Para todo el equipo:' : 'Para:' }),
+            dest.map((d) => h('span', { class: 'td-quien' }, h('span', { text: d.usuario_id === yo.id ? 'Vos' : d.nombre }), chipEstadoTd(d.estado)))),
         h('h3', { class: 'td-sub', text: 'Mensajes' }),
         mensajes.length ? h('ul', { class: 'td-hilo' }, mensajes.map(burbuja))
-          : h('p', { class: 'suave chico', text: 'Todavía no hay mensajes. Escribí acá para dejar indicaciones o preguntar.' }),
+          : h('p', { class: 'suave chico', text: bolsa ? 'Todavía no hay mensajes. Lo que escribas abajo (y el archivo) viaja junto con la entrega o el pedido de cambios.' : 'Todavía no hay mensajes. Escribí acá para dejar indicaciones o preguntar.' }),
         form,
         botones.length ? h('div', { class: 'acciones td-acciones' }, botones) : null);
       const hilo = contenido.querySelector('.td-hilo');
@@ -2838,23 +3138,188 @@ async function vistaWorkNow() {
   await cargarMes();
   pintarCalendario(); pintarDetalle(); pintarChecklist();
   const deHoy = delDia(hoy).filter((c) => !c.ev?.hecho).length;
+  // Tres columnas: el pilar (cómo trabaja Vectyo) | la bolsa de tareas | la agenda personal.
+  grilla.classList.add('cal-compacto');
   poner($main,
     h('div', { class: 'encabezado' }, h('h1', { text: 'Work Now' }),
       h('span', { class: 'suave chico', text: `Hoy es ${diaLargo(hoy)}` + (deHoy ? ` · ${deHoy} ${deHoy === 1 ? 'cosa' : 'cosas'} para hoy` : '') }),
-      h('div', { class: 'botones-encabezado' },
-        h('button', { class: 'btn', type: 'button', onclick: async () => { const r = await formEvento({ fecha: elegido }); if (r) irA(r.fecha); } }, icono('agenda'), 'Agregar a la agenda'))),
-    panelTareasDesignadas(),
-    h('div', { class: 'work-arriba' },
-      h('section', { class: 'panel cal' },
-        h('h2', {}, h('span', { class: 'mes-nav' },
-          h('button', { class: 'btn sec mini btn-icono', type: 'button', 'aria-label': 'Mes anterior', onclick: () => moverMes(-1) }, icono('izq')),
-          tituloMes,
-          h('button', { class: 'btn sec mini btn-icono', type: 'button', 'aria-label': 'Mes siguiente', onclick: () => moverMes(1) }, icono('der'))), btnHoy),
-        grilla),
-      detalle),
-    h('section', { class: 'panel checklist-panel' },
-      h('h2', {}, 'Checklist', contador, borrarHechas),
-      formNuevo, lista));
+      h('div', { class: 'botones-encabezado' }, botonActivarAvisos())),
+    h('div', { class: 'work-grid' },
+      pilarComoTrabaja(),
+      h('div', { class: 'work-centro' }, tableroBolsa(), panelTareasDesignadas()),
+      h('aside', { class: 'work-lado', 'aria-label': 'Tu agenda' },
+        h('section', { class: 'panel cal' },
+          h('h2', {}, h('span', { class: 'mes-nav' },
+            h('button', { class: 'btn sec mini btn-icono', type: 'button', 'aria-label': 'Mes anterior', onclick: () => moverMes(-1) }, icono('izq')),
+            tituloMes,
+            h('button', { class: 'btn sec mini btn-icono', type: 'button', 'aria-label': 'Mes siguiente', onclick: () => moverMes(1) }, icono('der'))), btnHoy),
+          grilla),
+        detalle,
+        h('section', { class: 'panel checklist-panel' },
+          h('h2', {}, 'Checklist', contador, borrarHechas),
+          formNuevo, lista))));
+}
+
+// ------------------------------------------------------------------
+// Work Now · Pilar "¿Cómo trabaja Vectyo?": la carpeta común, el Drive y el prompt maestro,
+// para que el Claude de cada integrante arranque del mismo núcleo y respete la marca.
+// El link del Drive va en config.js → driveEquipo.
+// ------------------------------------------------------------------
+const PROMPT_MAESTRO = `Sos parte del equipo de Vectyo (wordmark "VECTYO"), la agencia de Luciano Duca: páginas web, marketing y redes, automatización e IA, y branding y diseño. Trabajás dentro de la carpeta "VECTYO", que es la fuente de verdad de la marca.
+
+Antes de hacer cualquier cosa:
+1. Leé CLAUDE.md de esta carpeta y, si existen, marca/LEEME.md y operacion/README.md.
+2. Si la tarea es de un cliente, leé su carpeta en clientes/<cliente>/ antes de proponer nada.
+
+Reglas que no se rompen:
+- Respondé siempre en español rioplatense, claro y sin vueltas.
+- Escribí "Vectyo" o "VECTYO", nunca "Vectio".
+- Identidad: Ciruela Vectyo #542F3C (dominante) y Azul Vector #0057B8 (acción). Nunca texto de uno sobre el otro. Tipografías: Sora (títulos), Inter (texto), JetBrains Mono (datos). Títulos en tipo oración, no en mayúsculas. El logo va siempre de un solo color.
+- No inventes precios: si en operacion/servicios.md dice [definir], lo define Luciano.
+- No prometas ni publiques resultados que no se hayan medido.
+- Nunca guardes contraseñas ni accesos de clientes en la carpeta.
+- Si algo no está claro o hay que decidir, preguntá antes de construir. Las decisiones son de Luciano.
+
+Al terminar, dame un resumen corto de lo que hiciste, qué archivos tocaste y qué falta, para pegarlo en la entrega de la tarea en el panel de Vectyo.
+
+Mi tarea de hoy es: `;
+function pilarComoTrabaja() {
+  const drive = cfg.driveEquipo;
+  const guardado = localStorage.getItem('vy-pilar');
+  // En el celular arranca plegado (si no, tapa el tablero); después recuerda lo que eligió cada uno.
+  const plegado = guardado ? guardado === 'plegado' : matchMedia('(max-width: 760px)').matches;
+  const paso = (n, titulo, ...cuerpo) => h('li', { class: 'pilar-paso' }, h('span', { class: 'pilar-num', text: String(n), 'aria-hidden': 'true' }),
+    h('div', {}, h('strong', { text: titulo }), ...cuerpo));
+  const det = h('details', { class: 'pilar', open: !plegado },
+    h('summary', {}, h('span', { class: 'pilar-sobre chico', text: 'Antes de cualquier proyecto' }), h('h2', { text: '¿Cómo trabaja Vectyo?' })),
+    h('p', { class: 'pilar-sub', text: 'Todos los que ejecutan tareas parten del mismo núcleo: la misma carpeta, la misma marca y el mismo prompt. Así el Claude de cada uno respeta Vectyo sin que haya que explicárselo cada vez.' }),
+    h('ol', { class: 'pilar-pasos' },
+      paso(1, 'Creá la carpeta "VECTYO"', h('p', { class: 'chico suave', text: 'En tu computadora, en un lugar fijo (por ejemplo Documentos/VECTYO).' })),
+      paso(2, 'Volcá el material del Drive', drive
+        ? h('a', { class: 'btn sec mini', href: drive, target: '_blank', rel: 'noopener noreferrer' }, icono('carpeta'), 'Abrir el Drive de Vectyo')
+        : h('p', { class: 'chico suave', text: 'El link del Drive te lo pasa Luciano (todavía no está cargado).' }),
+        h('p', { class: 'chico suave', text: 'Bajá todo y dejalo adentro de VECTYO, sin cambiar los nombres.' })),
+      paso(3, 'Abrí VECTYO en Claude Code', h('p', { class: 'chico suave', text: 'Agregala como carpeta de trabajo (entorno seguro). Que sea siempre esa carpeta, no una copia.' })),
+      paso(4, 'Pegá el prompt maestro', h('p', { class: 'chico suave', text: 'Antes de arrancar cualquier conversación. Al final, completá tu tarea.' }))),
+    h('div', { class: 'pilar-prompt' },
+      h('div', { class: 'pilar-prompt-cab' }, h('span', { class: 'chico' }, icono('terminal'), 'Prompt maestro'),
+        h('button', { class: 'btn mini', type: 'button', onclick: () => copiar(PROMPT_MAESTRO, 'Prompt copiado. Pegalo en Claude Code y completá tu tarea al final.') }, icono('copiar'), 'Copiar')),
+      h('pre', { class: 'pilar-prompt-txt', tabindex: '0', text: PROMPT_MAESTRO })),
+    h('p', { class: 'pilar-para chico' }, h('strong', { text: '¿Para qué sirve? ' }),
+      'Para que el trabajo de todos salga con la misma voz, los mismos colores y las mismas reglas, y Luciano corrija menos.'));
+  det.addEventListener('toggle', () => localStorage.setItem('vy-pilar', det.open ? 'abierto' : 'plegado'));
+  return h('aside', { class: 'work-pilar' }, det);
+}
+
+// ------------------------------------------------------------------
+// Work Now · Bolsa de tareas (SQL 26): Disponibles → En curso → Para revisar → Aprobadas.
+// Luciano carga; cualquiera del equipo toma, entrega; Luciano aprueba o pide cambios.
+// ------------------------------------------------------------------
+let tableroActivo = null; // para refrescarlo en vivo
+function tableroBolsa() {
+  const seccion = h('section', { class: 'panel bolsa' });
+  const puedeVer = esAdmin() || yo.rol === 'equipo';
+  let soloMias = sessionStorage.getItem('vy-bolsa-mias') === '1';
+  async function pintar() {
+    if (!puedeVer) {
+      poner(seccion, h('h2', { text: 'Tareas del equipo' }),
+        h('p', { class: 'suave', text: 'Acá aparece la bolsa de tareas cuando Luciano te sume al equipo de Vectyo. Mientras tanto, mirá cómo trabajamos en el pilar de la izquierda.' }));
+      return;
+    }
+    let lista;
+    try { lista = await datos.listarBolsa(); }
+    catch (e) { poner(seccion, h('h2', { text: 'Bolsa de tareas' }), h('p', { class: 'suave chico', text: e.message })); return; }
+    recordarTitulos(lista);
+    for (const t of lista) for (const d of t.tarea_destinatarios || []) estadoConocido.set(t.id + ':' + d.usuario_id, d.estado);
+    const deQuien = (t) => (t.tarea_destinatarios || [])[0];
+    const col = { disp: [], curso: [], rev: [], ok: [] };
+    for (const t of lista) {
+      const d = deQuien(t);
+      if (t.cerrada && !d) continue;
+      if (soloMias && d?.usuario_id !== yo.id) continue;
+      if (!d) col.disp.push(t);
+      else if (d.estado === 'terminada') col.ok.push(t);
+      else if (d.estado === 'en_revision') col.rev.push(t);
+      else col.curso.push(t);
+    }
+    col.ok.sort((a, b) => String(deQuien(b).terminado_en).localeCompare(String(deQuien(a).terminado_en)));
+    const tarjeta = (t) => {
+      const d = deQuien(t), mia = d?.usuario_id === yo.id;
+      const vencida = t.vence && t.vence < hoyISO() && d?.estado !== 'terminada';
+      const tomar = !d && yo.rol === 'equipo' ? h('button', { class: 'btn mini', type: 'button', onclick: async (ev) => {
+        ev.stopPropagation();
+        await intentar(() => datos.tomarTarea(t.id), '¡Es tuya! Ya figura en "En curso".').catch(() => {});
+        pintar();
+      } }, icono('mano'), 'Tomar') : null;
+      return h('li', {},
+        h('article', { class: 'bolsa-tarjeta' + (mia ? ' mia' : '') + (d?.estado === 'cambios' ? ' cambios' : ''), tabindex: '0', role: 'button',
+          'aria-label': 'Abrir la tarea: ' + t.titulo,
+          onclick: async () => { await abrirTareaDesignada(t.id); pintar(); },
+          onkeydown: (ev) => { if (ev.target === ev.currentTarget && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); ev.currentTarget.click(); } } },
+          h('div', { class: 'bolsa-chips' }, chipImportancia(t.puntos || 1),
+            t.prioridad === 'alta' ? h('span', { class: 'chip td-alta', text: 'Alta' }) : null,
+            d?.estado === 'cambios' ? h('span', { class: 'chip td-cambios', text: 'Con cambios' }) : null),
+          h('strong', { class: 'bolsa-titulo', text: t.titulo }),
+          t.descripcion ? h('p', { class: 'chico suave bolsa-desc', text: t.descripcion }) : null,
+          h('div', { class: 'bolsa-pie' },
+            d ? h('span', { class: 'bolsa-quien chico' }, h('span', { class: 'avatar mini', text: iniciales(d.nombre), 'aria-hidden': 'true' }), mia ? 'Vos' : d.nombre)
+              : h('span', { class: 'chico suave', text: haceCuanto(t.creado_en) }),
+            t.vence ? h('span', { class: 'chico ' + (vencida ? 'bolsa-vencida' : 'suave'), text: (vencida ? 'Venció ' : 'Vence ') + fechaLinda(t.vence).slice(0, 5) }) : null,
+            tomar)));
+    };
+    const columna = (clave, titulo, ayuda, vacio, max = 0) => {
+      const l = max ? col[clave].slice(0, max) : col[clave];
+      return h('div', { class: 'bolsa-col bolsa-' + clave },
+        h('h3', {}, titulo, h('span', { class: 'chip', text: String(col[clave].length) })),
+        h('p', { class: 'chico suave bolsa-ayuda', text: ayuda }),
+        l.length ? h('ul', { class: 'bolsa-lista' }, l.map(tarjeta)) : h('p', { class: 'bolsa-vacia chico suave', text: vacio }),
+        max && col[clave].length > max ? h('p', { class: 'chico suave', text: `Y ${col[clave].length - max} más.` }) : null);
+    };
+    const filtro = yo.rol === 'equipo' ? h('label', { class: 'check bolsa-mias' },
+      h('input', { type: 'checkbox', checked: soloMias, onchange: (ev) => { soloMias = ev.target.checked; sessionStorage.setItem('vy-bolsa-mias', soloMias ? '1' : '0'); pintar(); } }),
+      h('span', { class: 'chico', text: 'Solo las mías' })) : null;
+    const misPuntos = lista.filter((t) => deQuien(t)?.usuario_id === yo.id && deQuien(t).estado === 'terminada').reduce((n, t) => n + (t.puntos || 1), 0);
+    poner(seccion,
+      h('h2', {}, 'Bolsa de tareas',
+        yo.rol === 'equipo' && misPuntos ? h('span', { class: 'chip td-terminada', text: `Sumaste ${misPuntos} ${misPuntos === 1 ? 'punto' : 'puntos'}` }) : null,
+        filtro,
+        esAdmin() ? h('button', { class: 'btn mini', type: 'button', onclick: async () => { if (await formTareaBolsa()) pintar(); } }, icono('mas'), 'Cargar tarea') : null),
+      h('div', { class: 'bolsa-tablero' },
+        columna('disp', 'Disponibles', yo.rol === 'equipo' ? 'Tomá la que quieras hacer.' : 'Esperando que alguien la tome.', esAdmin() ? 'Nada en la bolsa. Cargá una con "Cargar tarea".' : 'No hay tareas libres ahora.'),
+        columna('curso', 'En curso', 'Alguien la está haciendo.', 'Nadie está con una tarea.'),
+        columna('rev', 'Para revisar', esAdmin() ? 'Aprobala o pedí cambios.' : 'Entregadas, las mira Luciano.', 'Nada para revisar.'),
+        columna('ok', 'Aprobadas', 'Listas y sumaron puntos.', 'Todavía ninguna.', 8)));
+  }
+  seccion.append(h('p', { class: 'cargando', text: 'Cargando tareas…' }));
+  pintar();
+  tableroActivo = { nodo: seccion, pintar };
+  return seccion;
+}
+
+async function formTareaBolsa() {
+  const editor = editorEnlaces();
+  const cuerpo = h('div', { class: 'grilla-form' },
+    campo('Título *', inp('titulo', '', { required: true, maxlength: 200, placeholder: 'Ej: Diseñar 3 historias para Gimnasio Pulso' }), 'entera'),
+    campo('Qué hay que hacer', area('descripcion', '', { rows: 4, maxlength: 4000, placeholder: 'Qué esperás, pasos, criterios para aprobarla…' }), 'entera'),
+    editor.nodo,
+    campo('Para cuándo', inp('vence', '', { type: 'date' })),
+    h('div', { class: 'campo' }, h('span', { class: 'suave chico', text: 'Prioridad' }), segmento('prioridad', [['normal', 'Normal'], ['alta', 'Alta']], 'normal')),
+    h('div', { class: 'campo entera' }, h('span', { class: 'suave chico', text: 'Cuánto vale' }),
+      segmento('puntos', IMPORTANCIA.map(([n, t]) => [String(n), `${t} · ${n} ${n === 1 ? 'pt' : 'pts'}`]), '1')),
+    h('p', { class: 'chico suave entera', text: 'Va a la bolsa: la ve todo el equipo, la toma una persona y cuando la entrega la revisás vos.' }));
+  return dialogo({
+    titulo: 'Cargar tarea en la bolsa', cuerpo, textoGuardar: 'Cargar',
+    alGuardar: async (fd) => {
+      const t = { titulo: String(fd.get('titulo') || '').trim(), descripcion: String(fd.get('descripcion') || '').trim() || null,
+        vence: fd.get('vence') || null, prioridad: fd.get('prioridad') === 'alta' ? 'alta' : 'normal', puntos: Number(fd.get('puntos')) || 1 };
+      if (!t.titulo) throw new Error('Escribí el título de la tarea.');
+      const enlaces = editor.valor();
+      if (enlaces.length) t.enlaces = enlaces;
+      await datos.crearTareaBolsa(t);
+      aviso('Tarea cargada. Al equipo le llega el aviso al instante.');
+      return true;
+    },
+  });
 }
 
 async function vistaFinanzas() {
@@ -3343,19 +3808,19 @@ async function vistaRegistro() {
   };
   // Cuentas nuevas: hasta que se aprueban no ven nada del panel (SQL 15).
   const decidir = (c, si) => intentar(async () => { await datos.aprobarCuenta(c.id, si); ruta(); }, si ? `${c.nombre} ya puede entrar.` : 'Listo.').catch(() => {});
-  const bloquePendientes = pendientes === null ? null :
-    h('section', { class: 'panel' }, h('h2', { text: pendientes.length ? `Cuentas esperando aprobación (${pendientes.length})` : 'Cuentas esperando aprobación' }),
-      pendientes.length
-        ? h('ul', { class: 'lista' }, pendientes.map((c) => h('li', {},
-            h('div', { class: 'cuerpo' }, h('strong', { text: c.nombre || 'Sin nombre' }),
-              h('p', { class: 'chico suave', text: `${c.email || ''} · se registró el ${fechaLinda(c.creada)}` })),
-            h('div', { class: 'acciones' },
-              h('button', { class: 'btn', text: 'Aprobar', onclick: () => decidir(c, true) })))))
-        : h('p', { class: 'suave', text: 'No hay cuentas nuevas. Cuando alguien se registre, aparece acá y no ve nada del panel hasta que la apruebes.' }));
+  // Desde el SQL 26 nadie espera aprobación. Si quedó alguna (todavía no se corrió), se puede aprobar acá.
+  const bloquePendientes = !pendientes?.length ? null :
+    h('section', { class: 'panel' }, h('h2', { text: `Cuentas sin aprobar (${pendientes.length})` }),
+      h('p', { class: 'suave chico bloque', text: 'Corré 26-bolsa-y-en-vivo.sql en Supabase y todas quedan aprobadas solas, sin este paso.' }),
+      h('ul', { class: 'lista' }, pendientes.map((c) => h('li', {},
+        h('div', { class: 'cuerpo' }, h('strong', { text: c.nombre || 'Sin nombre' }),
+          h('p', { class: 'chico suave', text: `${c.email || ''} · se registró el ${fechaLinda(c.creada)}` })),
+        h('div', { class: 'acciones' },
+          h('button', { class: 'btn', text: 'Aprobar', onclick: () => decidir(c, true) }))))));
   poner($main,
     h('div', { class: 'encabezado' }, h('h1', { text: 'Registro y copias' })),
     bloquePendientes,
-    await bloqueRoles(),
+    await bloqueRoles(perfiles),
     h('section', { class: 'panel' }, h('h2', { text: 'Copias de seguridad' }),
       h('p', { class: 'suave bloque', text: 'Una vez por semana: descargá la copia y guardala en la carpeta privada de Drive "Vectyo/Copias del panel". Los PDF no van en la copia: guardá los originales también en Drive.' }),
       h('div', { class: 'acciones' },
@@ -3421,62 +3886,78 @@ async function vistaOrganigrama() {
   organigramaActivo = { cerrar: async () => { dejar?.(); await org.cerrar(); } };
 }
 
-// Roles de todas las cuentas (SQL 21). Admin hay uno solo: no se asigna desde acá.
+// Roles de todas las cuentas (SQL 21, tabla desde 2026-12-03): una fila por cuenta y el rol se cambia
+// ahí mismo (se guarda al elegir). Administrador hay uno solo (Luciano): no se asigna desde acá.
 const ROLES_ASIGNABLES = [['equipo', 'Equipo Vectyo'], ['usuario', 'Comunidad'], ['cliente', 'Cliente']];
 const NOMBRE_ROL = { admin: 'Administrador', ...Object.fromEntries(ROLES_ASIGNABLES) };
-async function bloqueRoles() {
+async function bloqueRoles(perfiles = []) {
   if (!datos.cuentasConRol) return null;
   const [cuentas, clientes] = await Promise.all([datos.cuentasConRol().catch(() => null), datos.listarClientes()]);
   if (cuentas === null) return null;
+  const fotoDe = new Map(perfiles.map((p) => [p.id, p]));
   const cuenta = (r) => cuentas.filter((c) => c.rol === r).length;
   let filtro = sessionStorage.getItem('vy-filtro-roles') || '';
   if (filtro && !cuenta(filtro)) filtro = '';
   const seg = segmento('filtro-roles', [['', `Todas (${cuentas.length})`], ['equipo', `Equipo (${cuenta('equipo')})`],
     ['cliente', `Clientes (${cuenta('cliente')})`], ['usuario', `Comunidad (${cuenta('usuario')})`]], filtro);
-  const lista = h('ul', { class: 'lista roles' });
+  const buscar = inp('q-roles', '', { type: 'search', placeholder: 'Buscar por nombre, @usuario o mail', 'aria-label': 'Buscar cuentas' });
+  const cuerpoTabla = h('tbody');
   seg.addEventListener('change', (ev) => { filtro = ev.target.value; sessionStorage.setItem('vy-filtro-roles', filtro); pintar(); });
+  buscar.addEventListener('input', () => pintar());
   const opcionesEmpresa = [['', 'Elegí la empresa…'], ...clientes.map((c) => [c.id, c.nombre])];
 
   function fila(c) {
-    const datosCuenta = [c.usuario ? '@' + c.usuario : null, c.contacto, c.aprobado ? null : 'sin aprobar'].filter(Boolean).join(' · ');
-    const empresas = (c.empresas || []).length
-      ? h('p', { class: 'chico suave' }, 'Empresa: ', c.empresas.map((e) => e.nombre).join(', ')) : null;
-    const cuerpo = h('div', { class: 'cuerpo' },
-      h('strong', { text: c.nombre || 'Sin nombre' }), ' ', h('span', { class: 'chip', text: NOMBRE_ROL[c.rol] || c.rol }),
-      h('p', { class: 'chico suave', text: datosCuenta }), empresas);
-    if (c.rol === 'admin') return h('li', {}, cuerpo);
-    if (c.rol === 'equipo') cuerpo.append(h('p', { class: 'chico' }, h('a', { href: '#/persona/' + encodeURIComponent(c.id), text: 'Ver perfil y tareas completadas' })));
+    const p = { ...(fotoDe.get(c.id) || {}), ...c };
+    const quien = h('td', { class: 'roles-quien' }, avatarPerfil(p, 'mini'),
+      h('div', { class: 'roles-nombre' },
+        c.rol === 'equipo' || c.rol === 'admin'
+          ? h('a', { href: '#/persona/' + encodeURIComponent(c.id), class: 'recorte', text: c.nombre || 'Sin nombre', title: 'Ver perfil y tareas completadas' })
+          : h('strong', { class: 'recorte', text: c.nombre || 'Sin nombre' }),
+        h('span', { class: 'chico suave recorte', text: [c.usuario ? '@' + c.usuario : null, c.contacto].filter(Boolean).join(' · ') }),
+        (c.empresas || []).length ? h('span', { class: 'chico recorte', text: 'Empresa: ' + c.empresas.map((e) => e.nombre).join(', ') }) : null));
+    const desde = h('td', { class: 'chico suave mono roles-desde', text: c.creada ? fechaLinda(c.creada) : '—' });
+    if (c.rol === 'admin') return h('tr', {}, quien, desde, h('td', {}, h('span', { class: 'chip compartido', text: 'Administrador' }), h('span', { class: 'chico suave roles-nota', text: 'Hay uno solo' })));
 
-    const rol = sel('rol', ROLES_ASIGNABLES, c.rol, { 'aria-label': `Rol de ${c.nombre}` });
+    const rol = sel('rol', [['admin', 'Administrador'], ...ROLES_ASIGNABLES], c.rol, { 'aria-label': `Rol de ${c.nombre}` });
+    rol.querySelector('option[value="admin"]').disabled = true; // admin hay uno solo
     const empresa = sel('empresa', opcionesEmpresa, '', { 'aria-label': `Empresa de ${c.nombre}` });
-    const guardar = h('button', { class: 'btn mini', type: 'button', text: 'Guardar' });
+    const estado = h('span', { class: 'chico suave roles-estado', role: 'status' });
+    const sumarEmp = h('button', { class: 'btn mini', type: 'button', text: c.rol === 'cliente' ? 'Sumar empresa' : 'Guardar' });
     const actualizar = () => {
       const esCli = rol.value === 'cliente';
-      empresa.hidden = !esCli;
-      // Un cliente puede sumar otra empresa sin cambiar de rol.
-      guardar.disabled = esCli ? !empresa.value : rol.value === c.rol;
-      guardar.textContent = esCli && c.rol === 'cliente' ? 'Sumar empresa' : 'Guardar';
+      empresa.hidden = !esCli; sumarEmp.hidden = !esCli;
+      sumarEmp.disabled = !empresa.value;
     };
-    rol.addEventListener('change', actualizar);
-    empresa.addEventListener('change', actualizar);
-    guardar.onclick = () => {
+    const guardar = async () => {
       const nuevo = rol.value;
-      if (c.rol === 'cliente' && nuevo !== 'cliente' && !confirm(`${c.nombre} va a dejar de ver el portal de ${c.empresas.map((e) => e.nombre).join(', ') || 'su empresa'}. ¿Seguimos?`)) return;
+      if (nuevo === 'cliente' && !empresa.value) { actualizar(); empresa.focus(); estado.textContent = 'Elegí la empresa y tocá Guardar.'; return; }
+      if (c.rol === 'cliente' && nuevo !== 'cliente' && !await confirmar('¿Quitarle el portal?', `${c.nombre} va a dejar de ver el portal de ${c.empresas.map((e) => e.nombre).join(', ') || 'su empresa'}.`, 'Sí, cambiar el rol')) { rol.value = c.rol; actualizar(); return; }
       const emp = clientes.find((x) => x.id === empresa.value);
-      intentar(async () => { await datos.asignarRol(c.id, nuevo, nuevo === 'cliente' ? empresa.value : null); ruta(); },
-        nuevo === 'cliente' ? `${c.nombre} ahora es cliente de ${emp?.nombre}.` : `${c.nombre} ahora es ${NOMBRE_ROL[nuevo]}.`).catch(() => {});
+      rol.disabled = true; estado.textContent = 'Guardando…';
+      try {
+        await datos.asignarRol(c.id, nuevo, nuevo === 'cliente' ? empresa.value : null);
+        aviso(nuevo === 'cliente' ? `${c.nombre} ahora es cliente de ${emp?.nombre}.` : `${c.nombre} ahora es ${NOMBRE_ROL[nuevo]}.`);
+        ruta();
+      } catch (e) { aviso(e.message, true); rol.value = c.rol; estado.textContent = ''; rol.disabled = false; actualizar(); }
     };
+    rol.addEventListener('change', () => { actualizar(); if (rol.value !== 'cliente' && rol.value !== c.rol) guardar(); else estado.textContent = rol.value === 'cliente' && c.rol !== 'cliente' ? 'Elegí la empresa.' : ''; });
+    empresa.addEventListener('change', actualizar);
+    sumarEmp.addEventListener('click', guardar);
     actualizar();
-    return h('li', {}, cuerpo, h('div', { class: 'roles-control' }, rol, empresa, guardar));
+    return h('tr', {}, quien, desde, h('td', {}, h('div', { class: 'roles-control' }, rol, empresa, sumarEmp, estado)));
   }
   function pintar() {
-    const vis = cuentas.filter((c) => !filtro || c.rol === filtro);
-    poner(lista, ...(vis.length ? vis.map(fila) : [h('li', {}, h('p', { class: 'suave', text: 'No hay cuentas con ese rol.' }))]));
+    const q = buscar.value.trim().toLowerCase();
+    const vis = cuentas.filter((c) => (!filtro || c.rol === filtro) && (!q || [c.nombre, c.usuario, c.contacto].join(' ').toLowerCase().includes(q)));
+    poner(cuerpoTabla, vis.length ? vis.map(fila) : h('tr', {}, h('td', { colspan: 3, class: 'suave', text: 'No hay cuentas que coincidan.' })));
   }
   pintar();
-  return h('section', { class: 'panel' }, h('h2', { text: 'Roles' }),
-    h('p', { class: 'suave bloque', text: 'Equipo: ve el panel interno y recibe tareas designadas. Comunidad: su panel propio y la Red. Cliente: solo Mi empresa, el estado del proyecto y el chat con Vectyo. Administrador hay uno solo.' }),
-    seg, lista);
+  return h('section', { class: 'panel tabla-env' }, h('h2', { text: `Cuentas y roles (${cuentas.length})` }),
+    h('p', { class: 'suave bloque', text: 'Todo el que se registra entra al toque como Comunidad (su panel y la Red). Para que vea y tome tareas, pasalo a Equipo. Cliente: solo Mi empresa, el estado del proyecto y el chat con Vectyo. El rol se guarda apenas lo elegís.' }),
+    h('div', { class: 'filtros' }, seg, buscar),
+    h('table', { class: 'tabla-roles' },
+      h('thead', {}, h('tr', {}, h('th', { text: 'Cuenta' }), h('th', { text: 'Se unió' }), h('th', { text: 'Rol' }))),
+      cuerpoTabla));
 }
 
 // ------------------------------------------------------------------
