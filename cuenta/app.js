@@ -948,7 +948,7 @@ async function vistaPerfil() {
   const recargar = () => { armarMarco(); ruta(); };
   const e = yo.mostrar_edad !== false ? edad(yo.fecha_nacimiento) : null;
   const redes = REDES.map(([k, t, , url]) => { const u = url(yo[k]); return u ? h('a', { class: 'enlace', href: u, target: '_blank', rel: 'noopener noreferrer', text: t }) : null; }).filter(Boolean);
-  const ROL = { admin: 'Administrador', equipo: 'Equipo Vectyo', usuario: 'Cuenta personal' };
+  const ROL = { admin: 'Administrador', equipo: 'Equipo Vectyo', usuario: 'Cuenta personal', cliente: 'Cliente' };
   const subir = (tipo) => async () => { if (await cambiarImagen(tipo).catch(() => false)) recargar(); };
   poner($main,
     h('div', { class: 'encabezado' }, h('h1', { text: 'Mi perfil' }),
@@ -964,6 +964,7 @@ async function vistaPerfil() {
           h('p', { class: 'suave' }, yo.usuario ? '@' + yo.usuario : 'Sin @usuario', e != null ? ` · ${e} años` : '', ' ', h('span', { class: 'chip', text: ROL[yo.rol] || yo.rol })),
           h('p', { class: 'texto-largo' + (yo.descripcion ? '' : ' suave'), text: yo.descripcion || 'Todavía no escribiste una descripción.' }),
           redes.length ? h('div', { class: 'enlaces' }, redes) : h('p', { class: 'chico suave', text: 'Sin redes cargadas.' })))),
+    panelTareasCompletadas(yo.id, { siVacio: yo.rol === 'equipo' ? 'Cuando termines una tarea designada, aparece acá.' : null }),
     panelEstilo(),
     h('section', { class: 'panel' }, h('h2', {}, icono('candado'), 'Quién ve tu perfil'),
       h('p', { class: 'suave', text: 'Tu perfil (foto, banner, nombre, @usuario, descripción, tu edad si la mostrás y tus redes) lo ven todas las cuentas del panel en la Red. No es público ni aparece en la web. Tu fecha de nacimiento, tu mail y tu foto de fondo no los ve nadie. Escribirte solo pueden tus amigos.' })),
@@ -1147,7 +1148,9 @@ async function vistaPersona(id) {
           h('p', { class: 'suave' }, p.usuario ? '@' + p.usuario : '', p.edad != null ? ` · ${p.edad} años` : '', ' ', h('span', { class: 'chip', text: nombreRol(p.rol) })),
           h('p', { class: 'texto-largo' + (p.descripcion ? '' : ' suave'), text: p.descripcion || 'Sin descripción.' }),
           redes.length ? h('div', { class: 'enlaces' }, redes) : h('p', { class: 'chico suave', text: 'Sin redes cargadas.' }),
-          h('div', { class: 'acciones izq' }, accionesRelacion(p, rel, { grande: true }))))));
+          h('div', { class: 'acciones izq' }, accionesRelacion(p, rel, { grande: true }))))),
+    // Solo el admin ve lo que completó cada persona (la base no le muestra a nadie más las tareas de otro).
+    esAdmin() && p.id !== yo.id ? panelTareasCompletadas(p.id, { titulo: 'Tareas que completó', siVacio: p.rol === 'equipo' ? 'Todavía no completó ninguna tarea designada.' : null }) : null);
 }
 
 // Link de amigo: #/amigo/CODIGO → ver a quién y mandar la solicitud.
@@ -2207,6 +2210,86 @@ const ESTADOS_TD = { pendiente: 'Pendiente', en_curso: 'En curso', terminada: 'T
 const pesoLindo = (b) => (b < 1048576 ? Math.max(1, Math.round(b / 1024)) + ' KB' : (b / 1048576).toFixed(1).replace('.', ',') + ' MB');
 const chipEstadoTd = (e) => h('span', { class: 'chip td-' + e, text: ESTADOS_TD[e] || e });
 
+// Tarjeta de un enlace con su vista previa (la trae la función "enlace" al cargarlo).
+function tarjetaEnlace(e, { quitar, cargando } = {}) {
+  const seguro = /^https?:\/\//i.test(e.url || '') ? e.url : null;
+  let sitio = e.sitio;
+  if (!sitio) { try { sitio = new URL(e.url).hostname.replace(/^www\./, ''); } catch { sitio = ''; } }
+  const img = typeof e.imagen === 'string' && e.imagen.startsWith('data:image/') ? h('img', { class: 'enl-img', src: e.imagen, alt: '', loading: 'lazy' })
+    : h('span', { class: 'enl-img enl-sin-img', 'aria-hidden': 'true', text: (sitio || '?').slice(0, 1).toUpperCase() });
+  const txt = h('span', { class: 'enl-txt' },
+    h('span', { class: 'enl-sitio chico suave', text: cargando ? 'Buscando vista previa…' : sitio }),
+    h('strong', { class: 'enl-titulo', text: e.titulo || e.url }),
+    e.descripcion ? h('span', { class: 'enl-desc chico suave', text: e.descripcion }) : null);
+  const tarjeta = seguro && !cargando
+    ? h('a', { class: 'enl', href: seguro, target: '_blank', rel: 'noopener noreferrer' }, img, txt)
+    : h('div', { class: 'enl' + (cargando ? ' cargando' : '') }, img, txt);
+  if (!quitar) return tarjeta;
+  return h('div', { class: 'enl-editar' }, tarjeta,
+    h('button', { class: 'btn sec mini btn-icono', type: 'button', 'aria-label': 'Quitar enlace', title: 'Quitar enlace', onclick: quitar }, '✕'));
+}
+const listaEnlaces = (enlaces) => (enlaces?.length ? h('div', { class: 'enl-lista' }, enlaces.map((e) => tarjetaEnlace(e))) : null);
+
+// Editor de enlaces del formulario: pegás un link y aparece la vista previa sola.
+function editorEnlaces(iniciales = []) {
+  const enlaces = iniciales.map((e) => ({ ...e }));
+  const MAX = 6;
+  const cont = h('div', { class: 'enl-lista' });
+  const entrada = inp('enlace_nuevo', '', { type: 'url', inputmode: 'url', placeholder: 'Pegá un link (web, Drive, YouTube, Instagram…)', autocomplete: 'off' });
+  const agregarBtn = h('button', { class: 'btn sec mini', type: 'button' }, icono('mas'), 'Agregar');
+  const error = h('p', { class: 'error chico' });
+  const pintar = () => {
+    poner(cont, enlaces.map((e) => tarjetaEnlace(e, { cargando: e._cargando, quitar: () => { enlaces.splice(enlaces.indexOf(e), 1); pintar(); } })));
+    entrada.disabled = agregarBtn.disabled = enlaces.length >= MAX;
+  };
+  async function agregar() {
+    let url = entrada.value.trim();
+    error.textContent = '';
+    if (!url) return;
+    if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+    try { url = new URL(url).href; } catch { error.textContent = 'Ese link no es válido.'; return; }
+    if (enlaces.some((e) => e.url === url)) { error.textContent = 'Ese link ya está.'; return; }
+    if (enlaces.length >= MAX) { error.textContent = `Hasta ${MAX} enlaces por tarea.`; return; }
+    entrada.value = '';
+    const e = { url, titulo: '', descripcion: '', imagen: null, sitio: '', _cargando: true };
+    enlaces.push(e); pintar();
+    try { Object.assign(e, await datos.vistaPreviaEnlace(url)); }
+    catch (err) { error.textContent = err.message + ' Se guarda igual, sin vista previa.'; }
+    e._cargando = false; pintar();
+  }
+  entrada.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); agregar(); } });
+  entrada.addEventListener('paste', () => setTimeout(agregar, 0));
+  agregarBtn.onclick = agregar;
+  pintar();
+  return {
+    nodo: h('div', { class: 'campo entera' }, h('span', { text: 'Enlaces' }),
+      h('div', { class: 'enl-nuevo' }, entrada, agregarBtn), error, cont),
+    valor() {
+      if (enlaces.some((e) => e._cargando)) throw new Error('Esperá a que terminen de cargar las vistas previas.');
+      return enlaces.map(({ url, titulo, descripcion, imagen, sitio }) => ({ url, titulo: titulo || '', descripcion: descripcion || '', imagen: imagen || null, sitio: sitio || '' }));
+    },
+  };
+}
+
+// Tareas que completó una persona (en su perfil; el admin las ve en el perfil de cada uno).
+function panelTareasCompletadas(usuarioId, { titulo = 'Tareas completadas', siVacio } = {}) {
+  const seccion = h('section', { class: 'panel', hidden: true });
+  (async () => {
+    let lista;
+    try { lista = await datos.tareasCompletadas(usuarioId); } catch (e) { console.warn(e); return; }
+    if (!lista.length && !siVacio) return;
+    seccion.hidden = false;
+    poner(seccion, h('h2', {}, icono('check'), titulo, h('span', { class: 'chip td-terminada', text: String(lista.length) })),
+      lista.length ? h('ul', { class: 'td-lista' }, lista.map((t) => h('li', {},
+        h('button', { class: 'td-item', type: 'button', onclick: () => abrirTareaDesignada(t.id) },
+          h('span', { class: 'td-item-txt' }, h('strong', { text: t.titulo }),
+            h('span', { class: 'suave chico', text: `Terminada ${fechaLinda(String(t.terminado_en).slice(0, 10))}` + ((t.enlaces || []).length ? ` · ${t.enlaces.length} ${t.enlaces.length === 1 ? 'enlace' : 'enlaces'}` : '') })),
+          chipEstadoTd('terminada')))))
+        : h('p', { class: 'suave chico', text: siVacio }));
+  })();
+  return seccion;
+}
+
 function panelTareasDesignadas() {
   const seccion = h('section', { class: 'panel td-panel', hidden: true });
   async function pintar() {
@@ -2236,7 +2319,8 @@ function panelTareasDesignadas() {
           h('span', { class: 'td-item-txt' },
             h('strong', {}, t.titulo, t.prioridad === 'alta' ? h('span', { class: 'chip td-alta', text: 'Prioridad alta' }) : null,
               yoD && !yoD.visto_en ? h('span', { class: 'chip td-nueva', text: 'Nueva' }) : null),
-            h('span', { class: 'suave chico', text: sub + (t.vence ? ` · vence ${fechaLinda(t.vence)}` : '') })),
+            h('span', { class: 'suave chico', text: sub + (t.vence ? ` · vence ${fechaLinda(t.vence)}` : '')
+            + ((t.enlaces || []).length ? ` · ${t.enlaces.length} ${t.enlaces.length === 1 ? 'enlace' : 'enlaces'}` : '') })),
           t.cerrada ? h('span', { class: 'chip', text: 'Cerrada' }) : yoD ? chipEstadoTd(yoD.estado)
             : h('span', { class: 'chip ' + (listos === dest.length && dest.length ? 'td-terminada' : 'td-pendiente'), text: `${listos}/${dest.length}` })));
     };
@@ -2259,9 +2343,11 @@ async function formDesignarTarea() {
   const todos = h('input', { type: 'checkbox', name: 'para_todos' });
   const personas = equipo.map((p) => h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'para', value: p.id }), h('span', { text: p.nombre + (p.usuario ? ` (@${p.usuario})` : '') })));
   todos.addEventListener('change', () => personas.forEach((l) => { const c = l.querySelector('input'); c.checked = todos.checked; c.disabled = todos.checked; }));
+  const editor = editorEnlaces();
   const cuerpo = h('div', { class: 'grilla-form' },
-    campo('Qué hay que hacer *', inp('titulo', '', { required: true, maxlength: 200, placeholder: 'Ej: Subir las 3 historias del cliente Pizzería Roma' }), 'entera'),
-    campo('Detalle', area('descripcion', '', { rows: 3, maxlength: 4000, placeholder: 'Opcional: qué esperás, links, criterios…' }), 'entera'),
+    campo('Título *', inp('titulo', '', { required: true, maxlength: 200, placeholder: 'Ej: Subir las 3 historias del cliente Pizzería Roma' }), 'entera'),
+    campo('Descripción', area('descripcion', '', { rows: 4, maxlength: 4000, placeholder: 'Qué esperás, pasos, criterios…' }), 'entera'),
+    editor.nodo,
     campo('Para cuándo', inp('vence', '', { type: 'date' })),
     h('div', { class: 'campo' }, h('span', { class: 'suave chico', text: 'Prioridad' }), segmento('prioridad', [['normal', 'Normal'], ['alta', 'Alta']], 'normal')),
     h('fieldset', { class: 'campo entera td-para' }, h('legend', { class: 'suave chico', text: 'Para quién *' }),
@@ -2273,7 +2359,9 @@ async function formDesignarTarea() {
       if (!ids.length) throw new Error('Elegí a quién va la tarea, o "Todo el equipo".');
       const t = { titulo: String(fd.get('titulo') || '').trim(), descripcion: String(fd.get('descripcion') || '').trim() || null,
         vence: fd.get('vence') || null, prioridad: fd.get('prioridad') === 'alta' ? 'alta' : 'normal', para_todos: todos.checked };
-      if (!t.titulo) throw new Error('Escribí qué hay que hacer.');
+      if (!t.titulo) throw new Error('Escribí el título de la tarea.');
+      const enlaces = editor.valor();
+      if (enlaces.length) t.enlaces = enlaces; // sin enlaces no se manda la columna (anda aunque falte el SQL 22)
       await datos.crearTareaDesignada(t, ids);
       aviso(ids.length === 1 ? 'Tarea designada.' : `Tarea designada a ${ids.length} personas.`);
       return true;
@@ -2356,6 +2444,7 @@ function abrirTareaDesignada(id) {
           t.prioridad === 'alta' ? h('span', { class: 'chip td-alta', text: 'Prioridad alta' }) : null,
           t.cerrada ? h('span', { class: 'chip', text: 'Cerrada' }) : null),
         t.descripcion ? h('p', { class: 'td-desc', text: t.descripcion }) : null,
+        listaEnlaces(t.enlaces),
         h('div', { class: 'td-quienes' }, h('span', { class: 'chico suave', text: t.para_todos ? 'Para todo el equipo:' : 'Para:' }),
           dest.map((d) => h('span', { class: 'td-quien' }, h('span', { text: d.usuario_id === yo.id ? 'Vos' : d.nombre }), chipEstadoTd(d.estado)))),
         h('h3', { class: 'td-sub', text: 'Mensajes' }),
@@ -3257,9 +3346,10 @@ async function vistaRegistro() {
             h('div', { class: 'acciones' },
               h('button', { class: 'btn', text: 'Aprobar', onclick: () => decidir(c, true) })))))
         : h('p', { class: 'suave', text: 'No hay cuentas nuevas. Cuando alguien se registre, aparece acá y no ve nada del panel hasta que la apruebes.' }));
-  poner($main, 
+  poner($main,
     h('div', { class: 'encabezado' }, h('h1', { text: 'Registro y copias' })),
     bloquePendientes,
+    await bloqueRoles(),
     h('section', { class: 'panel' }, h('h2', { text: 'Copias de seguridad' }),
       h('p', { class: 'suave bloque', text: 'Una vez por semana: descargá la copia y guardala en la carpeta privada de Drive "Vectyo/Copias del panel". Los PDF no van en la copia: guardá los originales también en Drive.' }),
       h('div', { class: 'acciones' },
@@ -3273,6 +3363,64 @@ async function vistaRegistro() {
           h('td', { text: `${ACC[r.accion] || r.accion} ${TAB[r.tabla] ?? r.tabla}`.trim() }),
           h('td', { class: 'chico suave', text: resumen(r) }))))) :
         h('p', { class: 'suave', text: 'Sin registros todavía.' })));
+}
+
+// Roles de todas las cuentas (SQL 21). Admin hay uno solo: no se asigna desde acá.
+const ROLES_ASIGNABLES = [['equipo', 'Equipo Vectyo'], ['usuario', 'Comunidad'], ['cliente', 'Cliente']];
+const NOMBRE_ROL = { admin: 'Administrador', ...Object.fromEntries(ROLES_ASIGNABLES) };
+async function bloqueRoles() {
+  if (!datos.cuentasConRol) return null;
+  const [cuentas, clientes] = await Promise.all([datos.cuentasConRol().catch(() => null), datos.listarClientes()]);
+  if (cuentas === null) return null;
+  const cuenta = (r) => cuentas.filter((c) => c.rol === r).length;
+  let filtro = sessionStorage.getItem('vy-filtro-roles') || '';
+  if (filtro && !cuenta(filtro)) filtro = '';
+  const seg = segmento('filtro-roles', [['', `Todas (${cuentas.length})`], ['equipo', `Equipo (${cuenta('equipo')})`],
+    ['cliente', `Clientes (${cuenta('cliente')})`], ['usuario', `Comunidad (${cuenta('usuario')})`]], filtro);
+  const lista = h('ul', { class: 'lista roles' });
+  seg.addEventListener('change', (ev) => { filtro = ev.target.value; sessionStorage.setItem('vy-filtro-roles', filtro); pintar(); });
+  const opcionesEmpresa = [['', 'Elegí la empresa…'], ...clientes.map((c) => [c.id, c.nombre])];
+
+  function fila(c) {
+    const datosCuenta = [c.usuario ? '@' + c.usuario : null, c.contacto, c.aprobado ? null : 'sin aprobar'].filter(Boolean).join(' · ');
+    const empresas = (c.empresas || []).length
+      ? h('p', { class: 'chico suave' }, 'Empresa: ', c.empresas.map((e) => e.nombre).join(', ')) : null;
+    const cuerpo = h('div', { class: 'cuerpo' },
+      h('strong', { text: c.nombre || 'Sin nombre' }), ' ', h('span', { class: 'chip', text: NOMBRE_ROL[c.rol] || c.rol }),
+      h('p', { class: 'chico suave', text: datosCuenta }), empresas);
+    if (c.rol === 'admin') return h('li', {}, cuerpo);
+    if (c.rol === 'equipo') cuerpo.append(h('p', { class: 'chico' }, h('a', { href: '#/persona/' + encodeURIComponent(c.id), text: 'Ver perfil y tareas completadas' })));
+
+    const rol = sel('rol', ROLES_ASIGNABLES, c.rol, { 'aria-label': `Rol de ${c.nombre}` });
+    const empresa = sel('empresa', opcionesEmpresa, '', { 'aria-label': `Empresa de ${c.nombre}` });
+    const guardar = h('button', { class: 'btn mini', type: 'button', text: 'Guardar' });
+    const actualizar = () => {
+      const esCli = rol.value === 'cliente';
+      empresa.hidden = !esCli;
+      // Un cliente puede sumar otra empresa sin cambiar de rol.
+      guardar.disabled = esCli ? !empresa.value : rol.value === c.rol;
+      guardar.textContent = esCli && c.rol === 'cliente' ? 'Sumar empresa' : 'Guardar';
+    };
+    rol.addEventListener('change', actualizar);
+    empresa.addEventListener('change', actualizar);
+    guardar.onclick = () => {
+      const nuevo = rol.value;
+      if (c.rol === 'cliente' && nuevo !== 'cliente' && !confirm(`${c.nombre} va a dejar de ver el portal de ${c.empresas.map((e) => e.nombre).join(', ') || 'su empresa'}. ¿Seguimos?`)) return;
+      const emp = clientes.find((x) => x.id === empresa.value);
+      intentar(async () => { await datos.asignarRol(c.id, nuevo, nuevo === 'cliente' ? empresa.value : null); ruta(); },
+        nuevo === 'cliente' ? `${c.nombre} ahora es cliente de ${emp?.nombre}.` : `${c.nombre} ahora es ${NOMBRE_ROL[nuevo]}.`).catch(() => {});
+    };
+    actualizar();
+    return h('li', {}, cuerpo, h('div', { class: 'roles-control' }, rol, empresa, guardar));
+  }
+  function pintar() {
+    const vis = cuentas.filter((c) => !filtro || c.rol === filtro);
+    poner(lista, ...(vis.length ? vis.map(fila) : [h('li', {}, h('p', { class: 'suave', text: 'No hay cuentas con ese rol.' }))]));
+  }
+  pintar();
+  return h('section', { class: 'panel' }, h('h2', { text: 'Roles' }),
+    h('p', { class: 'suave bloque', text: 'Equipo: ve el panel interno y recibe tareas designadas. Comunidad: su panel propio y la Red. Cliente: solo Mi empresa, el estado del proyecto y el chat con Vectyo. Administrador hay uno solo.' }),
+    seg, lista);
 }
 
 // ------------------------------------------------------------------

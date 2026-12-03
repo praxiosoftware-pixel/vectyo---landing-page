@@ -253,6 +253,24 @@ function crearSupabase() {
       return nueva;
     },
     guardarTareaDesignada: ({ id, ...resto }) => sel(sb.from('tareas_designadas').update(resto).eq('id', id).select().single()),
+    // Vista previa de un link (función "enlace" de Supabase; solo admin).
+    async vistaPreviaEnlace(url) {
+      const { data, error } = await sb.functions.invoke('enlace', { body: { url } });
+      if (error) {
+        let msg = 'No se pudo leer ese link.';
+        try { const j = await error.context?.json?.(); if (j?.error) msg = j.error; } catch { /* sin cuerpo */ }
+        throw new Error(msg);
+      }
+      return data;
+    },
+    // Tareas que una persona completó (cada uno ve las suyas; el admin, las de todos).
+    async tareasCompletadas(usuarioId) {
+      const quien = usuarioId || await miId();
+      const filas = await sel(sb.from('tarea_destinatarios')
+        .select('terminado_en, tareas_designadas(id, titulo, descripcion, autor_nombre, enlaces, creado_en)')
+        .eq('usuario_id', quien).eq('estado', 'terminada').order('terminado_en', { ascending: false }));
+      return filas.filter((f) => f.tareas_designadas).map((f) => ({ ...f.tareas_designadas, terminado_en: f.terminado_en }));
+    },
     async borrarTareaDesignada(id) {
       const adj = await sel(sb.from('tarea_mensajes').select('adjunto_path').eq('tarea_id', id).not('adjunto_path', 'is', null));
       if (adj.length) await sb.storage.from('tareas').remove(adj.map((x) => x.adjunto_path));
@@ -409,6 +427,9 @@ function crearSupabase() {
     // Cuentas nuevas esperando aprobación (solo admin; SQL 15).
     async cuentasPendientes() { const { data, error } = await sb.rpc('cuentas_pendientes'); falla(error); return data || []; },
     async aprobarCuenta(uid, si) { const { error } = await sb.rpc('aprobar_cuenta', { uid, si }); falla(error); },
+    // Roles de todas las cuentas (solo admin; SQL 21).
+    async cuentasConRol() { const { data, error } = await sb.rpc('cuentas_con_rol'); falla(error); return data || []; },
+    async asignarRol(uid, nuevo, cid = null) { const { error } = await sb.rpc('asignar_rol', { uid, nuevo, cid }); falla(error); },
 
     async copia() {
       const tablas = ['clientes', 'historial', 'acuerdos', 'movimientos', 'archivos', 'perfiles'];
@@ -763,7 +784,8 @@ function crearDemo() {
     listarTareasDesignadas() {
       if (!db.tdes) { // una tarea de ejemplo, designada por Luciano a Juan
         const ahora = Date.now(), t1 = uid();
-        db.tdes = [{ id: t1, autor_id: LU, autor_nombre: 'Luciano Duca', titulo: 'Responder las consultas de Instagram de esta semana', descripcion: 'Son 6 DMs sin contestar. Usá la plantilla de primera respuesta.', vence: new Date(ahora + 2 * 864e5).toISOString().slice(0, 10), prioridad: 'alta', para_todos: false, cerrada: false, creado_en: new Date(ahora - 3 * 3600e3).toISOString() }];
+        db.tdes = [{ id: t1, autor_id: LU, autor_nombre: 'Luciano Duca', titulo: 'Responder las consultas de Instagram de esta semana', descripcion: 'Son 6 DMs sin contestar. Usá la plantilla de primera respuesta.', vence: new Date(ahora + 2 * 864e5).toISOString().slice(0, 10), prioridad: 'alta', para_todos: false, cerrada: false, creado_en: new Date(ahora - 3 * 3600e3).toISOString(),
+          enlaces: [{ url: 'https://www.instagram.com/vectyo/', titulo: 'Vectyo (@vectyo) · Instagram', descripcion: 'Webs, marketing, automatización e IA para negocios.', imagen: null, sitio: 'Instagram' }] }];
         db.tdest = [{ tarea_id: t1, usuario_id: 'demo-juan', nombre: 'Juan (demo)', estado: 'pendiente', terminado_en: null, visto_en: null }];
         db.tmsj = [{ id: uid(), tarea_id: t1, autor_id: LU, autor_nombre: 'Luciano Duca', texto: 'Juan, arrancá por las de la pizzería, que preguntaron precio.', creado_en: new Date(ahora - 2 * 3600e3).toISOString(), adjunto_path: null, adjunto_nombre: null, adjunto_tipo: null, adjunto_tamano: null }];
       }
@@ -775,12 +797,26 @@ function crearDemo() {
       if (yo.rol !== 'admin') return sinPermiso();
       if (!ids.length) return Promise.reject(new Error('Elegí al menos una persona.'));
       db.tdes ||= []; db.tdest ||= [];
-      const n = { prioridad: 'normal', para_todos: false, cerrada: false, descripcion: null, vence: null, ...t, id: uid(), autor_id: yo.id, autor_nombre: yo.nombre, creado_en: new Date().toISOString() };
+      const n = { prioridad: 'normal', para_todos: false, cerrada: false, descripcion: null, vence: null, enlaces: [], ...t, id: uid(), autor_id: yo.id, autor_nombre: yo.nombre, creado_en: new Date().toISOString() };
       db.tdes.push(n);
       ids.forEach((u) => db.tdest.push({ tarea_id: n.id, usuario_id: u, nombre: perfilesDemo.find((x) => x.id === u)?.nombre || '', estado: 'pendiente', terminado_en: null, visto_en: null }));
       return espera(n);
     },
     guardarTareaDesignada({ id, ...resto }) { const t = db.tdes.find((x) => x.id === id); Object.assign(t, resto); return espera(t); },
+    vistaPreviaEnlace(url) {
+      if (yo.rol !== 'admin') return sinPermiso();
+      let u; try { u = new URL(url); } catch { return Promise.reject(new Error('Ese link no es válido.')); }
+      const sitio = u.hostname.replace(/^www\./, '');
+      return new Promise((ok) => setTimeout(() => ok({ url: u.href, titulo: `Página de ${sitio} (vista previa demo)`,
+        descripcion: 'En el panel real acá aparece la descripción que trae la página, con su imagen.', imagen: null, sitio }), 500));
+    },
+    tareasCompletadas(usuarioId) {
+      const quien = usuarioId || yo.id;
+      if (quien !== yo.id && yo.rol !== 'admin') return sinPermiso();
+      return espera((db.tdest || []).filter((d) => d.usuario_id === quien && d.estado === 'terminada')
+        .map((d) => ({ ...db.tdes.find((t) => t.id === d.tarea_id), terminado_en: d.terminado_en }))
+        .filter((t) => t.id).sort((a, b) => String(b.terminado_en).localeCompare(String(a.terminado_en))));
+    },
     borrarTareaDesignada(id) { db.tdes = db.tdes.filter((x) => x.id !== id); db.tdest = db.tdest.filter((x) => x.tarea_id !== id); db.tmsj = (db.tmsj || []).filter((x) => x.tarea_id !== id); return espera(null); },
     cambiarEstadoTarea(tareaId, estado, usuarioId) {
       const d = (db.tdest || []).find((x) => x.tarea_id === tareaId && x.usuario_id === (usuarioId || yo.id));
@@ -855,6 +891,30 @@ function crearDemo() {
     borrarArchivo: (a) => borrar('archivos', a.id),
     listarAuditoria: () => espera(db.auditoria),
     listarPerfiles: () => espera([yo, ...otrosPerfiles()]),
+    cuentasConRol() {
+      if (yo.rol !== 'admin') return sinPermiso();
+      db.caccesos ||= [];
+      const orden = { admin: 0, equipo: 1, cliente: 2, usuario: 3 };
+      return espera(perfilesDemo.map((p) => ({ id: p.id, nombre: p.nombre, usuario: p.usuario, contacto: p.email || '—', rol: p.rol, aprobado: true,
+        creada: new Date().toISOString(),
+        empresas: db.caccesos.filter((a) => a.usuario_id === p.id).map((a) => ({ id: a.cliente_id, nombre: db.clientes.find((c) => c.id === a.cliente_id)?.nombre || '' })) }))
+        .sort((a, b) => orden[a.rol] - orden[b.rol] || a.nombre.localeCompare(b.nombre)));
+    },
+    asignarRol(uidCuenta, nuevo, cid = null) {
+      if (yo.rol !== 'admin') return sinPermiso();
+      const p = perfilesDemo.find((x) => x.id === uidCuenta);
+      if (!p) throw new Error('Esa cuenta no existe.');
+      if (p.rol === 'admin') throw new Error('Al administrador no se le cambia el rol.');
+      if (!['equipo', 'usuario', 'cliente'].includes(nuevo)) throw new Error('Ese rol no se puede asignar desde acá.');
+      db.caccesos ||= [];
+      if (nuevo === 'cliente') {
+        if (!cid) throw new Error('Elegí la empresa del cliente.');
+        if (!db.caccesos.some((a) => a.cliente_id === cid && a.usuario_id === p.id))
+          db.caccesos.push({ cliente_id: cid, usuario_id: p.id, nombre: p.nombre, contacto: p.email, desde: new Date().toISOString() });
+      } else db.caccesos = db.caccesos.filter((a) => a.usuario_id !== p.id);
+      p.rol = nuevo;
+      return espera(null);
+    },
     async copia() { return { generado: new Date().toISOString(), ...structuredClone(db) }; },
   };
 }

@@ -590,3 +590,32 @@ dialog.dlg-ancho { width: min(760px, calc(100% - 20px)); }
 .portal-estado-grande .chip { font-size: .9rem; padding: 6px 14px; }
 .chip.estado-en-curso, .chip.estado-en-revision { background: var(--acento-suave); color: var(--acento); }
 .chip.estado-entregado { background: var(--bien-fondo); color: var(--bien); }
+
+/* Roles (Registro): nombre a la izquierda, rol + empresa + guardar a la derecha; en celular baja abajo. */
+.lista.roles { margin-top: 14px; }
+.lista.roles li { flex-wrap: wrap; }
+.roles-control { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }
+.roles-control select { width: auto; min-width: 150px; max-width: 240px; }
+.roles-control [hidden] { display: none; }
+@media (max-width: 600px) {
+  .roles-control { width: 100%; justify-content: stretch; }
+  .roles-control select { flex: 1 1 140px; max-width: none; }
+}
+
+/* Enlaces con vista previa (tareas designadas) */
+.enl-lista { display: grid; gap: 8px; margin: 0 0 14px; }
+.enl { display: flex; gap: 12px; align-items: stretch; padding: 8px; border-radius: 14px; border: 1px solid var(--linea); background: var(--superficie-fuerte); color: inherit; text-decoration: none; min-width: 0; }
+a.enl:hover { border-color: var(--acento); }
+.enl.cargando { opacity: .7; }
+.enl-img { width: 96px; height: 72px; flex-shrink: 0; border-radius: 10px; object-fit: cover; background: rgb(var(--neutro-rgb) / .1); }
+.enl-sin-img { display: grid; place-items: center; font: 700 1.4rem var(--f-tit); color: var(--pizarra); }
+.enl-txt { display: grid; gap: 2px; align-content: center; min-width: 0; }
+.enl-titulo { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.enl-desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.enl-sitio { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.enl-editar { display: flex; gap: 8px; align-items: center; }
+.enl-editar .enl { flex: 1; }
+.enl-nuevo { display: flex; gap: 8px; }
+.enl-nuevo input { flex: 1; min-width: 0; }
+.campo .enl-lista { margin: 8px 0 0; }
+@media (max-width: 600px) { .enl-img { width: 64px; height: 64px; } }
