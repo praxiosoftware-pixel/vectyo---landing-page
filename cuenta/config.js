@@ -17,5 +17,7 @@ window.VECTYO_CONFIG = {
   googleClientId: '393043273369-5bj1gf59qtsr3v0t49in9kavccduhilq.apps.googleusercontent.com',
   // Link del Drive con el material de Vectyo (pilar "¿Cómo trabaja Vectyo?" en Work Now). Vacío = "te lo pasa Luciano".
   driveEquipo: 'https://drive.google.com/drive/folders/1blTEo5dZ1ocdDWEj9iA5Th4ly4MzrKS5?usp=sharing', // cargado el 2026-12-03
+  // Link del ZIP "Skills de Vectyo" (academia/Skills de Vectyo.zip) en la carpeta del EQUIPO del Drive. Vacío: la academia avisa que falta.
+  driveSkills: '',
   ia: false, // poner true cuando la función "ia" esté publicada en Supabase (ver INSTALACION.md → IA)
 };

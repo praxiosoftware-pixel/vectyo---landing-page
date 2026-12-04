@@ -570,7 +570,6 @@ const puedeCrear = () => esAdmin() || yo?.rol === 'equipo';
 function secciones() {
   if (esCliente()) return [['#/empresa', 'Mi empresa', 'clientes'], ['#/chat', 'Chat con Vectyo', 'enviar']];
   const l = [['#/clientes', 'Clientes', 'clientes'], ['#/work', 'Work Now', 'agenda']];
-  if (puedeCrear()) l.push(['#/crear', 'Crear', 'crear']); // solo el equipo (y el admin)
   l.push(['#/finanzas', 'Finanzas', 'finanzas']);
   if (esAdmin()) l.push(['#/mapa', 'Mapa', 'mapa'], ['#/registro', 'Registro', 'registro']);
   // Secciones exclusivas de una cuenta (SQL 23 y 24): el organigrama es solo de Juan Manuel.
@@ -641,6 +640,7 @@ function marcarNav() {
   if (actual === 'cliente') actual = 'clientes';
   if (actual === 'plata' || actual === 'analytics') actual = 'finanzas';
   if (actual === 'persona' || actual === 'amigo') actual = 'red';
+  if (actual === 'crear') actual = 'work'; // Crear ahora vive dentro de Work Now (academia)
   ubicarDock();
   document.querySelectorAll('.nav a, .tabbar a').forEach((a) => {
     if (a.getAttribute('href') === '#/' + actual) a.setAttribute('aria-current', 'page');
@@ -658,7 +658,7 @@ function marcarNav() {
 // ------------------------------------------------------------------
 const sinMovimiento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SUAVE = 'cubic-bezier(.2, .8, .2, 1)';
-const PIEZA_TOCADA = '.tarjeta, .personas > *, .lista > li, tr, .podio-persona, .chat-fila, .ranking-fila';
+const PIEZA_TOCADA = '.tarjeta, .acad-paso, .acad-red, .personas > *, .lista > li, tr, .podio-persona, .chat-fila, .ranking-fila';
 let rutaPrevia = null;
 let origenToque = null;
 // Se guarda lo que se tocó (y dónde estaba) antes de que la vista se desarme.
@@ -671,6 +671,7 @@ document.addEventListener('click', (ev) => {
 }, true);
 function profundidad(clave) {
   const [, s, id] = clave.split('/');
+  if (s === 'work' && (id === 'paso' || id === 'redes') && clave.split('/')[3]) return 1; // una lección de la academia
   return ['cliente', 'persona', 'amigo'].includes(s) && id ? 1 : 0;
 }
 function tipoTransicion(antes, ahora) {
@@ -755,8 +756,8 @@ async function ruta() {
   try {
     if (esCliente()) await vistaPortal(seccion === 'chat' ? 'chat' : 'empresa');
     else if (seccion === 'cliente' && id) await vistaFicha(decodeURIComponent(id));
-    else if (seccion === 'work') await vistaWorkNow();
-    else if (seccion === 'crear' && puedeCrear()) await vistaCrear(id);
+    else if (seccion === 'work') await vistaWork(id, id2 && decodeURIComponent(id2));
+    else if (seccion === 'crear') { location.replace(id === 'motion' ? '#/work/redes/motion' : '#/work/academia'); } // links viejos
     else if (['finanzas', 'plata', 'analytics'].includes(seccion)) await vistaFinanzas();
     else if (seccion === 'mapa' && esAdmin()) await vistaMapa();
     else if (seccion === 'registro' && esAdmin()) await vistaRegistro();
@@ -1737,7 +1738,7 @@ async function panelRanking() {
     return h('section', { class: 'ranking' }, cab, sub,
       h('div', { class: 'ranking-vacio' }, icono('trofeo'),
         h('p', { text: 'Todavía nadie sumó puntos. La primera tarea aprobada de "Hagamos grande Vectyo" inaugura el ranking.' }),
-        esAdmin() || yo.rol === 'equipo' ? h('a', { class: 'btn mini', href: '#/work' }, 'Ir a Work Now') : null));
+        esAdmin() || yo.rol === 'equipo' ? h('a', { class: 'btn mini', href: '#/work/tareas' }, 'Ir a Work Now') : null));
   }
   const persona = (r) => ({ id: r.usuario_id, nombre: r.nombre || 'Alguien', foto_path: r.foto_path });
   const pts = (n) => `${n} ${Number(n) === 1 ? 'punto' : 'puntos'}`;
@@ -1876,7 +1877,7 @@ function escucharTareasEnVivo() {
       }
       if (msg) {
         aviso(msg);
-        notificarChrome('Vectyo · Tareas', msg, '#/work', 'tarea-' + idTarea);
+        notificarChrome('Vectyo · Tareas', msg, '#/work/tareas', 'tarea-' + idTarea);
         if (!location.hash.startsWith('#/work')) { avisosWork++; pintarAvisosWork(); }
       }
       refrescarTareasEnPantalla(idTarea);
@@ -3421,12 +3422,14 @@ async function vistaWorkNow() {
 
   // Arriba, la alerta dorada (se guarda en la píldora del encabezado). Abajo, dos columnas:
   // Hagamos grande Vectyo + tareas designadas | chat de trabajo + checklist.
-  const alerta = alertaComoTrabaja();
+  // El equipo tiene la academia (con el paso 0 dorado): acá la alerta dorada es solo para la comunidad.
+  const alerta = puedeCrear() ? null : alertaComoTrabaja();
   poner($main,
     h('div', { class: 'encabezado' }, h('h1', { text: 'Work Now' }),
       h('span', { class: 'suave chico', text: `Hoy es ${diaLargo(hoy)}` }),
-      h('div', { class: 'botones-encabezado' }, alerta.pildora, botonActivarAvisos())),
-    alerta.nodo,
+      h('div', { class: 'botones-encabezado' }, alerta?.pildora, botonActivarAvisos())),
+    puedeCrear() ? pestanasWork('tareas') : null,
+    alerta?.nodo,
     h('div', { class: 'work-grid' },
       h('div', { class: 'work-centro' }, tableroHagamosGrande(), panelTareasDesignadas()),
       h('aside', { class: 'work-lado', 'aria-label': 'Chat de trabajo y checklist' },
@@ -4252,29 +4255,15 @@ async function vistaRegistro() {
 }
 
 // ------------------------------------------------------------------
-// Crear (solo equipo y admin). Por ahora tiene Motion graphics → Personaje: se elige uno de los
+// Estudio de personajes (Work Now → Academia → Crear contenido para redes → Motion graphics → Abrir el estudio;
+// ruta #/work/redes/motion/estudio, solo equipo y admin). Antes era la sección "Crear". Se elige uno de los
 // 7 personajes 3D y se le cambian colores y accesorios. La remera es siempre negra con la marca.
 // La elección se guarda en esta compu (localStorage, por cuenta). "Prompts disponibles": más de 300 historias
 // para La oficina de Vectyo (prompts-oficina.js), cada una con un prompt para pegar en Claude Code.
 // El visor 3D está en personaje.js y se carga solo al abrir esta pantalla.
 // ------------------------------------------------------------------
 let personajeActivo = null;
-async function vistaCrear(sub) {
-  if (sub !== 'motion') {
-    poner($main,
-      h('div', { class: 'encabezado' }, h('h1', {}, 'Crear')),
-      h('p', { class: 'suave crear-intro', text: 'Las herramientas del equipo para producir contenido de Vectyo.' }),
-      h('div', { class: 'crear-grilla' },
-        h('a', { class: 'tarjeta crear-tarjeta', href: '#/crear/motion' },
-          h('span', { class: 'crear-ico' }, icono('crear')),
-          h('strong', { text: 'Motion graphics' }),
-          h('span', { class: 'suave chico', text: 'Elegí el personaje de Vectyo, mirá sus expresiones y copiá prompts de historias para los videos.' })),
-        h('div', { class: 'tarjeta crear-tarjeta crear-pronto', 'aria-disabled': 'true' },
-          h('span', { class: 'crear-ico' }, icono('mas')),
-          h('strong', { text: 'Más herramientas' }), h('span', { class: 'chip', text: 'Próximamente' }))));
-    return;
-  }
-
+async function vistaCrear() {
   const { montarPersonaje, PERSONAJES, MUESTRAS, ACCESORIOS, EXPRESIONES } = await import('./personaje.js');
   const CLAVE = 'vy-personaje-' + yo.id;
   let guardado = null;
@@ -4296,8 +4285,8 @@ async function vistaCrear(sub) {
 
   poner($main,
     h('div', { class: 'encabezado' },
-      h('a', { class: 'btn sec mini', href: '#/crear' }, icono('volver'), 'Crear'),
-      h('h1', {}, 'Motion graphics')),
+      h('a', { class: 'btn sec mini', href: '#/work/redes/motion' }, icono('volver'), 'Motion graphics'),
+      h('h1', {}, 'Estudio de personajes')),
     h('div', { class: 'crear-pestanas', role: 'tablist' },
       pestanas),
     seccionPrompts,
@@ -4482,6 +4471,221 @@ async function vistaCrear(sub) {
   }
 
   cambiarModo('personaje');
+}
+
+// ------------------------------------------------------------------
+// Work Now · Academia (solo equipo y admin). Contenido en academia.js; acá se dibuja.
+//   #/work               la última pestaña que usó (la primera vez, la academia)
+//   #/work/academia      inicio: qué es una skill, el proceso en orden (pasos 0 a 7) y Crear contenido para redes
+//   #/work/tareas        lo de siempre: Hagamos grande Vectyo, tareas designadas, chat y checklist
+//   #/work/paso/<id>     una lección del proceso
+//   #/work/redes/<id>    una lección de contenido para redes · #/work/redes/motion/estudio = estudio de personajes
+// Lo aprendido se marca por cuenta en esta compu (localStorage).
+// ------------------------------------------------------------------
+let academiaMod = null;
+const cargarAcademia = async () => (academiaMod = academiaMod || await import('./academia.js'));
+const claveWork = () => 'vy-work-pestana-' + yo.id;
+const claveAprendido = () => 'vy-academia-' + yo.id;
+function aprendidos() { try { return new Set(JSON.parse(localStorage.getItem(claveAprendido()) || '[]')); } catch { return new Set(); } }
+function marcarAprendido(id, si) {
+  const a = aprendidos(); if (si) a.add(id); else a.delete(id);
+  localStorage.setItem(claveAprendido(), JSON.stringify([...a]));
+}
+// **negrita** y `código`, sin innerHTML.
+function rico(t) {
+  return String(t || '').split(/(\*\*[^*]+\*\*|`[^`]+`)/).filter(Boolean).map((p) =>
+    p.startsWith('**') ? h('strong', { text: p.slice(2, -2) }) : p.startsWith('`') ? h('code', { class: 'acad-code', text: p.slice(1, -1) }) : p);
+}
+function pestanasWork(actual) {
+  const p = (id, txt, ic) => h('a', { class: 'work-pestana' + (actual === id ? ' activa' : ''), href: '#/work/' + id, role: 'tab',
+    'aria-selected': String(actual === id) }, icono(ic), h('span', { text: txt }));
+  return h('nav', { class: 'work-pestanas', role: 'tablist', 'aria-label': 'Work Now' },
+    p('academia', 'Academia', 'chispa'), p('tareas', 'Tareas y chat', 'agenda'));
+}
+async function vistaWork(sub, id) {
+  if (!puedeCrear()) return vistaWorkNow(); // la comunidad no tiene academia
+  const extra = location.hash.split('?')[0].split('/')[4];
+  if (!sub) sub = localStorage.getItem(claveWork()) === 'tareas' ? 'tareas' : 'academia';
+  if (sub === 'tareas') { localStorage.setItem(claveWork(), 'tareas'); return vistaWorkNow(); }
+  if (sub === 'redes' && id === 'motion' && extra === 'estudio') return vistaCrear();
+  if ((sub === 'paso' || sub === 'redes') && id) return vistaLeccion(sub, id);
+  localStorage.setItem(claveWork(), 'academia');
+  return vistaAcademia();
+}
+function botonDescarga(tipo, chico) {
+  const url = tipo === 'kit' ? cfg.driveEquipo : cfg.driveSkills;
+  const txt = tipo === 'kit' ? 'Bajar "Como trabaja Vectyo"' : 'Bajar "Skills de Vectyo"';
+  if (url) return h('a', { class: 'btn btn-oro' + (chico ? ' mini' : ''), href: url, target: '_blank', rel: 'noopener noreferrer' }, icono(tipo === 'kit' ? 'carpeta' : 'descargar'), txt);
+  return h('span', { class: 'chico acad-falta' }, icono('candado'), tipo === 'kit' ? 'El link de la carpeta te lo pasa Luciano.' : 'El ZIP de las skills te lo pasa Luciano.',
+    esAdmin() ? h('small', { text: ' (Admin: subilo al Drive del equipo y pegá el link en config.js → ' + (tipo === 'kit' ? 'driveEquipo' : 'driveSkills') + '. Se arma con python academia/armar_paquete.py)' }) : null);
+}
+function bloqueCodigo(txt, etiqueta) {
+  return h('div', { class: 'acad-bloque' },
+    h('div', { class: 'acad-bloque-cab' }, h('span', { class: 'chico' }, icono('terminal'), etiqueta || 'Comando'),
+      h('button', { class: 'btn sec mini', type: 'button', onclick: () => copiar(txt, 'Copiado.') }, icono('copiar'), 'Copiar')),
+    h('pre', { tabindex: '0', text: txt }));
+}
+
+async function vistaAcademia() {
+  const A = await cargarAcademia();
+  const hechos = aprendidos();
+  const pasos = A.PASOS.filter((p) => !p.pronto);
+  const n = pasos.filter((p) => hechos.has(p.id)).length;
+  const sigue = pasos.find((p) => !hechos.has(p.id));
+  const tarjetaPaso = (p) => {
+    const hecho = hechos.has(p.id);
+    const cuerpo = [
+      h('span', { class: 'acad-num', 'aria-hidden': 'true', text: String(p.n) }),
+      h('div', { class: 'acad-paso-txt' },
+        h('span', { class: 'acad-eti', text: p.pronto ? 'Próximamente' : p.n === 0 ? 'Antes de todo' : 'Paso ' + p.n }),
+        h('strong', { text: p.titulo }),
+        h('span', { class: 'suave chico', text: p.bajada }),
+        h('span', { class: 'acad-chips' },
+          p.skill ? h('span', { class: 'chip acad-skill', text: p.skill }) : null,
+          p.tiempo && !p.pronto ? h('span', { class: 'chip', text: p.tiempo }) : null,
+          hecho ? h('span', { class: 'chip acad-ok' }, icono('check'), 'Aprendido') : null)),
+      p.pronto ? null : h('span', { class: 'acad-flecha', 'aria-hidden': 'true' }, icono('der')),
+    ];
+    const clase = 'acad-paso' + (p.oro ? ' oro' : '') + (hecho ? ' hecho' : '') + (p.pronto ? ' pronto' : '');
+    return h('li', {}, p.pronto ? h('div', { class: clase, 'aria-disabled': 'true' }, cuerpo) : h('a', { class: clase, href: '#/work/paso/' + p.id }, cuerpo));
+  };
+  const S = A.SKILLS_INFO;
+  poner($main,
+    h('div', { class: 'encabezado' }, h('h1', { text: 'Work Now' }), h('div', { class: 'botones-encabezado' }, botonActivarAvisos())),
+    pestanasWork('academia'),
+    h('section', { class: 'acad-hero' },
+      h('div', { class: 'acad-hero-txt' },
+        h('span', { class: 'acad-eti', text: 'Cómo se trabaja en Vectyo' }),
+        h('h2', { text: A.INTRO.titulo }),
+        h('p', { text: A.INTRO.bajada }),
+        h('div', { class: 'acad-progreso', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(pasos.length), 'aria-valuenow': String(n), 'aria-label': 'Pasos aprendidos' },
+          (() => { const i = h('i'); i.style.width = Math.round(n / pasos.length * 100) + '%'; return i; })()),
+        h('div', { class: 'acad-hero-pie' },
+          h('span', { class: 'chico', text: `${n} de ${pasos.length} pasos aprendidos` }),
+          sigue ? h('a', { class: 'btn', href: '#/work/paso/' + sigue.id }, sigue.n === 0 ? 'Empezar por el paso 0' : `Seguir: paso ${sigue.n}`, icono('der'))
+            : h('span', { class: 'chip acad-ok' }, icono('check'), '¡Academia completa!'))),
+      h('ul', { class: 'acad-reglas' }, A.INTRO.reglas.map((r) => h('li', {}, icono('check'), h('span', {}, rico(r)))))),
+    h('section', { class: 'panel acad-skills' },
+      h('h2', {}, icono('terminal'), '¿Qué es una skill?'),
+      h('p', { class: 'acad-que-es' }, rico(S.que_es)),
+      h('ol', { class: 'acad-como' }, S.como.map((c, i) => h('li', {}, h('span', { class: 'acad-num chico-num', text: String(i + 1) }),
+        h('div', {}, h('strong', { text: c.t }), h('span', { class: 'suave chico' }, rico(c.d)))))),
+      h('details', { class: 'acad-lista-skills' },
+        h('summary', {}, `Las ${S.lista.length} skills de Vectyo y para qué sirve cada una`),
+        h('ul', {}, S.lista.map(([cmd, txt, lec]) => h('li', {},
+          h('a', { href: A.PASOS.some((p) => p.id === lec) ? '#/work/paso/' + lec : '#/work/redes/' + lec },
+            h('code', { class: 'acad-code', text: cmd }), h('span', { class: 'suave chico', text: txt })))))),
+      h('div', { class: 'acad-botones' }, botonDescarga('skills'), h('a', { class: 'btn sec', href: '#/work/paso/empezar' }, 'Cómo se instalan'))),
+    h('div', { class: 'acad-titulo' }, h('h2', { text: 'El proceso, en orden' }),
+      h('p', { class: 'suave chico', text: 'De que aparece un cliente a que tiene su prototipo, su video y su presupuesto. Cada paso usa lo que dejó el anterior.' })),
+    h('ol', { class: 'acad-linea' }, A.PASOS.map(tarjetaPaso)),
+    h('div', { class: 'acad-titulo' }, h('h2', { text: 'Crear contenido para redes' }),
+      h('p', { class: 'suave chico', text: 'Para Instagram y TikTok: conseguir consultas y sumar audiencia. Cada formato con su paso a paso y su skill.' })),
+    h('div', { class: 'acad-redes' }, A.REDES.map((r) => h('a', { class: 'acad-red' + (hechos.has('redes-' + r.id) ? ' hecho' : ''), href: '#/work/redes/' + r.id },
+      h('span', { class: 'crear-ico' }, icono(r.icono)),
+      h('strong', { text: r.titulo }),
+      h('span', { class: 'suave chico', text: r.bajada }),
+      h('span', { class: 'acad-chips' }, h('span', { class: 'chip acad-skill', text: r.skill }),
+        hechos.has('redes-' + r.id) ? h('span', { class: 'chip acad-ok' }, icono('check'), 'Aprendido') : null)))));
+}
+
+async function vistaLeccion(tipo, id) {
+  const A = await cargarAcademia();
+  const lista = tipo === 'paso' ? A.PASOS.filter((p) => !p.pronto) : A.REDES;
+  const L = lista.find((x) => x.id === id);
+  if (!L) { location.replace('#/work/academia'); return; }
+  const clave = (tipo === 'redes' ? 'redes-' : '') + L.id;
+  const i = lista.indexOf(L);
+  const ant = lista[i - 1], sig = lista[i + 1];
+  const ruta_ = (x) => `#/work/${tipo}/${x.id}`;
+
+  const pasos = h('ol', { class: 'acad-pasos' }, (L.pasos || []).map((p, k) => h('li', { class: p.duenos ? 'duenos' : '' },
+    h('span', { class: 'acad-num', 'aria-hidden': 'true', text: String(k + 1) }),
+    h('div', { class: 'acad-paso-cuerpo' },
+      h('strong', { text: p.t }),
+      h('p', {}, rico(p.d)),
+      p.cmd ? bloqueCodigo(p.cmd, 'Comando (en la terminal, dentro de la carpeta)') : null,
+      p.drive ? h('div', { class: 'acad-botones' }, botonDescarga(p.drive, true)) : null))));
+
+  const principal = [
+    h('div', { class: 'acad-dos' },
+      h('section', { class: 'panel acad-mini' }, h('h3', {}, icono('chispa'), 'Para qué sirve'), h('p', {}, rico(L.para))),
+      h('section', { class: 'panel acad-mini' }, h('h3', {}, icono('agenda'), 'Cuándo se hace'), h('p', {}, rico(L.cuando)))),
+  ];
+  if (L.oro) {
+    principal.push(h('section', { class: 'alerta-oro acad-maestro' },
+      h('div', { class: 'alerta-oro-cab' },
+        h('span', { class: 'alerta-oro-ico', 'aria-hidden': 'true' }, icono('chispa')),
+        h('div', { class: 'alerta-oro-tit' }, h('span', { class: 'alerta-oro-sobre chico', text: 'Todo empieza acá' }), h('h2', { text: 'El prompt maestro' }))),
+      h('p', { class: 'alerta-oro-sub', text: 'Es el contexto de marca de Vectyo: quiénes somos, cómo hablamos, cómo nos vemos y las reglas de los logos. En Claude Code se carga solo con la carpeta; en otra IA, se pega como primer mensaje.' }),
+      h('div', { class: 'acad-botones' },
+        h('button', { class: 'btn btn-oro', type: 'button', onclick: () => copiar(PROMPT_MAESTRO, 'Prompt maestro copiado. Pegalo como primer mensaje en tu IA.') }, icono('copiar'), 'Copiar el prompt maestro'),
+        botonDescarga('kit'), botonDescarga('skills')),
+      h('div', { class: 'pilar-prompt' }, h('pre', { class: 'pilar-prompt-txt', tabindex: '0', text: PROMPT_MAESTRO }))));
+  }
+  principal.push(h('section', { class: 'panel' }, h('h2', { class: 'acad-h' }, icono('check'), 'Paso a paso'), pasos));
+  if (L.arbol) {
+    principal.push(h('section', { class: 'panel' }, h('h2', { class: 'acad-h' }, icono('carpeta'), 'Cómo queda la carpeta del cliente'),
+      h('ul', { class: 'acad-arbol' }, L.arbol.map(([n, d], k) => h('li', { class: k === 0 ? 'raiz' : '' }, h('code', { class: 'acad-code', text: n }), h('span', { class: 'suave chico', text: d }))))));
+  }
+  if (L.etapas) {
+    principal.push(h('section', { class: 'panel' }, h('h2', { class: 'acad-h' }, icono('der'), 'Cada mensaje lleva al paso siguiente'),
+      h('div', { class: 'acad-tabla-envoltura' }, h('table', { class: 'acad-tabla' },
+        h('thead', {}, h('tr', {}, h('th', { text: 'Etapa' }), h('th', { text: 'Qué tiene que pasar' }), h('th', { text: 'Paso siguiente' }))),
+        h('tbody', {}, L.etapas.map(([a, b, c]) => h('tr', {}, h('td', {}, h('strong', { text: a })), h('td', { text: b }), h('td', { text: c }))))))));
+  }
+  if (L.guiones) {
+    principal.push(h('section', { class: 'panel' }, h('h2', { class: 'acad-h' }, icono('mensaje'), 'Mensajes para arrancar'),
+      h('p', { class: 'suave chico', text: 'Cambiá lo que está entre < >. Siempre como Vectyo, cortos y cerrando con una pregunta.' }),
+      h('div', { class: 'acad-guiones' }, L.guiones.map((g) => bloqueCodigo(g.txt, g.t)))));
+  }
+  if (L.objeciones) {
+    principal.push(h('section', { class: 'panel' }, h('h2', { class: 'acad-h' }, icono('mano'), 'Cómo retrucar'),
+      h('p', { class: 'suave chico', text: 'Validar → preguntar o aclarar → proponer un paso. Nunca pelear ni bajar el precio por tu cuenta.' }),
+      h('div', { class: 'acad-objeciones' }, L.objeciones.map(([o, r]) => h('details', {}, h('summary', { text: o }), h('p', { text: r }))))));
+  }
+
+  const hecho = aprendidos().has(clave);
+  const btnHecho = h('button', { class: 'btn ' + (hecho ? 'sec' : '') + ' ancho', type: 'button', 'aria-pressed': String(hecho),
+    onclick: () => {
+      const si = btnHecho.getAttribute('aria-pressed') !== 'true';
+      marcarAprendido(clave, si);
+      btnHecho.setAttribute('aria-pressed', String(si)); btnHecho.className = 'btn ' + (si ? 'sec' : '') + ' ancho';
+      poner(btnHecho, icono('check'), si ? 'Aprendido (tocá para desmarcar)' : 'Marcar como aprendido');
+      if (si) aviso(sig ? `¡Bien! Seguí con: ${sig.titulo}` : '¡Listo!');
+    } }, icono('check'), hecho ? 'Aprendido (tocá para desmarcar)' : 'Marcar como aprendido');
+
+  const promptCaja = L.prompt ? h('section', { class: 'acad-prompt' },
+    h('div', { class: 'acad-prompt-cab' }, h('span', {}, icono('terminal'), h('strong', { text: 'Prompt para copiar' })),
+      h('button', { class: 'btn mini', type: 'button', onclick: () => copiar(L.prompt, 'Prompt copiado. Pegalo en Claude Code y completá lo que está entre < >.') }, icono('copiar'), 'Copiar')),
+    h('pre', { tabindex: '0', text: L.prompt }),
+    h('p', { class: 'chico' }, 'Pegalo en ', h('strong', { text: 'Claude Code' }), ' con la carpeta "Como trabaja Vectyo" abierta, y cambiá lo que está entre < >.'),
+    L.estudio ? h('a', { class: 'btn sec ancho', href: '#/work/redes/motion/estudio' }, icono('crear'), 'Abrir el estudio de personajes') : null) : null;
+
+  const extra = h('div', { class: 'acad-extra' },
+    L.importante ? h('section', { class: 'acad-importante' + (/dueños|Luciano/.test(L.importante) ? ' duenos' : '') }, h('strong', {}, icono('candado'), 'Importante'), h('p', {}, rico(L.importante))) : null,
+    L.listo ? h('section', { class: 'panel acad-mini' }, h('h3', {}, icono('check'), 'Está listo cuando…'),
+      h('ul', { class: 'acad-checks' }, L.listo.map((x) => h('li', {}, rico(x))))) : null,
+    L.errores ? h('section', { class: 'panel acad-mini' }, h('h3', {}, icono('borrar'), 'Errores comunes'),
+      h('ul', { class: 'acad-errores' }, L.errores.map((x) => h('li', {}, rico(x))))) : null,
+    btnHecho,
+    h('nav', { class: 'acad-nav', 'aria-label': 'Lecciones' },
+      ant ? h('a', { class: 'btn sec mini', href: ruta_(ant) }, icono('izq'), tipo === 'paso' ? `Paso ${ant.n}` : 'Anterior') : h('span'),
+      sig ? h('a', { class: 'btn sec mini', href: ruta_(sig) }, tipo === 'paso' ? `Paso ${sig.n}` : 'Siguiente', icono('der')) : h('span')));
+
+  poner($main,
+    h('div', { class: 'acad-cabeza' + (L.oro ? ' oro' : '') },
+      h('a', { class: 'btn sec mini', href: '#/work/academia' }, icono('volver'), 'Academia'),
+      h('span', { class: 'acad-eti', text: tipo === 'paso' ? (L.n === 0 ? 'Antes de todo · Paso 0' : `Paso ${L.n} de ${A.PASOS.filter((p) => !p.pronto).length - 1}`) : 'Crear contenido para redes' }),
+      h('h1', { text: L.titulo }),
+      h('p', { class: 'suave', text: L.bajada }),
+      h('div', { class: 'acad-chips' },
+        L.skill ? h('span', { class: 'chip acad-skill' }, icono('terminal'), L.skill) : null,
+        L.tiempo ? h('span', { class: 'chip' }, icono('registro'), L.tiempo) : null,
+        L.carpeta ? h('span', { class: 'chip' }, icono('carpeta'), L.carpeta) : null)),
+    h('div', { class: 'acad-leccion' },
+      h('div', { class: 'acad-principal' }, principal),
+      h('aside', { class: 'acad-lado', 'aria-label': 'Prompt y repaso' }, promptCaja, extra)));
 }
 
 // ------------------------------------------------------------------
