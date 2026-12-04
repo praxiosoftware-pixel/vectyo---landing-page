@@ -1192,6 +1192,9 @@ a.crear-tarjeta:hover { box-shadow: 0 0 0 2px var(--acento), var(--sombra); }
 .acad-falta { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--suave); }
 .acad-falta svg.ico { width: 16px; height: 16px; }
 .acad-falta small { display: block; width: 100%; }
+.acad-descarga { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.acad-descarga > small { flex: 1 1 100%; }
+.acad-descarga > small + .btn { margin-top: 4px; }
 
 /* ---------- inicio ---------- */
 .acad-hero { display: grid; gap: 6px; justify-items: start; padding: 26px; border-radius: 28px; margin-bottom: 8px; position: relative; overflow: hidden;
@@ -1371,3 +1374,4 @@ body[data-vista="leccion"] .fab { display: none; }
   .work-grid[data-ver="check"] .work-centro, .work-grid[data-ver="check"] .chats-work { display: none; }
   .work-grid[data-ver] .work-lado { grid-template-columns: minmax(0, 1fr); }
 }
+.acad-bajar-todo { margin: 6px 0 14px; }
