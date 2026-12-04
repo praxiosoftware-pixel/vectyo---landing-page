@@ -3424,13 +3424,25 @@ async function vistaWorkNow() {
   // Hagamos grande Vectyo + tareas designadas | chat de trabajo + checklist.
   // El equipo tiene la academia (con el paso 0 dorado): acá la alerta dorada es solo para la comunidad.
   const alerta = puedeCrear() ? null : alertaComoTrabaja();
+  // En el celular se ve una cosa a la vez: Tareas · Chat · Checklist (en la compu y la tablet, todo junto).
+  let verWork = sessionStorage.getItem('vy-work-ver') || 'tareas';
+  const subWork = h('nav', { class: 'work-pestanas work-sub', role: 'tablist', 'aria-label': 'Ver en Work Now' },
+    [['tareas', 'Tareas', 'trofeo'], ['chat', 'Chat', 'mensaje'], ['check', 'Checklist', 'check']].map(([v, txt, ic]) =>
+      h('button', { class: 'work-pestana' + (v === verWork ? ' activa' : ''), type: 'button', role: 'tab', 'aria-selected': String(v === verWork), 'data-v': v,
+        onclick: (ev) => {
+          verWork = v; sessionStorage.setItem('vy-work-ver', v);
+          $main.querySelector('.work-grid')?.setAttribute('data-ver', v);
+          for (const b of subWork.children) { const si = b.dataset.v === v; b.classList.toggle('activa', si); b.setAttribute('aria-selected', String(si)); }
+          window.scrollTo({ top: 0 });
+        } }, icono(ic), h('span', { text: txt }))));
   poner($main,
     h('div', { class: 'encabezado' }, h('h1', { text: 'Work Now' }),
       h('span', { class: 'suave chico', text: `Hoy es ${diaLargo(hoy)}` }),
       h('div', { class: 'botones-encabezado' }, alerta?.pildora, botonActivarAvisos())),
     puedeCrear() ? pestanasWork('tareas') : null,
     alerta?.nodo,
-    h('div', { class: 'work-grid' },
+    subWork,
+    h('div', { class: 'work-grid', 'data-ver': verWork },
       h('div', { class: 'work-centro' }, tableroHagamosGrande(), panelTareasDesignadas()),
       h('aside', { class: 'work-lado', 'aria-label': 'Chat de trabajo y checklist' },
         panelChatsWork(),
@@ -4478,7 +4490,7 @@ async function vistaCrear() {
 //   #/work               la última pestaña que usó (la primera vez, la academia)
 //   #/work/academia      inicio: qué es una skill, el proceso en orden (pasos 0 a 7) y Crear contenido para redes
 //   #/work/tareas        lo de siempre: Hagamos grande Vectyo, tareas designadas, chat y checklist
-//   #/work/paso/<id>     una lección del proceso
+//   #/work/paso/<id>[/n] una lección del proceso (n = la pantalla del recorrido)
 //   #/work/redes/<id>    una lección de contenido para redes · #/work/redes/motion/estudio = estudio de personajes
 // Lo aprendido se marca por cuenta en esta compu (localStorage).
 // ------------------------------------------------------------------
@@ -4508,7 +4520,7 @@ async function vistaWork(sub, id) {
   if (!sub) sub = localStorage.getItem(claveWork()) === 'tareas' ? 'tareas' : 'academia';
   if (sub === 'tareas') { localStorage.setItem(claveWork(), 'tareas'); return vistaWorkNow(); }
   if (sub === 'redes' && id === 'motion' && extra === 'estudio') return vistaCrear();
-  if ((sub === 'paso' || sub === 'redes') && id) return vistaLeccion(sub, id);
+  if ((sub === 'paso' || sub === 'redes') && id) return vistaLeccion(sub, id, extra);
   localStorage.setItem(claveWork(), 'academia');
   return vistaAcademia();
 }
@@ -4531,161 +4543,176 @@ async function vistaAcademia() {
   const hechos = aprendidos();
   const pasos = A.PASOS.filter((p) => !p.pronto);
   const n = pasos.filter((p) => hechos.has(p.id)).length;
+  const pos = posicionAcademia();
+  const enCurso = pos && !hechos.has(pos.clave.replace('paso/', '').replace('redes/', 'redes-')) ? pos : null;
   const sigue = pasos.find((p) => !hechos.has(p.id));
-  const tarjetaPaso = (p) => {
+  // El botón grande: donde quedó (si dejó una lección por la mitad) o el primer paso sin aprender.
+  let destino = null, titulo = '', boton = '';
+  if (enCurso) {
+    const [tipo, id] = enCurso.clave.split('/');
+    const L = (tipo === 'paso' ? A.PASOS : A.REDES).find((x) => x.id === id);
+    if (L) { destino = `#/work/${enCurso.clave}/${enCurso.k}`; titulo = L.titulo; boton = 'Seguir donde quedaste'; }
+  }
+  if (!destino && sigue) { destino = '#/work/paso/' + sigue.id; titulo = sigue.titulo; boton = sigue.n === 0 ? 'Empezar' : `Empezar el paso ${sigue.n}`; }
+
+  const filaPaso = (p) => {
     const hecho = hechos.has(p.id);
+    const actual = !hecho && !p.pronto && sigue && sigue.id === p.id;
+    const clase = 'acad-paso' + (p.oro ? ' oro' : '') + (hecho ? ' hecho' : '') + (p.pronto ? ' pronto' : '') + (actual ? ' actual' : '');
     const cuerpo = [
-      h('span', { class: 'acad-num', 'aria-hidden': 'true', text: String(p.n) }),
-      h('div', { class: 'acad-paso-txt' },
-        h('span', { class: 'acad-eti', text: p.pronto ? 'Próximamente' : p.n === 0 ? 'Antes de todo' : 'Paso ' + p.n }),
-        h('strong', { text: p.titulo }),
-        h('span', { class: 'suave chico', text: p.bajada }),
-        h('span', { class: 'acad-chips' },
-          p.skill ? h('span', { class: 'chip acad-skill', text: p.skill }) : null,
-          p.tiempo && !p.pronto ? h('span', { class: 'chip', text: p.tiempo }) : null,
-          hecho ? h('span', { class: 'chip acad-ok' }, icono('check'), 'Aprendido') : null)),
+      h('span', { class: 'acad-num', 'aria-hidden': 'true' }, hecho ? icono('check') : String(p.n)),
+      h('span', { class: 'acad-paso-txt' }, h('strong', { text: p.titulo }),
+        p.pronto ? h('span', { class: 'suave chico', text: 'Próximamente' }) : hecho ? h('span', { class: 'suave chico', text: 'Aprendido' }) : actual ? h('span', { class: 'acad-eti', text: 'Te toca este' }) : null),
       p.pronto ? null : h('span', { class: 'acad-flecha', 'aria-hidden': 'true' }, icono('der')),
     ];
-    const clase = 'acad-paso' + (p.oro ? ' oro' : '') + (hecho ? ' hecho' : '') + (p.pronto ? ' pronto' : '');
     return h('li', {}, p.pronto ? h('div', { class: clase, 'aria-disabled': 'true' }, cuerpo) : h('a', { class: clase, href: '#/work/paso/' + p.id }, cuerpo));
   };
-  const S = A.SKILLS_INFO;
+
   poner($main,
     h('div', { class: 'encabezado' }, h('h1', { text: 'Work Now' }), h('div', { class: 'botones-encabezado' }, botonActivarAvisos())),
     pestanasWork('academia'),
     h('section', { class: 'acad-hero' },
-      h('div', { class: 'acad-hero-txt' },
-        h('span', { class: 'acad-eti', text: 'Cómo se trabaja en Vectyo' }),
-        h('h2', { text: A.INTRO.titulo }),
-        h('p', { text: A.INTRO.bajada }),
-        h('div', { class: 'acad-progreso', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(pasos.length), 'aria-valuenow': String(n), 'aria-label': 'Pasos aprendidos' },
-          (() => { const i = h('i'); i.style.width = Math.round(n / pasos.length * 100) + '%'; return i; })()),
-        h('div', { class: 'acad-hero-pie' },
-          h('span', { class: 'chico', text: `${n} de ${pasos.length} pasos aprendidos` }),
-          sigue ? h('a', { class: 'btn', href: '#/work/paso/' + sigue.id }, sigue.n === 0 ? 'Empezar por el paso 0' : `Seguir: paso ${sigue.n}`, icono('der'))
-            : h('span', { class: 'chip acad-ok' }, icono('check'), '¡Academia completa!'))),
-      h('ul', { class: 'acad-reglas' }, A.INTRO.reglas.map((r) => h('li', {}, icono('check'), h('span', {}, rico(r)))))),
-    h('section', { class: 'panel acad-skills' },
-      h('h2', {}, icono('terminal'), '¿Qué es una skill?'),
-      h('p', { class: 'acad-que-es' }, rico(S.que_es)),
-      h('ol', { class: 'acad-como' }, S.como.map((c, i) => h('li', {}, h('span', { class: 'acad-num chico-num', text: String(i + 1) }),
-        h('div', {}, h('strong', { text: c.t }), h('span', { class: 'suave chico' }, rico(c.d)))))),
-      h('details', { class: 'acad-lista-skills' },
-        h('summary', {}, `Las ${S.lista.length} skills de Vectyo y para qué sirve cada una`),
-        h('ul', {}, S.lista.map(([cmd, txt, lec]) => h('li', {},
-          h('a', { href: A.PASOS.some((p) => p.id === lec) ? '#/work/paso/' + lec : '#/work/redes/' + lec },
-            h('code', { class: 'acad-code', text: cmd }), h('span', { class: 'suave chico', text: txt })))))),
-      h('div', { class: 'acad-botones' }, botonDescarga('skills'), h('a', { class: 'btn sec', href: '#/work/paso/empezar' }, 'Cómo se instalan'))),
-    h('div', { class: 'acad-titulo' }, h('h2', { text: 'El proceso, en orden' }),
-      h('p', { class: 'suave chico', text: 'De que aparece un cliente a que tiene su prototipo, su video y su presupuesto. Cada paso usa lo que dejó el anterior.' })),
-    h('ol', { class: 'acad-linea' }, A.PASOS.map(tarjetaPaso)),
-    h('div', { class: 'acad-titulo' }, h('h2', { text: 'Crear contenido para redes' }),
-      h('p', { class: 'suave chico', text: 'Para Instagram y TikTok: conseguir consultas y sumar audiencia. Cada formato con su paso a paso y su skill.' })),
+      h('span', { class: 'acad-eti', text: A.INTRO.titulo }),
+      h('h2', { text: destino ? titulo : '¡Terminaste la academia!' }),
+      h('p', { text: destino ? A.INTRO.bajada : 'Ya sabés todo el proceso. Repasá cualquier paso cuando lo necesites.' }),
+      h('div', { class: 'acad-progreso', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(pasos.length), 'aria-valuenow': String(n), 'aria-label': 'Pasos aprendidos' },
+        (() => { const i = h('i'); i.style.width = Math.round(n / pasos.length * 100) + '%'; return i; })()),
+      h('div', { class: 'acad-hero-pie' },
+        h('span', { class: 'chico', text: `${n} de ${pasos.length} pasos aprendidos` }),
+        destino ? h('a', { class: 'btn', href: destino }, boton, icono('der')) : null)),
+    h('div', { class: 'acad-titulo' }, h('h2', { text: 'El proceso, en orden' })),
+    h('ol', { class: 'acad-linea' }, A.PASOS.map(filaPaso)),
+    h('div', { class: 'acad-titulo' }, h('h2', { text: 'Crear contenido para redes' })),
     h('div', { class: 'acad-redes' }, A.REDES.map((r) => h('a', { class: 'acad-red' + (hechos.has('redes-' + r.id) ? ' hecho' : ''), href: '#/work/redes/' + r.id },
-      h('span', { class: 'crear-ico' }, icono(r.icono)),
+      h('span', { class: 'crear-ico' }, icono(hechos.has('redes-' + r.id) ? 'check' : r.icono)),
       h('strong', { text: r.titulo }),
-      h('span', { class: 'suave chico', text: r.bajada }),
-      h('span', { class: 'acad-chips' }, h('span', { class: 'chip acad-skill', text: r.skill }),
-        hechos.has('redes-' + r.id) ? h('span', { class: 'chip acad-ok' }, icono('check'), 'Aprendido') : null)))));
+      h('span', { class: 'suave chico', text: r.sub || '' })))));
 }
 
-async function vistaLeccion(tipo, id) {
+// Dónde quedó cada uno (la última lección abierta y su pantalla), para "Seguir donde quedaste".
+const clavePos = () => 'vy-academia-pos-' + yo.id;
+function posicionAcademia() { try { return JSON.parse(localStorage.getItem(clavePos()) || 'null'); } catch { return null; } }
+
+// Una lección = un recorrido: presentación → una pantalla por paso → "¿Salió todo bien?".
+// La pantalla va en la dirección (#/work/paso/<id>/<n>) sin recargar la vista, así se puede volver a ella.
+async function vistaLeccion(tipo, id, k0) {
   const A = await cargarAcademia();
   const lista = tipo === 'paso' ? A.PASOS.filter((p) => !p.pronto) : A.REDES;
   const L = lista.find((x) => x.id === id);
   if (!L) { location.replace('#/work/academia'); return; }
+  document.body.dataset.vista = 'leccion'; // sin el botón + flotante: tapaba "Siguiente" en el celular
   const clave = (tipo === 'redes' ? 'redes-' : '') + L.id;
-  const i = lista.indexOf(L);
-  const ant = lista[i - 1], sig = lista[i + 1];
-  const ruta_ = (x) => `#/work/${tipo}/${x.id}`;
+  const sig = tipo === 'paso' ? lista.find((x) => x.id === L.siguiente) : null;
+  const total = lista.filter((p) => p.n > 0).length;
+  const etiLeccion = tipo === 'paso' ? (L.n === 0 ? 'Antes de todo · paso 0' : `Paso ${L.n} de ${total}`) : 'Contenido para redes';
+  const P = [{ tipo: 'intro', t: 'De qué se trata' }, ...(L.pantallas || []).map((p) => ({ tipo: 'paso', ...p })), { tipo: 'final', t: '¿Salió todo bien?' }];
+  let k = Math.min(Math.max(Number(k0) || 0, 0), P.length - 1);
 
-  const pasos = h('ol', { class: 'acad-pasos' }, (L.pasos || []).map((p, k) => h('li', { class: p.duenos ? 'duenos' : '' },
-    h('span', { class: 'acad-num', 'aria-hidden': 'true', text: String(k + 1) }),
-    h('div', { class: 'acad-paso-cuerpo' },
-      h('strong', { text: p.t }),
-      h('p', {}, rico(p.d)),
-      p.cmd ? bloqueCodigo(p.cmd, 'Comando (en la terminal, dentro de la carpeta)') : null,
-      p.drive ? h('div', { class: 'acad-botones' }, botonDescarga(p.drive, true)) : null))));
-
-  const principal = [
-    h('div', { class: 'acad-dos' },
-      h('section', { class: 'panel acad-mini' }, h('h3', {}, icono('chispa'), 'Para qué sirve'), h('p', {}, rico(L.para))),
-      h('section', { class: 'panel acad-mini' }, h('h3', {}, icono('agenda'), 'Cuándo se hace'), h('p', {}, rico(L.cuando)))),
-  ];
-  if (L.oro) {
-    principal.push(h('section', { class: 'alerta-oro acad-maestro' },
-      h('div', { class: 'alerta-oro-cab' },
-        h('span', { class: 'alerta-oro-ico', 'aria-hidden': 'true' }, icono('chispa')),
-        h('div', { class: 'alerta-oro-tit' }, h('span', { class: 'alerta-oro-sobre chico', text: 'Todo empieza acá' }), h('h2', { text: 'El prompt maestro' }))),
-      h('p', { class: 'alerta-oro-sub', text: 'Es el contexto de marca de Vectyo: quiénes somos, cómo hablamos, cómo nos vemos y las reglas de los logos. En Claude Code se carga solo con la carpeta; en otra IA, se pega como primer mensaje.' }),
-      h('div', { class: 'acad-botones' },
-        h('button', { class: 'btn btn-oro', type: 'button', onclick: () => copiar(PROMPT_MAESTRO, 'Prompt maestro copiado. Pegalo como primer mensaje en tu IA.') }, icono('copiar'), 'Copiar el prompt maestro'),
-        botonDescarga('kit'), botonDescarga('skills')),
-      h('div', { class: 'pilar-prompt' }, h('pre', { class: 'pilar-prompt-txt', tabindex: '0', text: PROMPT_MAESTRO }))));
-  }
-  principal.push(h('section', { class: 'panel' }, h('h2', { class: 'acad-h' }, icono('check'), 'Paso a paso'), pasos));
-  if (L.arbol) {
-    principal.push(h('section', { class: 'panel' }, h('h2', { class: 'acad-h' }, icono('carpeta'), 'Cómo queda la carpeta del cliente'),
-      h('ul', { class: 'acad-arbol' }, L.arbol.map(([n, d], k) => h('li', { class: k === 0 ? 'raiz' : '' }, h('code', { class: 'acad-code', text: n }), h('span', { class: 'suave chico', text: d }))))));
-  }
-  if (L.etapas) {
-    principal.push(h('section', { class: 'panel' }, h('h2', { class: 'acad-h' }, icono('der'), 'Cada mensaje lleva al paso siguiente'),
-      h('div', { class: 'acad-tabla-envoltura' }, h('table', { class: 'acad-tabla' },
-        h('thead', {}, h('tr', {}, h('th', { text: 'Etapa' }), h('th', { text: 'Qué tiene que pasar' }), h('th', { text: 'Paso siguiente' }))),
-        h('tbody', {}, L.etapas.map(([a, b, c]) => h('tr', {}, h('td', {}, h('strong', { text: a })), h('td', { text: b }), h('td', { text: c }))))))));
-  }
-  if (L.guiones) {
-    principal.push(h('section', { class: 'panel' }, h('h2', { class: 'acad-h' }, icono('mensaje'), 'Mensajes para arrancar'),
-      h('p', { class: 'suave chico', text: 'Cambiá lo que está entre < >. Siempre como Vectyo, cortos y cerrando con una pregunta.' }),
-      h('div', { class: 'acad-guiones' }, L.guiones.map((g) => bloqueCodigo(g.txt, g.t)))));
-  }
-  if (L.objeciones) {
-    principal.push(h('section', { class: 'panel' }, h('h2', { class: 'acad-h' }, icono('mano'), 'Cómo retrucar'),
-      h('p', { class: 'suave chico', text: 'Validar → preguntar o aclarar → proponer un paso. Nunca pelear ni bajar el precio por tu cuenta.' }),
-      h('div', { class: 'acad-objeciones' }, L.objeciones.map(([o, r]) => h('details', {}, h('summary', { text: o }), h('p', { text: r }))))));
-  }
-
-  const hecho = aprendidos().has(clave);
-  const btnHecho = h('button', { class: 'btn ' + (hecho ? 'sec' : '') + ' ancho', type: 'button', 'aria-pressed': String(hecho),
-    onclick: () => {
-      const si = btnHecho.getAttribute('aria-pressed') !== 'true';
-      marcarAprendido(clave, si);
-      btnHecho.setAttribute('aria-pressed', String(si)); btnHecho.className = 'btn ' + (si ? 'sec' : '') + ' ancho';
-      poner(btnHecho, icono('check'), si ? 'Aprendido (tocá para desmarcar)' : 'Marcar como aprendido');
-      if (si) aviso(sig ? `¡Bien! Seguí con: ${sig.titulo}` : '¡Listo!');
-    } }, icono('check'), hecho ? 'Aprendido (tocá para desmarcar)' : 'Marcar como aprendido');
-
-  const promptCaja = L.prompt ? h('section', { class: 'acad-prompt' },
+  const copiarBoton = (txt, msj, clase = 'btn mini') => h('button', { class: clase, type: 'button', onclick: () => copiar(txt, msj) }, icono('copiar'), 'Copiar');
+  const cajaPrompt = (txt) => h('div', { class: 'acad-prompt' },
     h('div', { class: 'acad-prompt-cab' }, h('span', {}, icono('terminal'), h('strong', { text: 'Prompt para copiar' })),
-      h('button', { class: 'btn mini', type: 'button', onclick: () => copiar(L.prompt, 'Prompt copiado. Pegalo en Claude Code y completá lo que está entre < >.') }, icono('copiar'), 'Copiar')),
-    h('pre', { tabindex: '0', text: L.prompt }),
-    h('p', { class: 'chico' }, 'Pegalo en ', h('strong', { text: 'Claude Code' }), ' con la carpeta "Como trabaja Vectyo" abierta, y cambiá lo que está entre < >.'),
-    L.estudio ? h('a', { class: 'btn sec ancho', href: '#/work/redes/motion/estudio' }, icono('crear'), 'Abrir el estudio de personajes') : null) : null;
+      copiarBoton(txt, 'Prompt copiado. Pegalo en Claude Code y completá lo que está entre < >.')),
+    h('pre', { tabindex: '0', text: txt }));
 
-  const extra = h('div', { class: 'acad-extra' },
-    L.importante ? h('section', { class: 'acad-importante' + (/dueños|Luciano/.test(L.importante) ? ' duenos' : '') }, h('strong', {}, icono('candado'), 'Importante'), h('p', {}, rico(L.importante))) : null,
-    L.listo ? h('section', { class: 'panel acad-mini' }, h('h3', {}, icono('check'), 'Está listo cuando…'),
-      h('ul', { class: 'acad-checks' }, L.listo.map((x) => h('li', {}, rico(x))))) : null,
-    L.errores ? h('section', { class: 'panel acad-mini' }, h('h3', {}, icono('borrar'), 'Errores comunes'),
-      h('ul', { class: 'acad-errores' }, L.errores.map((x) => h('li', {}, rico(x))))) : null,
-    btnHecho,
-    h('nav', { class: 'acad-nav', 'aria-label': 'Lecciones' },
-      ant ? h('a', { class: 'btn sec mini', href: ruta_(ant) }, icono('izq'), tipo === 'paso' ? `Paso ${ant.n}` : 'Anterior') : h('span'),
-      sig ? h('a', { class: 'btn sec mini', href: ruta_(sig) }, tipo === 'paso' ? `Paso ${sig.n}` : 'Siguiente', icono('der')) : h('span')));
+  function dibujarPantalla(p, i) {
+    if (p.tipo === 'intro') {
+      return [
+        h('span', { class: 'acad-num grande' + (L.oro ? ' oro' : ''), 'aria-hidden': 'true' }, icono(L.icono)),
+        h('span', { class: 'acad-eti', text: etiLeccion }),
+        h('h2', { class: 'acad-p-tit', text: L.titulo }),
+        h('p', { class: 'acad-p-txt', text: L.bajada }),
+        h('div', { class: 'acad-chips' },
+          L.tiempo ? h('span', { class: 'chip' }, icono('agenda'), L.tiempo) : null,
+          L.cuando ? h('span', { class: 'chip' }, icono('der'), L.cuando) : null,
+          L.skill ? h('span', { class: 'chip acad-skill' }, icono('terminal'), L.skill) : null),
+        h('p', { class: 'chico suave acad-p-nota', text: `${P.length - 2} pantallas cortas. Andá a tu ritmo.` }),
+      ];
+    }
+    if (p.tipo === 'final') {
+      const hecho = aprendidos().has(clave);
+      const irSig = sig && !sig.pronto ? '#/work/paso/' + sig.id : '#/work/academia';
+      const txtSig = sig && !sig.pronto ? `Ya lo aprendí · ir al paso ${sig.n}` : 'Ya lo aprendí · volver a la academia';
+      return [
+        h('span', { class: 'acad-num grande ok', 'aria-hidden': 'true' }, icono('check')),
+        h('span', { class: 'acad-eti', text: 'Antes de seguir' }),
+        h('h2', { class: 'acad-p-tit', text: '¿Salió todo bien?' }),
+        h('p', { class: 'acad-p-txt', text: 'Tildá lo que ya tenés.' }),
+        h('ul', { class: 'acad-tildes' }, (L.checks || []).map((c) => h('li', {}, h('label', {}, h('input', { type: 'checkbox' }), h('span', {}, rico(c)))))),
+        L.errores?.length ? h('details', { class: 'acad-mas' }, h('summary', { text: 'Errores típicos' }),
+          h('ul', { class: 'acad-errores' }, L.errores.map((x) => h('li', {}, rico(x))))) : null,
+        h('div', { class: 'acad-botones' },
+          h('a', { class: 'btn', href: irSig, onclick: () => { marcarAprendido(clave, true); localStorage.removeItem(clavePos()); } }, icono('check'), txtSig),
+          hecho ? h('button', { class: 'btn sec', type: 'button', onclick: (ev) => { marcarAprendido(clave, false); ev.currentTarget.remove(); aviso('Lo desmarcaste.'); } }, 'Desmarcar como aprendido') : null),
+      ];
+    }
+    return [
+      h('span', { class: 'acad-num grande' + (p.duenos ? ' oro' : ''), 'aria-hidden': 'true', text: String(i) }),
+      h('span', { class: 'acad-eti', text: p.eti || '' }),
+      h('h2', { class: 'acad-p-tit', text: p.t }),
+      p.d ? h('p', { class: 'acad-p-txt' }, rico(p.d)) : null,
+      p.lista ? h('ul', { class: 'acad-filas' }, p.lista.map(([a, b]) => h('li', {}, h('strong', {}, rico(a)), h('span', {}, rico(b))))) : null,
+      p.mensajes ? h('div', { class: 'acad-guiones' }, p.mensajes.map((m) => h('div', { class: 'acad-msj' },
+        h('div', { class: 'acad-msj-cab' }, h('span', { class: 'chico', text: m.t }), copiarBoton(m.txt, 'Mensaje copiado. Cambiá lo que está entre < >.', 'btn sec mini')),
+        h('p', { text: m.txt })))) : null,
+      p.objeciones ? h('div', { class: 'acad-objeciones' }, p.objeciones.map(([o, r]) => h('details', {}, h('summary', { text: o }), h('p', { text: r })))) : null,
+      p.prompt ? cajaPrompt(p.prompt) : null,
+      p.cmd ? bloqueCodigo(p.cmd, 'En la terminal, dentro de la carpeta') : null,
+      p.drive ? h('div', { class: 'acad-botones' }, botonDescarga(p.drive)) : null,
+      p.maestro ? h('div', { class: 'alerta-oro acad-maestro' },
+        h('div', { class: 'acad-botones' },
+          h('button', { class: 'btn btn-oro', type: 'button', onclick: () => copiar(PROMPT_MAESTRO, 'Prompt maestro copiado. Pegalo como primer mensaje en tu IA.') }, icono('copiar'), 'Copiar el prompt maestro')),
+        h('details', {}, h('summary', { text: 'Ver el prompt maestro' }), h('pre', { class: 'pilar-prompt-txt', tabindex: '0', text: PROMPT_MAESTRO }))) : null,
+      p.estudio ? h('div', { class: 'acad-botones' }, h('a', { class: 'btn sec', href: '#/work/redes/motion/estudio' }, icono('crear'), 'Abrir el estudio de personajes')) : null,
+      p.ojo ? h('p', { class: 'acad-ojo' + (p.duenos ? ' duenos' : '') }, icono(p.duenos ? 'candado' : 'campana'), h('span', {}, rico(p.ojo))) : null,
+      p.mas ? h('details', { class: 'acad-mas' }, h('summary', { text: 'Ver más' }), h('p', {}, rico(p.mas))) : null,
+    ];
+  }
+
+  const cuerpo = h('div', { class: 'acad-pantalla-cuerpo', 'aria-live': 'polite' });
+  const contador = h('span', { class: 'acad-contador chico suave' });
+  const barra = h('div', { class: 'acad-barra' });
+  const indice = h('ol', { class: 'acad-indice', 'aria-label': 'Pantallas de esta lección' });
+  const btnAnt = h('button', { class: 'btn sec', type: 'button', onclick: () => ir(k - 1) }, icono('izq'), 'Anterior');
+  const btnSig = h('button', { class: 'btn', type: 'button', onclick: () => ir(k + 1) });
+  const tarjeta = h('section', { class: 'acad-pantalla' + (L.oro ? ' oro' : ''), tabindex: '-1' }, cuerpo, h('div', { class: 'acad-pie' }, btnAnt, btnSig));
+
+  function ir(nuevo, primera) {
+    if (nuevo < 0 || nuevo >= P.length) return;
+    k = nuevo;
+    const p = P[k];
+    poner(cuerpo, dibujarPantalla(p, k));
+    tarjeta.classList.toggle('final', p.tipo === 'final');
+    contador.textContent = `${k + 1} de ${P.length}`;
+    poner(barra, P.map((x, j) => h('button', { type: 'button', class: j < k ? 'visto' : j === k ? 'actual' : '', 'aria-label': `Ir a ${j + 1}: ${x.t}`, title: x.t, onclick: () => ir(j) }, h('i'))));
+    poner(indice, P.map((x, j) => h('li', {}, h('button', { type: 'button', class: (j === k ? 'actual' : '') + (j < k ? ' visto' : ''), 'aria-current': j === k ? 'step' : null, onclick: () => ir(j) },
+      h('span', { class: 'acad-indice-n', 'aria-hidden': 'true' }, j < k ? icono('check') : x.tipo === 'intro' ? '·' : x.tipo === 'final' ? '✓' : String(j)), h('span', { text: x.t })))));
+    btnAnt.style.visibility = k > 0 ? 'visible' : 'hidden';
+    btnSig.hidden = p.tipo === 'final';
+    poner(btnSig, k === 0 ? 'Empezar' : 'Siguiente', icono('der'));
+    history.replaceState(null, '', `#/work/${tipo}/${L.id}${k ? '/' + k : ''}`);
+    if (k > 0 && p.tipo !== 'final') localStorage.setItem(clavePos(), JSON.stringify({ clave: `${tipo}/${L.id}`, k }));
+    if (!primera) {
+      const arriba = $main.getBoundingClientRect().top + window.scrollY - 8;
+      if (window.scrollY > arriba) window.scrollTo({ top: arriba, behavior: 'smooth' });
+      tarjeta.focus({ preventScroll: true });
+    }
+  }
+  // Flechas del teclado (si no está escribiendo en un campo).
+  const teclas = (ev) => {
+    if (!document.body.contains(tarjeta)) { document.removeEventListener('keydown', teclas); return; }
+    if (ev.target.closest?.('input, textarea, select, [contenteditable]') || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+    if (ev.key === 'ArrowRight') ir(k + 1); else if (ev.key === 'ArrowLeft') ir(k - 1);
+  };
+  document.addEventListener('keydown', teclas);
 
   poner($main,
     h('div', { class: 'acad-cabeza' + (L.oro ? ' oro' : '') },
       h('a', { class: 'btn sec mini', href: '#/work/academia' }, icono('volver'), 'Academia'),
-      h('span', { class: 'acad-eti', text: tipo === 'paso' ? (L.n === 0 ? 'Antes de todo · Paso 0' : `Paso ${L.n} de ${A.PASOS.filter((p) => !p.pronto).length - 1}`) : 'Crear contenido para redes' }),
-      h('h1', { text: L.titulo }),
-      h('p', { class: 'suave', text: L.bajada }),
-      h('div', { class: 'acad-chips' },
-        L.skill ? h('span', { class: 'chip acad-skill' }, icono('terminal'), L.skill) : null,
-        L.tiempo ? h('span', { class: 'chip' }, icono('registro'), L.tiempo) : null,
-        L.carpeta ? h('span', { class: 'chip' }, icono('carpeta'), L.carpeta) : null)),
-    h('div', { class: 'acad-leccion' },
-      h('div', { class: 'acad-principal' }, principal),
-      h('aside', { class: 'acad-lado', 'aria-label': 'Prompt y repaso' }, promptCaja, extra)));
+      h('div', { class: 'acad-cabeza-txt' }, h('span', { class: 'acad-eti', text: etiLeccion }), h('h1', { text: L.titulo })),
+      contador),
+    barra,
+    h('div', { class: 'acad-recorrido' }, h('aside', { class: 'acad-lado' }, indice), tarjeta));
+  ir(k, true);
 }
 
 // ------------------------------------------------------------------

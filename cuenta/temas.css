@@ -518,6 +518,13 @@ select option { background: var(--superficie-max); color: var(--tinta); }
   .red-sumar { padding: 14px; }
   .personas { grid-auto-rows: auto; }
 }
+/* Tablet parada (2026-12-04): la Red no entra en dos columnas al lado del menú; va como en el celular. */
+@media (min-width: 761px) and (max-width: 1000px) {
+  .red-wa { grid-template-columns: minmax(0, 1fr); }
+  .red-wa:not(.con-panel) .red-derecha { display: none; }
+  .red-wa.con-panel .red-col { display: none; }
+  .red-wa .solo-celu { display: inline-flex; }
+}
 .red-sumar .personas { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
 .red-sumar .persona-cab .banner { aspect-ratio: auto; height: 84px; }
 .persona-cuerpo > p:nth-of-type(2) { display: flex; flex-wrap: nowrap; gap: 4px; overflow: hidden; }
