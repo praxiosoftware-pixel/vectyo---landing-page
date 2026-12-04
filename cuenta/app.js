@@ -637,37 +637,77 @@ function marcarNav() {
   });
 }
 // ------------------------------------------------------------------
-// Transición entre secciones
-//   1. Salida: lo que está en pantalla se corre y se desvanece hacia un costado.
-//   2. Si la carga tarda, una cinta de luz recorre el borde de arriba.
-//   3. Llegada: la sección nueva se arma por partes (bloques, y adentro tarjetas y filas en cascada).
-// Solo al cambiar de sección (no al refrescar la misma) y nunca con "reducir animaciones".
+// Transiciones: cada cambio se anima según lo que pasa de verdad.
+//   · Abrir (una ficha de cliente, un perfil): la tarjeta tocada se agranda hasta ocupar la vista
+//     y adentro aparece el detalle. Si no hubo tarjeta (p. ej. desde el +), el detalle sube apenas.
+//   · Volver (de la ficha a la lista): el detalle se encoge hasta su tarjeta, que se marca un instante.
+//   · Otra sección del menú: fundido corto, sin desplazamientos.
+//   · Dentro de la misma sección (chats, filtros, ranking): sin animación de página.
+// Si la carga tarda, una cinta de luz recorre el borde de arriba. Nunca con "reducir animaciones".
 // ------------------------------------------------------------------
 const sinMovimiento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SUAVE = 'cubic-bezier(.2, .8, .2, 1)';
+const PIEZA_TOCADA = '.tarjeta, .personas > *, .lista > li, tr, .podio-persona, .chat-fila, .ranking-fila';
 let rutaPrevia = null;
-function ordenSeccion(seccion) {
-  const s = { cliente: 'clientes', plata: 'finanzas', analytics: 'finanzas', persona: 'red', amigo: 'red' }[seccion] || seccion;
-  const i = secciones().findIndex(([href]) => href === '#/' + s);
-  return i < 0 ? 0 : i + (seccion === 'cliente' || seccion === 'persona' ? .5 : 0);
+let origenToque = null;
+// Se guarda lo que se tocó (y dónde estaba) antes de que la vista se desarme.
+document.addEventListener('click', (ev) => {
+  const a = ev.target.closest?.('a[href^="#/"]');
+  if (!a || !$main?.contains(a)) { origenToque = null; return; }
+  let el = a.closest(PIEZA_TOCADA) || a;
+  if (el.getBoundingClientRect().height > innerHeight * .6) el = a;
+  origenToque = { rect: el.getBoundingClientRect(), radio: getComputedStyle(el).borderRadius, t: performance.now() };
+}, true);
+function profundidad(clave) {
+  const [, s, id] = clave.split('/');
+  return ['cliente', 'persona', 'amigo'].includes(s) && id ? 1 : 0;
 }
-function salidaContenido(dir) {
+function tipoTransicion(antes, ahora) {
+  if (antes == null) return 'primera';
+  if (antes === ahora) return 'nada';
+  const pa = profundidad(antes), pb = profundidad(ahora);
+  if (pb > pa) return 'abrir';
+  if (pb < pa) return 'volver';
+  return (antes.split('/')[1] || 'clientes') === (ahora.split('/')[1] || 'clientes') ? 'misma' : 'seccion';
+}
+// Caja donde va a quedar el contenido (ancho real de la columna, desde arriba de la vista).
+function cajaContenido() {
+  const ref = ($main.firstElementChild || $main).getBoundingClientRect();
+  const cs = getComputedStyle($main);
+  const arriba = Math.max(0, $main.getBoundingClientRect().top + scrollY) + parseFloat(cs.paddingTop);
+  const top = Math.min(arriba, innerHeight * .4);
+  return { left: ref.left, top, width: ref.width, height: Math.max(120, innerHeight - top - 24) };
+}
+function fantasma(desde, radio) {
+  const f = h('div', { class: 'fantasma-vista', 'aria-hidden': 'true' });
+  Object.assign(f.style, { left: desde.left + 'px', top: desde.top + 'px', width: desde.width + 'px', height: desde.height + 'px', borderRadius: radio || '18px' });
+  document.body.append(f);
+  return f;
+}
+const marco = (r) => ({ left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+function desvanecer(ms) {
   const hijos = [...$main.children];
-  if (!hijos.length) return Promise.resolve();
-  return Promise.all(hijos.map((el, i) => el.animate(
-    [{ opacity: 1, transform: 'none', filter: 'blur(0)' }, { opacity: 0, transform: `translateX(${-28 * dir}px) scale(.985)`, filter: 'blur(6px)' }],
-    { duration: 210, delay: Math.min(i, 4) * 18, easing: 'cubic-bezier(.4, 0, 1, 1)', fill: 'forwards' }).finished.catch(() => {})));
+  return Promise.all(hijos.map((el) => el.animate([{ opacity: 1 }, { opacity: 0 }],
+    { duration: ms, easing: 'ease-out', fill: 'forwards' }).finished.catch(() => {})));
 }
-// Cascada de llegada: cada bloque de la sección y, adentro, tarjetas, filas y paneles.
-function entradaContenido(dir) {
-  const piezas = [];
-  [...$main.children].forEach((bloque) => {
-    piezas.push(bloque);
-    bloque.querySelectorAll(':scope .tarjetas > *, :scope .personas > *, :scope .lista > li, :scope .kpis > *, :scope .red-hoja-cuerpo > *, :scope .mapa-lado > *')
-      .forEach((x, i) => { if (i < 18) piezas.push(x); });
-  });
-  piezas.forEach((el, i) => el.animate(
-    [{ opacity: 0, transform: `translate(${22 * dir}px, 14px) scale(.985)`, filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }],
-    { duration: 460, delay: 40 + Math.min(i, 22) * 32, easing: 'cubic-bezier(.2, .8, .2, 1)', fill: 'backwards' }));
+function aparecer(modo) {
+  [...$main.children].forEach((el, i) => el.animate(modo === 'subir'
+    ? [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }]
+    : [{ opacity: 0 }, { opacity: 1 }],
+  { duration: modo === 'subir' ? 280 : 220, delay: (modo === 'fundir-tarde' ? 90 : 0) + Math.min(i, 3) * 24, easing: SUAVE, fill: 'backwards' }));
+}
+// Volver: el detalle se encoge hasta la tarjeta de donde salió, y la tarjeta se marca.
+function encogerHasta(previa, desde) {
+  const a = $main.querySelector(`a[href="${CSS.escape(previa)}"]`);
+  if (!a) return;
+  const el = a.closest(PIEZA_TOCADA) || a;
+  let r = el.getBoundingClientRect();
+  if (r.bottom > innerHeight || r.top < 0) { el.scrollIntoView({ block: 'center' }); r = el.getBoundingClientRect(); }
+  const f = fantasma(desde, '18px');
+  f.animate([{ ...marco(desde), opacity: .9 }, { ...marco(r), borderRadius: getComputedStyle(el).borderRadius, opacity: .25 }],
+    { duration: 320, easing: SUAVE, fill: 'forwards' }).finished.catch(() => {}).finally(() => f.remove());
+  el.animate([{ boxShadow: '0 0 0 0 rgb(0 0 0 / 0)' }, { boxShadow: '0 0 0 3px var(--acento)', offset: .45 }, { boxShadow: '0 0 0 0 rgb(0 0 0 / 0)' }],
+    { duration: 900, delay: 220, easing: 'ease-out' });
 }
 
 async function ruta() {
@@ -677,17 +717,25 @@ async function ruta() {
   const [, seccionCruda, id, id2] = location.hash.split('?')[0].split('/');
   const seccion = seccionCruda || 'clientes';
   const clave = location.hash.split('?')[0] || '#/clientes';
-  const animar = !sinMovimiento() && clave !== rutaPrevia;
-  const primera = rutaPrevia == null;
-  const dir = primera ? 1 : (ordenSeccion(seccion) >= ordenSeccion(rutaPrevia.split('/')[1] || 'clientes') ? 1 : -1);
+  const previa = rutaPrevia;
+  const tipo = sinMovimiento() ? 'nada' : tipoTransicion(previa, clave);
+  const origen = origenToque && performance.now() - origenToque.t < 1500 ? origenToque : null;
+  origenToque = null;
   rutaPrevia = clave;
   chatAbierto = null; redActiva = null;
   document.body.dataset.vista = seccion === 'red' && id === 'chat' ? 'chat' : seccion;
   marcarNav();
   if (seccion === 'work' && avisosWork) { avisosWork = 0; pintarAvisosWork(); }
-  let cinta = null;
-  if (animar && !primera) {
-    await salidaContenido(dir);
+  let cinta = null, fant = null, cajaVieja = null;
+  if (tipo === 'abrir' || tipo === 'volver' || tipo === 'seccion') {
+    if (tipo === 'volver') cajaVieja = cajaContenido();
+    if (tipo === 'abrir' && origen) {
+      // La tarjeta tocada crece hasta ocupar la columna mientras lo de atrás se apaga.
+      const destino = cajaContenido();
+      fant = fantasma(origen.rect, origen.radio);
+      fant.animate([marco(origen.rect), { ...marco(destino), borderRadius: '22px' }], { duration: 340, easing: SUAVE, fill: 'forwards' });
+    }
+    await desvanecer(tipo === 'seccion' ? 110 : 150);
     cinta = h('div', { class: 'cinta-datos', 'aria-hidden': 'true' });
     document.body.append(cinta);
   }
@@ -712,7 +760,13 @@ async function ruta() {
   }
   cinta?.remove();
   window.scrollTo(0, 0);
-  if (animar) entradaContenido(dir);
+  if (tipo === 'abrir') {
+    aparecer(fant ? 'fundir-tarde' : 'subir');
+    if (fant) { const f = fant; f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, delay: 60, easing: 'ease-out', fill: 'forwards' }).finished.catch(() => {}).finally(() => f.remove()); }
+  } else if (tipo === 'volver') {
+    aparecer('fundir');
+    if (previa) encogerHasta(previa, cajaVieja);
+  } else if (tipo === 'seccion' || tipo === 'primera') aparecer('fundir');
 }
 addEventListener('hashchange', ruta);
 
@@ -3321,7 +3375,7 @@ async function vistaWorkNow() {
     } });
   const nuevo = inp('nuevo', '', { placeholder: 'Algo chico para hacer…', maxlength: 200, 'aria-label': 'Nueva tarea del checklist', autocomplete: 'off' });
   const formNuevo = h('form', { class: 'check-nuevo', novalidate: true },
-    nuevo, h('button', { class: 'btn', type: 'submit' }, icono('mas'), 'Agregar'));
+    nuevo, h('button', { class: 'btn btn-icono', type: 'submit', 'aria-label': 'Agregar al checklist', title: 'Agregar' }, icono('mas')));
   formNuevo.addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const titulo = nuevo.value.trim();
@@ -3896,7 +3950,7 @@ async function vistaMapa() {
 
   poner($main,
     h('div', { class: 'encabezado' }, h('h1', { text: 'Mapa de la web' }),
-      h('a', { class: 'btn sec', href: 'https://vectyo-landing-page.vercel.app/trabajos.html', target: '_blank', rel: 'noopener noreferrer' }, icono('web'), 'Ver en la web')),
+      h('a', { class: 'btn sec', href: 'https://www.vectyo.com/trabajos.html', target: '_blank', rel: 'noopener noreferrer' }, icono('web'), 'Ver en la web')),
     h('p', { class: 'suave bloque', text: 'Lo que publicás acá aparece al instante en el globo de la página Clientes de la web.' }),
     h('div', { class: 'mapa-layout' },
       h('section', { class: 'mapa-caja vidrio' }, lienzo, ayuda),

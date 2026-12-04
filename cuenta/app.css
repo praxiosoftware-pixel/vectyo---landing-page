@@ -533,7 +533,7 @@ body[data-vista="work"] main { max-width: 1600px; }
 .bolsa-vencida { color: var(--mal); font-weight: 600; }
 .bolsa-vacia { padding: 14px 6px; text-align: center; border: 1px dashed var(--linea); border-radius: 12px; margin: 0; }
 .chip.td-en_revision { background: var(--alerta-fondo); color: var(--alerta); }
-.chip.td-cambios { background: rgb(200 60 60 / .14); color: #b3261e; }
+.chip.td-cambios { background: var(--mal-fondo); color: var(--mal); }
 .chip.td-disponible { background: var(--acento-suave); color: var(--acento); }
 
 .work-lado .cal { padding: 14px; }
@@ -619,7 +619,7 @@ i.ev-cliente { background: var(--alerta); }
 .chip.td-pendiente { background: rgb(var(--neutro-rgb) / .14); }
 .chip.td-en_curso, .chip.td-nueva { background: var(--acento-suave); color: var(--acento); }
 .chip.td-terminada { background: var(--bien-fondo); color: var(--bien); }
-.chip.td-alta { background: rgb(200 60 60 / .14); color: #b3261e; }
+.chip.td-alta { background: var(--mal-fondo); color: var(--mal); }
 .td-para { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
 .td-todos { padding-bottom: 6px; border-bottom: 1px solid var(--linea); }
 dialog.dlg-ancho { width: min(760px, calc(100% - 20px)); }
@@ -698,12 +698,12 @@ a.enl:hover { border-color: var(--acento); }
 
 /* Organigrama v0.1 (solo Juan) */
 body[data-vista="organigrama"] .fab { display: none; }
-.org-exclusivo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0 0 14px; padding: 12px 16px; border-radius: 16px;
+.org-exclusivo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0 auto 14px; padding: 12px 16px; border-radius: 16px;
   background: var(--acento-suave); color: var(--acento); box-shadow: inset 0 0 0 1px var(--acento); }
 .org-exclusivo .ico { width: 20px; height: 20px; }
 .org-exclusivo strong { font-size: 1rem; }
 .org-exclusivo span { color: var(--tinta); opacity: .85; }
-.org-estado.error { color: #b3261e; }
+.org-estado.error { color: var(--mal); }
 .org-editor { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 14px; align-items: start; }
 .org-zona { display: grid; gap: 8px; min-width: 0; }
 .org-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -1078,3 +1078,7 @@ dialog.dlg-tarea { width: min(940px, calc(100% - 20px)); }
 .red-col .red-col-cab > input { flex: 1 1 100%; }
 .red-col-botones .btn { flex: 1; justify-content: center; }
 .red-col-botones { flex: 1 1 100%; }
+
+/* Transición "abrir/volver": la tarjeta tocada que crece hasta la vista (o se encoge de vuelta) */
+.fantasma-vista { position: fixed; z-index: 40; pointer-events: none; background: var(--superficie-fuerte);
+  box-shadow: var(--sombra-alta), inset 0 0 0 1px var(--linea); backdrop-filter: blur(6px); }
