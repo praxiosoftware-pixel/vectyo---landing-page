@@ -112,6 +112,10 @@ const ICONOS = {
   terminal: 'M3 5h18v14H3z|M7 10l3 2-3 2|M12 15h5',
   mano: 'M8 13V5.5a1.5 1.5 0 0 1 3 0V11|M11 10V4.5a1.5 1.5 0 0 1 3 0V11|M14 10.5V6a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-7 7h-.5a6 6 0 0 1-4.6-2.2L3 15.5a1.5 1.5 0 0 1 2.3-1.9L8 16',
   lupa: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z|M20 20l-4-4',
+  play: 'M8 5.5v13l10.5-6.5z',
+  pausa: 'M8 5.5v13M16 5.5v13',
+  crear: 'M4 20 14.5 9.5|M13 8l3 3|M17.5 3v3|M16 4.5h3|M20.5 8.5v2.5|M19.25 9.75h2.5|M9.5 3.5v2.5|M8.25 4.75h2.5',
+  descargar: 'M12 4v11|M7 10l5 5 5-5|M5 20h14',
 };
 function icono(nombre) {
   return s('svg', { class: 'ico', viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' },
@@ -561,9 +565,13 @@ function vigilarInactividad() {
 // Marco y rutas
 // ------------------------------------------------------------------
 let $main;
+let mapaFueraDeTabbar = false;
+const puedeCrear = () => esAdmin() || yo?.rol === 'equipo';
 function secciones() {
   if (esCliente()) return [['#/empresa', 'Mi empresa', 'clientes'], ['#/chat', 'Chat con Vectyo', 'enviar']];
-  const l = [['#/clientes', 'Clientes', 'clientes'], ['#/work', 'Work Now', 'agenda'], ['#/finanzas', 'Finanzas', 'finanzas']];
+  const l = [['#/clientes', 'Clientes', 'clientes'], ['#/work', 'Work Now', 'agenda']];
+  if (puedeCrear()) l.push(['#/crear', 'Crear', 'crear']); // solo el equipo (y el admin)
+  l.push(['#/finanzas', 'Finanzas', 'finanzas']);
   if (esAdmin()) l.push(['#/mapa', 'Mapa', 'mapa'], ['#/registro', 'Registro', 'registro']);
   // Secciones exclusivas de una cuenta (SQL 23 y 24): el organigrama es solo de Juan Manuel.
   if (tieneExclusivo('organigrama')) l.push(['#/organigrama', 'Organigrama', 'organigrama']);
@@ -582,8 +590,10 @@ function entrarAlPanel(destino) {
 function armarMarco() {
   const links = secciones();
   const nav = h('nav', { class: 'nav', 'aria-label': 'Secciones' }, links.map(([href, t, ic]) => h('a', { href, title: t }, icono(ic), h('span', { class: 'nav-txt', text: t }))));
-  // En el celular entran hasta 6: si sobran, se va Registro (queda en el menú de la foto).
-  const enTabbar = links.length > 6 ? links.filter(([href]) => href !== '#/registro') : links;
+  // En el celular entran hasta 6: si sobran, se van Registro y después Mapa (quedan en el menú de la foto).
+  let enTabbar = links;
+  for (const fuera of ['#/registro', '#/mapa']) if (enTabbar.length > 6) enTabbar = enTabbar.filter(([href]) => href !== fuera);
+  mapaFueraDeTabbar = links.some(([href]) => href === '#/mapa') && !enTabbar.some(([href]) => href === '#/mapa');
   const tabbar = h('nav', { class: 'tabbar', 'aria-label': 'Secciones' }, enTabbar.map(([href, t, ic]) => h('a', { href, title: t }, icono(ic), h('span', { class: 'tab-txt', text: t }))));
   $main = h('main', { id: 'contenido' });
   poner($app, 
@@ -604,6 +614,7 @@ function menuUsuario() {
     esCliente() ? h('a', { href: '#/empresa', role: 'menuitem' }, icono('clientes'), 'Mi empresa')
       : h('a', { href: '#/perfil', role: 'menuitem' }, icono('perfil'), 'Mi perfil'),
     esAdmin() ? h('a', { href: '#/registro', role: 'menuitem', class: 'solo-celu' }, icono('registro'), 'Registro') : null,
+    mapaFueraDeTabbar ? h('a', { href: '#/mapa', role: 'menuitem', class: 'solo-celu' }, icono('mapa'), 'Mapa') : null,
     h('button', { type: 'button', role: 'menuitem', class: 'salir', onclick: () => salir() }, icono('salir'), 'Salir'),
   ].filter(Boolean);
   const menu = h('div', { class: 'menu-usuario', role: 'menu', hidden: true },
@@ -714,6 +725,7 @@ async function ruta() {
   if (!yo || !$main) return;
   if (typeof mapaPanel !== 'undefined' && mapaPanel) { try { mapaPanel.remove(); } catch { /* nada */ } mapaPanel = null; }
   if (organigramaActivo) { const o = organigramaActivo; organigramaActivo = null; o.cerrar().catch(() => {}); }
+  if (personajeActivo) { const p = personajeActivo; personajeActivo = null; p.cerrar(); }
   const [, seccionCruda, id, id2] = location.hash.split('?')[0].split('/');
   const seccion = seccionCruda || 'clientes';
   const clave = location.hash.split('?')[0] || '#/clientes';
@@ -744,6 +756,7 @@ async function ruta() {
     if (esCliente()) await vistaPortal(seccion === 'chat' ? 'chat' : 'empresa');
     else if (seccion === 'cliente' && id) await vistaFicha(decodeURIComponent(id));
     else if (seccion === 'work') await vistaWorkNow();
+    else if (seccion === 'crear' && puedeCrear()) await vistaCrear(id);
     else if (['finanzas', 'plata', 'analytics'].includes(seccion)) await vistaFinanzas();
     else if (seccion === 'mapa' && esAdmin()) await vistaMapa();
     else if (seccion === 'registro' && esAdmin()) await vistaRegistro();
@@ -4236,6 +4249,182 @@ async function vistaRegistro() {
           h('td', { text: `${ACC[r.accion] || r.accion} ${TAB[r.tabla] ?? r.tabla}`.trim() }),
           h('td', { class: 'chico suave', text: resumen(r) }))))) :
         h('p', { class: 'suave', text: 'Sin registros todavía.' })));
+}
+
+// ------------------------------------------------------------------
+// Crear (solo equipo y admin). Por ahora tiene Motion graphics → Personaje: se elige uno de los
+// 7 personajes 3D y se le cambian colores y accesorios. La remera es siempre negra con la marca.
+// La elección se guarda en esta compu (localStorage, por cuenta). "Prompts disponibles" viene después.
+// El visor 3D está en personaje.js y se carga solo al abrir esta pantalla.
+// ------------------------------------------------------------------
+let personajeActivo = null;
+async function vistaCrear(sub) {
+  if (sub !== 'motion') {
+    poner($main,
+      h('div', { class: 'encabezado' }, h('h1', {}, 'Crear')),
+      h('p', { class: 'suave crear-intro', text: 'Las herramientas del equipo para producir contenido de Vectyo.' }),
+      h('div', { class: 'crear-grilla' },
+        h('a', { class: 'tarjeta crear-tarjeta', href: '#/crear/motion' },
+          h('span', { class: 'crear-ico' }, icono('crear')),
+          h('strong', { text: 'Motion graphics' }),
+          h('span', { class: 'suave chico', text: 'Elegí el personaje de Vectyo y ajustalo. Pronto, los prompts para hacer los videos.' })),
+        h('div', { class: 'tarjeta crear-tarjeta crear-pronto', 'aria-disabled': 'true' },
+          h('span', { class: 'crear-ico' }, icono('mas')),
+          h('strong', { text: 'Más herramientas' }), h('span', { class: 'chip', text: 'Próximamente' }))));
+    return;
+  }
+
+  const { montarPersonaje, PERSONAJES, MUESTRAS, ACCESORIOS, EXPRESIONES } = await import('./personaje.js');
+  const CLAVE = 'vy-personaje-' + yo.id;
+  let guardado = null;
+  try { guardado = JSON.parse(localStorage.getItem(CLAVE) || 'null'); } catch { guardado = null; }
+  const base = (id) => PERSONAJES.find((p) => p.id === id) || PERSONAJES[0];
+  let actual = guardado && base(guardado.id).id === guardado.id ? { ...base(guardado.id), ...guardado } : { ...base('E') };
+
+  const visor = h('div', { class: 'crear-visor' });
+  const lista = h('div', { class: 'crear-lista', role: 'listbox', 'aria-label': 'Personajes' });
+  const controles = h('div', { class: 'crear-controles' });
+  const nombreTxt = h('strong', { class: 'crear-nombre' });
+  const tituloIzq = h('h2', { text: 'Personajes' });
+  const tituloDer = h('h2', { text: 'Modificar' });
+  let modo = 'personaje';
+  const pestana = (id, txt) => h('button', { class: 'crear-pestana', type: 'button', role: 'tab', 'data-modo': id, text: txt,
+    onclick: () => cambiarModo(id) });
+  const pestanas = [pestana('personaje', 'Personaje'), pestana('expresiones', 'Expresiones')];
+
+  poner($main,
+    h('div', { class: 'encabezado' },
+      h('a', { class: 'btn sec mini', href: '#/crear' }, icono('volver'), 'Crear'),
+      h('h1', {}, 'Motion graphics')),
+    h('div', { class: 'crear-pestanas', role: 'tablist' },
+      pestanas,
+      h('button', { class: 'crear-pestana', type: 'button', role: 'tab', 'aria-selected': 'false', disabled: true },
+        'Prompts disponibles ', h('span', { class: 'chip', text: 'Próximamente' }))),
+    h('div', { class: 'crear-estudio' },
+      h('section', { class: 'panel crear-col' }, tituloIzq, lista),
+      h('section', { class: 'crear-escena' }, visor,
+        h('div', { class: 'crear-pie' }, nombreTxt, h('span', { class: 'suave chico', text: 'Arrastrá para girarlo · rueda para acercar · doble clic para que gire solo' }))),
+      h('section', { class: 'panel crear-col' }, tituloDer, controles)));
+
+  const vista = await montarPersonaje(visor, actual);
+  if (!visor.isConnected) { vista.cerrar(); return; } // se cambió de sección mientras cargaba
+  personajeActivo = vista;
+
+  const refrescar = () => { vista.actualizar(actual); nombreTxt.textContent = (actual.alias || actual.nombre) + ' · ' + actual.id; };
+
+  function pintarLista() {
+    poner(lista, PERSONAJES.map((p) => h('button', {
+      type: 'button', role: 'option', class: 'crear-opcion' + (p.id === actual.id ? ' activa' : ''), 'aria-selected': String(p.id === actual.id),
+      onclick: () => { actual = guardado?.id === p.id ? { ...p, ...guardado } : { ...p }; pintarLista(); pintarControles(); refrescar(); },
+    },
+    h('span', { class: 'crear-letra', text: p.id }),
+    h('span', { class: 'crear-opcion-txt' }, h('strong', { text: p.nombre }), h('span', { class: 'chico suave', text: p.texto })),
+    guardado?.id === p.id ? h('span', { class: 'chip', text: 'Tuyo' }) : null)));
+  }
+
+  function filaColor(clave, titulo) {
+    const color = h('input', { type: 'color', value: actual[clave], 'aria-label': titulo + ': color a elección',
+      oninput: (ev) => { actual[clave] = ev.target.value; marcar(); refrescar(); } });
+    const muestras = MUESTRAS[clave].map((c) => {
+      const b = h('button', { type: 'button', class: 'muestra-color', title: c, 'aria-label': `${titulo} ${c}`,
+        onclick: () => { actual[clave] = c; color.value = c; marcar(); refrescar(); } });
+      b.style.background = c; // por JS: la CSP no deja atributos style
+      return b;
+    });
+    const marcar = () => muestras.forEach((b) => b.classList.toggle('activa', b.title.toLowerCase() === String(actual[clave]).toLowerCase()));
+    marcar();
+    return h('div', { class: 'campo crear-color' }, h('span', { class: 'suave chico', text: titulo }), h('div', { class: 'muestras' }, muestras, color));
+  }
+
+  function pintarControles() {
+    const alias = h('input', { type: 'text', value: actual.alias || '', maxlength: 30, placeholder: actual.nombre, 'aria-label': 'Nombre del personaje',
+      oninput: (ev) => { actual.alias = ev.target.value.trim(); refrescar(); } });
+    const accesorios = actual.elaborado ? h('div', { class: 'campo' }, h('span', { class: 'suave chico', text: 'Accesorios' }),
+      h('div', { class: 'crear-checks' }, ACCESORIOS.map(([k, t]) => h('label', { class: 'check' },
+        h('input', { type: 'checkbox', checked: !!actual[k], onchange: (ev) => { actual[k] = ev.target.checked; refrescar(); } }), h('span', { text: t })))))
+      : h('p', { class: 'chico suave', text: 'Los accesorios se cambian en los personajes E, F y G.' });
+    poner(controles,
+      h('label', { class: 'campo' }, h('span', { class: 'suave chico', text: 'Nombre del personaje' }), alias),
+      filaColor('piel', 'Piel'), filaColor('pelo', 'Pelo y barba'), filaColor('pantalon', 'Pantalón'), filaColor('zapato', 'Zapatillas'),
+      accesorios,
+      h('div', { class: 'crear-fijo', role: 'note' }, icono('candado'), h('span', { text: 'La remera no se cambia: siempre negra, con el logo adelante y VECTYO en la espalda.' })),
+      h('div', { class: 'crear-botones' },
+        h('button', { class: 'btn', type: 'button', onclick: () => {
+          guardado = { ...actual }; localStorage.setItem(CLAVE, JSON.stringify(guardado)); pintarLista();
+          aviso('Guardado como tu personaje (en esta compu).');
+        } }, icono('check'), 'Guardar como mi personaje'),
+        h('button', { class: 'btn sec', type: 'button', onclick: () => { actual = { ...base(actual.id) }; pintarControles(); refrescar(); } }, 'Volver a como venía'),
+        h('button', { class: 'btn sec', type: 'button', onclick: () => {
+          vista.frente();
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            const a = h('a', { href: vista.foto(), download: `personaje-vectyo-${actual.id}.png` }); a.click();
+          }));
+        } }, icono('descargar'), 'Descargar imagen')));
+  }
+
+  // ---- Expresiones: galería animada (el personaje es la identidad; el entorno del video es libre) ----
+  let exprActual = 'reposo', reproduciendo = false, vel = 1;
+  const tarjetas = new Map();
+  function marcarExpresion(id) {
+    exprActual = id;
+    tarjetas.forEach((b, k) => { b.classList.toggle('activa', k === id); b.setAttribute('aria-selected', String(k === id)); });
+    const e = EXPRESIONES.find((x) => x.id === id);
+    nombreTxt.textContent = (actual.alias || actual.nombre) + ' · ' + (e ? e.nombre : '');
+  }
+  function pintarExpresiones() {
+    tarjetas.clear();
+    poner(lista, h('div', { class: 'crear-expresiones' }, EXPRESIONES.map((e, i) => {
+      const b = h('button', { type: 'button', role: 'option', class: 'crear-expresion', 'aria-selected': 'false',
+        onclick: () => { if (reproduciendo) parar(); vista.expresion(e.id); marcarExpresion(e.id); } },
+      h('span', { class: 'crear-letra', text: String(i + 1).padStart(2, '0') }),
+      h('span', { class: 'crear-opcion-txt' }, h('strong', { text: e.nombre }), h('span', { class: 'chico suave', text: e.texto })));
+      tarjetas.set(e.id, b);
+      return b;
+    })));
+    marcarExpresion(exprActual);
+  }
+  const btnTodas = h('button', { class: 'btn', type: 'button', onclick: () => (reproduciendo ? parar() : reproducir()) });
+  const pintarBtnTodas = () => poner(btnTodas, icono(reproduciendo ? 'pausa' : 'play'), reproduciendo ? 'Parar' : 'Reproducir todas');
+  function reproducir() {
+    reproduciendo = true; pintarBtnTodas();
+    vista.expresion(exprActual);
+    vista.secuencia(true, (id) => marcarExpresion(id));
+  }
+  function parar() { reproduciendo = false; pintarBtnTodas(); vista.secuencia(false); }
+  function pintarReproduccion() {
+    const velTxt = h('span', { class: 'chico suave', text: `Velocidad: ${vel.toFixed(2).replace(/\.?0+$/, '')}x` });
+    const rango = h('input', { type: 'range', min: '0.25', max: '2', step: '0.25', value: String(vel), 'aria-label': 'Velocidad de la animación',
+      oninput: (ev) => { vel = Number(ev.target.value); vista.velocidad(vel); velTxt.textContent = `Velocidad: ${vel}x`; } });
+    pintarBtnTodas();
+    poner(controles,
+      h('p', { class: 'chico suave', text: 'Así se mueve tu personaje. Es su identidad: el lugar del video (una pradera, una oficina con más gente, la playa) lo define cada prompt.' }),
+      h('div', { class: 'crear-botones' }, btnTodas),
+      h('label', { class: 'campo' }, velTxt, rango),
+      h('div', { class: 'crear-botones' },
+        h('button', { class: 'btn sec', type: 'button', onclick: () => vista.camara({ giro: 0, alto: 1.45, dist: 3.4, auto: false }) }, 'De frente'),
+        h('button', { class: 'btn sec', type: 'button', onclick: () => vista.camara({ giro: 0.7, alto: 1.35, dist: 4.4, auto: false }) }, 'Tres cuartos'),
+        h('button', { class: 'btn sec', type: 'button', onclick: () => vista.camara({ auto: true }) }, 'Que gire')),
+      h('div', { class: 'crear-fijo', role: 'note' }, icono('candado'), h('span', { text: 'En todas las expresiones lleva la remera negra de Vectyo.' })));
+  }
+
+  function cambiarModo(m) {
+    modo = m;
+    pestanas.forEach((b) => { const on = b.dataset.modo === m; b.classList.toggle('activa', on); b.setAttribute('aria-selected', String(on)); });
+    if (m === 'expresiones') {
+      tituloIzq.textContent = 'Expresiones'; tituloDer.textContent = 'Reproducir';
+      lista.setAttribute('aria-label', 'Expresiones');
+      vista.camara({ giro: 0.3, alto: 1.4, dist: 3.8, auto: false });
+      pintarExpresiones(); pintarReproduccion();
+    } else {
+      if (reproduciendo) parar();
+      vista.expresion('reposo'); exprActual = 'reposo';
+      tituloIzq.textContent = 'Personajes'; tituloDer.textContent = 'Modificar';
+      lista.setAttribute('aria-label', 'Personajes');
+      pintarLista(); pintarControles(); refrescar();
+    }
+  }
+
+  cambiarModo('personaje');
 }
 
 // ------------------------------------------------------------------
