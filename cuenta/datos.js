@@ -24,6 +24,7 @@ export function traducirError(m) {
   if (t.includes('perfiles_usuario_formato')) return 'El @usuario va de 3 a 30 caracteres: letras minúsculas, números, punto o guion bajo.';
   if (t.includes('menu_pos')) return 'No se pudo guardar la posición del menú en tu cuenta (falta correr 11-menu.sql). En este dispositivo igual queda aplicada.';
   if (t.includes('perfiles_tema_check') || (t.includes('tema') && t.includes('column'))) return 'No se pudo guardar el estilo en tu cuenta (falta correr 09-estilos.sql). En este dispositivo igual queda aplicado.';
+  if (/foto_path|idea_de|a_tener_en_cuenta|gifs_vectyo|ranking_vectyo/.test(t) && (t.includes('does not exist') || t.includes('schema cache') || t.includes('could not find'))) return 'Falta correr 27-hagamos-grande-y-chat.sql en Supabase.';
   if (t.includes('agenda') && (t.includes('does not exist') || t.includes('schema cache') || t.includes('could not find'))) return 'Falta activar Work Now: hay que correr 18-work-now.sql en Supabase.';
   if (t.includes('perfiles_descripcion_largo')) return 'La descripción puede tener hasta 160 caracteres.';
   if (t.includes('fecha de nacimiento')) return 'La fecha de nacimiento no es válida (hay que tener al menos 13 años).';
@@ -349,6 +350,36 @@ function crearSupabase() {
       return sel(sb.from('tarea_mensajes').insert(fila).select().single());
     },
     urlAdjuntoTarea: (path) => urlFirmada('tareas', path, 300),
+    // "Hagamos grande Vectyo" (SQL 27): foto de portada en la carpeta de la tarea, dentro del depósito "tareas".
+    async subirFotoTarea(tareaId, archivo, anterior = null) {
+      const ext = { 'image/png': 'png', 'image/webp': 'webp' }[archivo.type] || 'jpg';
+      const path = `${tareaId}/portada-${crypto.randomUUID().slice(0, 8)}.${ext}`;
+      const { error } = await sb.storage.from('tareas').upload(path, archivo, { contentType: archivo.type || 'image/jpeg', upsert: false });
+      falla(error);
+      if (anterior) await sb.storage.from('tareas').remove([anterior]).catch(() => {});
+      return path;
+    },
+    async borrarFotoTarea(path) { if (path) await sb.storage.from('tareas').remove([path]).catch(() => {}); },
+    urlFotoTarea: (path) => urlFirmada('tareas', path, 3600),
+    // Ranking de la Red: puntos de las tareas de "Hagamos grande Vectyo" aprobadas, de siempre.
+    async rankingVectyo() {
+      const { data, error } = await sb.rpc('ranking_vectyo');
+      if (error && /ranking_vectyo/.test(error.message || '')) throw new Error('Falta correr 27-hagamos-grande-y-chat.sql en Supabase.');
+      falla(error);
+      return data || [];
+    },
+    // GIFs de Vectyo: los "vy:" vienen con el panel (carpeta gifs/); los "up:" los sube el admin al depósito público "gifs".
+    async listarGifs() { const { data, error } = await sb.from('gifs_vectyo').select('*').order('creado_en', { ascending: false }); return error ? [] : data; },
+    async subirGif(archivo, nombre = '') {
+      if (!['image/gif', 'image/webp'].includes(archivo.type)) throw new Error('Subí un GIF (o un WebP animado).');
+      if (archivo.size > 5 * 1024 * 1024) throw new Error('El GIF pesa más de 5 MB.');
+      const ruta = `${crypto.randomUUID()}.${archivo.type === 'image/webp' ? 'webp' : 'gif'}`;
+      const { error } = await sb.storage.from('gifs').upload(ruta, archivo, { contentType: archivo.type, upsert: false });
+      falla(error);
+      return sel(sb.from('gifs_vectyo').insert({ ruta, nombre: String(nombre).slice(0, 60) }).select().single());
+    },
+    async borrarGif(g) { await sel(sb.from('gifs_vectyo').delete().eq('id', g.id)); await sb.storage.from('gifs').remove([g.ruta]).catch(() => {}); },
+    urlGif: (ruta) => sb.storage.from('gifs').getPublicUrl(ruta).data.publicUrl,
 
     // Portal de clientes (SQL 20): "Mi empresa", estado del proyecto y chat con Vectyo.
     portalDeCliente: (cid) => sel(sb.from('cliente_portal').select('*').eq('cliente_id', cid).maybeSingle()),
@@ -400,8 +431,16 @@ function crearSupabase() {
         .order('creado_en', { ascending: false }).limit(300));
       return l.reverse();
     },
-    resumenMensajes: () => sel(sb.from('mensajes').select('id, de, para, texto, creado_en, leido_en').order('creado_en', { ascending: false }).limit(500)),
-    enviarMensaje: (para, texto) => sel(sb.from('mensajes').insert({ para, texto }).select().single()),
+    async resumenMensajes() {
+      const { data, error } = await sb.from('mensajes').select('id, de, para, texto, gif, creado_en, leido_en').order('creado_en', { ascending: false }).limit(500);
+      if (error && /gif/.test(error.message || '')) return sel(sb.from('mensajes').select('id, de, para, texto, creado_en, leido_en').order('creado_en', { ascending: false }).limit(500));
+      falla(error); return data;
+    },
+    async enviarMensaje(para, texto, gif = null) {
+      const { data, error } = await sb.from('mensajes').insert(gif ? { para, texto: texto || null, gif } : { para, texto }).select().single();
+      if (error && gif && /gif|texto/.test(error.message || '')) throw new Error('Para mandar GIFs falta correr 27-hagamos-grande-y-chat.sql en Supabase.');
+      falla(error); return data;
+    },
     async marcarLeidos(otro) { await sb.rpc('marcar_leidos', { otro }); },
     async contarAvisosRed() {
       const me = await miId();
@@ -775,13 +814,14 @@ function crearDemo() {
     async eliminarAmistad(id) { db.amistades = db.amistades.filter((x) => !(x.id === id && (x.de === yo.id || x.para === yo.id))); },
     listarMensajes: (otro) => espera(db.mensajes.filter((m) => (m.de === yo.id && m.para === otro) || (m.de === otro && m.para === yo.id)).sort((a, b) => a.creado_en.localeCompare(b.creado_en))),
     resumenMensajes: () => espera(db.mensajes.filter((m) => m.de === yo.id || m.para === yo.id).sort((a, b) => b.creado_en.localeCompare(a.creado_en))),
-    async enviarMensaje(para, texto) {
+    async enviarMensaje(para, texto, gif = null) {
       if (!amigosDemo(yo.id, para)) throw new Error('No tenés permiso para hacer esto.');
-      const m = { id: uid(), de: yo.id, para, texto: texto.trim(), creado_en: new Date().toISOString(), leido_en: null };
+      const m = { id: uid(), de: yo.id, para, texto: (texto || '').trim() || null, gif, creado_en: new Date().toISOString(), leido_en: null };
       db.mensajes.push(m);
       // En el demo, el amigo contesta solo a los 2 segundos (para probar el tiempo real).
       setTimeout(() => {
-        const r = { id: uid(), de: para, para: yo.id, texto: '¡Dale! Lo veo y te aviso 👍', creado_en: new Date().toISOString(), leido_en: null };
+        const r = gif ? { id: uid(), de: para, para: yo.id, texto: null, gif: 'vy:jaja', creado_en: new Date().toISOString(), leido_en: null }
+          : { id: uid(), de: para, para: yo.id, texto: '¡Dale! Lo veo y te aviso 👍', gif: null, creado_en: new Date().toISOString(), leido_en: null };
         db.mensajes.push(r);
         oyenteRed?.({ tipo: 'mensaje', fila: structuredClone(r) });
       }, 2000);
@@ -864,9 +904,12 @@ function crearDemo() {
         const hace = (h) => new Date(Date.now() - h * 3600e3).toISOString();
         const nueva = (titulo, puntos, extra = {}) => { const t = { id: uid(), autor_id: LU, autor_nombre: 'Luciano Duca', titulo, descripcion: null, vence: null, prioridad: 'normal', para_todos: true, cerrada: false, enlaces: [], modo: 'bolsa', puntos, creado_en: hace(30), ...extra }; db.tdes.push(t); return t; };
         const toma = (t, u, estado, extra = {}) => db.tdest.push({ tarea_id: t.id, usuario_id: u, nombre: perfilesDemo.find((x) => x.id === u)?.nombre || '', estado, terminado_en: estado === 'terminada' ? hace(2) : null, entregado_en: estado === 'en_revision' ? hace(1) : null, visto_en: hace(5), ...extra });
-        nueva('Diseñar 3 historias para Gimnasio Pulso', 2, { descripcion: 'Formato 1080x1920, paleta del cliente. Usá fotos de Artlist.', vence: enDias(3) });
-        nueva('Buscar 10 negocios de San Luis sin web', 1, { descripcion: 'Anotalos en el Sheet "Prospectos" con su Instagram.' });
-        nueva('Landing de prueba para el Estudio Ríos', 5, { prioridad: 'alta', vence: enDias(5) });
+        fotos.set('demo/portada-estudio.jpg', 'fondos/ice-estudio.jpg');
+        nueva('Diseñar 3 historias para Gimnasio Pulso', 2, { descripcion: 'Formato 1080x1920, paleta del cliente. Usá fotos de Artlist.', vence: enDias(3),
+          foto_path: 'demo/portada-estudio.jpg', idea_de: 'demo-tomas', idea_de_nombre: 'Tomás Prueba (demo)',
+          a_tener_en_cuenta: 'Nada de texto ciruela sobre azul.\nLogo oficial, siempre de un solo color.\nMandá las 3 juntas en un solo mensaje.' });
+        nueva('Buscar 10 negocios de San Luis sin web', 1, { descripcion: 'Anotalos en el Sheet "Prospectos" con su Instagram.', idea_de: LU, idea_de_nombre: 'Luciano Duca' });
+        nueva('Landing de prueba para el Estudio Ríos', 5, { prioridad: 'alta', vence: enDias(5), descripcion: 'Una página de una sola sección con el botón de WhatsApp.', a_tener_en_cuenta: 'Primero el celular.' });
         toma(nueva('Editar el reel de La Espiga', 3), 'demo-juan', 'en_curso');
         toma(nueva('Responder los comentarios del último post', 1), 'demo-tomas', 'cambios');
         db.tmsj.push({ id: uid(), tarea_id: db.tdes.at(-1).id, autor_id: LU, autor_nombre: 'Luciano Duca', texto: 'Faltan los de ayer a la noche. Sumalos y volvé a entregar.', creado_en: hace(3), adjunto_path: null, adjunto_nombre: null, adjunto_tipo: null, adjunto_tamano: null });
@@ -882,7 +925,7 @@ function crearDemo() {
       db.tdes.push(n); oyenteTareas?.({ tipo: 'tarea', evento: 'INSERT', fila: structuredClone(n) }); return espera(n);
     },
     tomarTarea(id) {
-      if (yo.rol !== 'equipo') return Promise.reject(new Error('Solo el equipo puede tomar tareas de la bolsa.'));
+      if (yo.rol !== 'equipo') return Promise.reject(new Error('Solo el equipo puede tomar tareas de Hagamos grande Vectyo.'));
       if (db.tdest.some((d) => d.tarea_id === id)) return Promise.reject(new Error('Alguien ya tomó esta tarea.'));
       db.tdest.push({ tarea_id: id, usuario_id: yo.id, nombre: yo.nombre, estado: 'en_curso', terminado_en: null, entregado_en: null, visto_en: new Date().toISOString() });
       return espera(null);
@@ -947,6 +990,30 @@ function crearDemo() {
       db.tmsj.push(m); return espera(m);
     },
     urlAdjuntoTarea: async (p) => fotos.get(p) || null,
+    subirFotoTarea(tareaId, archivo) { const p = `${tareaId}/portada-${uid().slice(0, 8)}.jpg`; fotos.set(p, URL.createObjectURL(archivo)); return espera(p); },
+    borrarFotoTarea: () => espera(null),
+    urlFotoTarea: async (p) => fotos.get(p) || null,
+    rankingVectyo() {
+      if (!db.tdes) this.listarBolsa();
+      const suma = new Map();
+      for (const d of db.tdest || []) {
+        const t = db.tdes.find((x) => x.id === d.tarea_id);
+        if (!t || t.modo !== 'bolsa' || d.estado !== 'terminada') continue;
+        const p = [yo, ...perfilesDemo].find((x) => x.id === d.usuario_id) || {};
+        const r = suma.get(d.usuario_id) || { usuario_id: d.usuario_id, nombre: p.nombre || d.nombre, usuario: p.usuario || null, foto_path: p.foto_path || null, puntos: 0, tareas: 0, ultima: d.terminado_en };
+        r.puntos += t.puntos || 1; r.tareas += 1; suma.set(d.usuario_id, r);
+      }
+      return espera([...suma.values()].sort((a, b) => b.puntos - a.puntos));
+    },
+    listarGifs: () => espera(db.gifs || []),
+    subirGif(archivo, nombre = '') {
+      if (yo.rol !== 'admin') return sinPermiso();
+      const ruta = uid() + '.gif'; fotos.set(ruta, URL.createObjectURL(archivo));
+      const g = { id: uid(), ruta, nombre, creado_por: yo.id, creado_en: new Date().toISOString() };
+      (db.gifs ||= []).unshift(g); return espera(g);
+    },
+    borrarGif(g) { db.gifs = (db.gifs || []).filter((x) => x.id !== g.id); return espera(null); },
+    urlGif: (ruta) => fotos.get(ruta) || '',
 
     // Portal de clientes (demo): ?rol=cliente se ve como el cliente del primer cliente cargado.
     portalDeCliente(cid) { db.portal ||= {}; return espera(db.portal[cid] || null); },

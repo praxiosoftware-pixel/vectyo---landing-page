@@ -16,6 +16,6 @@ window.VECTYO_CONFIG = {
   // El SECRETO del cliente NO va acá: va solo en Supabase > Providers > Google.
   googleClientId: '393043273369-5bj1gf59qtsr3v0t49in9kavccduhilq.apps.googleusercontent.com',
   // Link del Drive con el material de Vectyo (pilar "¿Cómo trabaja Vectyo?" en Work Now). Vacío = "te lo pasa Luciano".
-  driveEquipo: '',
+  driveEquipo: 'https://drive.google.com/drive/folders/1blTEo5dZ1ocdDWEj9iA5Th4ly4MzrKS5?usp=sharing', // cargado el 2026-12-03
   ia: false, // poner true cuando la función "ia" esté publicada en Supabase (ver INSTALACION.md → IA)
 };

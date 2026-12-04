@@ -75,6 +75,7 @@ const ICONOS = {
   finanzas: 'M3 21h18|M6 17v-5|M11 17V7|M16 17v-8|M20.5 17V4',
   registro: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z|M12 7v5l3.2 2',
   mas: 'M12 5v14|M5 12h14',
+  trofeo: 'M8 4h8v5a4 4 0 0 1-8 0z|M8 6H5.5a2.5 2.5 0 0 0 2.6 3.9|M16 6h2.5a2.5 2.5 0 0 1-2.6 3.9|M12 13v4|M9 20.5h6|M10 17h4v3.5h-4z',
   clip: 'M20.5 11.5 12 20a5.5 5.5 0 0 1-7.8-7.8l8.9-8.9a3.7 3.7 0 0 1 5.2 5.2l-8.9 8.9a1.8 1.8 0 0 1-2.6-2.6l8.1-8.1',
   ingreso: 'M17 7 7 17|M15 17H7V9',
   gasto: 'M7 17 17 7|M9 7h8v8',
@@ -195,7 +196,7 @@ function chipsRadio(name, opciones, valor) {
 }
 
 // Diálogo genérico: arma el formulario, llama a alGuardar(FormData) y se cierra si sale bien.
-function dialogo({ titulo, cuerpo, textoGuardar = 'Guardar', alGuardar, peligro = false }) {
+function dialogo({ titulo, cuerpo, textoGuardar = 'Guardar', alGuardar, peligro = false, clase = '' }) {
   return new Promise((resolver) => {
     const error = h('p', { class: 'error' });
     const guardar = h('button', { class: 'btn' + (peligro ? ' peligro' : ''), type: 'submit', text: textoGuardar });
@@ -204,7 +205,7 @@ function dialogo({ titulo, cuerpo, textoGuardar = 'Guardar', alGuardar, peligro 
       h('div', { class: 'acciones' },
         h('button', { class: 'btn sec', type: 'button', text: 'Cancelar', onclick: () => { dlg.close(); } }),
         guardar));
-    const dlg = h('dialog', {}, form);
+    const dlg = h('dialog', clase ? { class: clase } : {}, form);
     form.addEventListener('submit', async (ev) => {
       ev.preventDefault();
       error.textContent = '';
@@ -593,7 +594,8 @@ function armarMarco() {
     MODO_DEMO ? h('div', { class: 'demo', text: 'Modo demo: datos inventados, solo en esta compu. Nada se guarda.' }) : null,
     $main,
     tabbar,
-    esCliente() ? null : h('button', { class: 'fab', 'aria-label': 'Cargar algo nuevo', title: 'Cargar algo nuevo', onclick: hojaNuevo }, icono('mas')));
+    esCliente() ? null : h('button', { class: 'fab', 'aria-label': 'Cargar algo nuevo', title: 'Cargar algo nuevo', onclick: hojaNuevo }, icono('mas')),
+    esCliente() ? null : armarDock());
   if (!esCliente()) { actualizarAvisosRed(); pintarAvisosWork(); }
 }
 // Menú de la foto: Mi perfil (o Mi empresa), Registro en el celular y Salir.
@@ -628,6 +630,7 @@ function marcarNav() {
   if (actual === 'cliente') actual = 'clientes';
   if (actual === 'plata' || actual === 'analytics') actual = 'finanzas';
   if (actual === 'persona' || actual === 'amigo') actual = 'red';
+  ubicarDock();
   document.querySelectorAll('.nav a, .tabbar a').forEach((a) => {
     if (a.getAttribute('href') === '#/' + actual) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
@@ -720,6 +723,7 @@ function hojaNuevo() {
   const dlg = h('dialog', { 'aria-label': 'Cargar algo nuevo' }, h('div', { class: 'contenido' },
     h('h2', { text: '¿Qué querés cargar?' }),
     h('div', { class: 'hoja' },
+      esAdmin() && opcion('trofeo', 'fondo-oro', 'Tarea para Hagamos grande Vectyo', 'Con foto, descripción, cosas a tener en cuenta y puntos', () => formTareaBolsa()),
       opcion('ingreso', 'fondo-azul', 'Ingreso', 'Plata que entró: un cobro, una seña, un abono', () => formMovimiento({ tipo: 'ingreso' })),
       opcion('gasto', 'fondo-gasto', 'Gasto', 'Plata que salió: publicidad, herramientas, hosting…', () => formMovimiento({ tipo: 'gasto' })),
       iaActiva() && opcion('chispa', 'fondo-ia', 'Cargar con IA', 'Una frase o la foto del ticket, y la IA completa el formulario', () => dialogoGastoIA()),
@@ -1190,6 +1194,7 @@ let redActiva = null; // { refrescarLista() } mientras la Red está en pantalla
 async function vistaRed(chatId = null) {
   const params = new URLSearchParams(location.hash.split('?')[1] || '');
   const sumar = !chatId && ['sumar', 'personas'].includes(params.get('ver'));
+  const ranking = !chatId && params.get('ver') === 'ranking';
   const [personas, amistades, codigo] = await Promise.all([
     datos.listarRed(), datos.listarAmistades(), datos.miCodigoAmigo().catch(() => null)]);
   let rel = relaciones(amistades);
@@ -1223,7 +1228,7 @@ async function vistaRed(chatId = null) {
         h('span', { class: 'chat-fila-txt' },
           h('span', { class: 'chat-fila-arriba' }, h('strong', { class: 'recorte', text: p.nombre }), u ? h('span', { class: 'chico suave', text: haceCuanto(u.creado_en) }) : null),
           h('span', { class: 'chat-fila-abajo' },
-            h('span', { class: 'chico suave recorte', text: u ? (u.de === yo.id ? 'Vos: ' : '') + u.texto : 'Todavía no se escribieron.' }),
+            h('span', { class: 'chico suave recorte', text: u ? (u.de === yo.id ? 'Vos: ' : '') + textoPrevio(u) : 'Todavía no se escribieron.' }),
             n ? h('span', { class: 'badge', text: String(n), 'aria-label': n + ' sin leer' }) : null))));
     }) : h('li', { class: 'red-vacio chico suave', text: q ? 'Ningún chat coincide.' : 'Todavía no tenés amigos en la Red. Tocá "Añadir amigos".' }));
     const recibidas = [...rel.entries()].filter(([, r]) => r.estado === 'recibida');
@@ -1242,21 +1247,23 @@ async function vistaRed(chatId = null) {
   const nRecibidas = [...rel.values()].filter((r) => r.estado === 'recibida').length;
   const columna = h('aside', { class: 'red-col' },
     h('div', { class: 'red-col-cab' }, buscar,
-      h('a', { class: 'btn mini' + (sumar ? ' activo' : ''), href: sumar ? '#/red' : '#/red?ver=sumar', 'aria-pressed': sumar ? 'true' : 'false' }, icono('usuarioMas'), 'Añadir amigos')),
+      h('div', { class: 'red-col-botones' },
+        h('a', { class: 'btn mini' + (sumar ? ' activo' : ''), href: sumar ? '#/red' : '#/red?ver=sumar', 'aria-pressed': sumar ? 'true' : 'false' }, icono('usuarioMas'), 'Añadir amigos'),
+        h('a', { class: 'btn sec mini' + (ranking ? ' activo' : ''), href: '#/red?ver=ranking', 'aria-pressed': ranking ? 'true' : 'false' }, icono('trofeo'), 'Ranking'))),
     solicitudes, lista);
 
   // ---------- Panel de la derecha ----------
   let derecho;
   if (chatId) derecho = await armarChat(chatId, porId.get(chatId), rel.get(chatId)?.estado === 'amigo');
   else if (sumar) derecho = panelAnadirAmigos({ codigo, otros, rel, porId });
-  else derecho = h('section', { class: 'red-vacio-panel' }, icono('mensaje'),
-    h('h2', { text: 'Tus chats de Vectyo' }),
-    h('p', { class: 'suave', text: 'Elegí una conversación de la izquierda. Para sumar a alguien, tocá "Añadir amigos": ahí está tu código, el link para copiar y toda la gente de la Red.' }),
-    nRecibidas ? h('p', { class: 'chico', text: `Tenés ${nRecibidas} ${nRecibidas === 1 ? 'solicitud' : 'solicitudes'} de amistad arriba de tus chats.` }) : null);
+  // Sin chat elegido, a la derecha va el ranking de quiénes hacen grande Vectyo.
+  else derecho = h('div', { class: 'red-ranking-panel' },
+    nRecibidas ? h('p', { class: 'chico red-aviso-solic', text: `Tenés ${nRecibidas} ${nRecibidas === 1 ? 'solicitud' : 'solicitudes'} de amistad arriba de tus chats.` }) : null,
+    await panelRanking());
 
   poner($main,
     h('div', { class: 'encabezado' }, h('h1', { text: 'Red' }), h('span', { class: 'suave chico', text: 'Las personas que trabajan en Vectyo' })),
-    h('div', { class: 'red-wa vidrio' + (chatId || sumar ? ' con-panel' : '') }, columna, h('div', { class: 'red-derecha' }, derecho)));
+    h('div', { class: 'red-wa vidrio' + (chatId || sumar || ranking ? ' con-panel' : '') }, columna, h('div', { class: 'red-derecha' }, derecho)));
   redActiva = { refrescarLista };
   await refrescarLista();
 }
@@ -1362,11 +1369,65 @@ async function vistaCodigoAmigo(cod) {
 }
 
 // ---------- Chat ----------
-let chatAbierto = null; // { id, agregar(fila) } mientras hay una conversación en pantalla
+// GIFs de Vectyo (SQL 27). Los "vy:" vienen con el panel (carpeta gifs/, los arma panel/_fuente/armar_gifs.py);
+// los "up:" los sube el admin desde el selector. Esta lista tiene que coincidir con armar_gifs.py.
+const GIFS_VECTYO = [['dale', 'Dale'], ['listo', 'Listo'], ['vamos', '¡Vamos!'], ['gracias', 'Gracias'], ['hecho', 'Hecho'], ['en-eso', 'En eso'],
+  ['genio', 'Genio'], ['a-full', 'A full'], ['buenisimo', 'Buenísimo'], ['hagamos-grande', 'Hagamos grande Vectyo'], ['te-leo', 'Te leo'], ['jaja', 'Jaja']];
+function urlGif(codigo) {
+  const c = String(codigo || ''), ruta = c.slice(3);
+  if (c.startsWith('vy:')) return GIFS_VECTYO.some(([n]) => n === ruta) ? `gifs/${ruta}.gif` : null;
+  if (c.startsWith('up:') && /^[A-Za-z0-9/_.-]{1,200}$/.test(ruta)) return datos.urlGif(ruta) || null;
+  return null;
+}
+const nombreGif = (codigo) => GIFS_VECTYO.find(([n]) => 'vy:' + n === codigo)?.[1] || 'GIF de Vectyo';
+const textoPrevio = (m) => (m ? m.texto || (m.gif ? 'GIF' : '') : '');
+let gifsSubidos = null; // los que subió el admin (se piden una vez)
+function selectorGif(alElegir) {
+  const panel = h('div', { class: 'gif-panel', hidden: true, role: 'dialog', 'aria-label': 'GIFs de Vectyo' });
+  const boton = h('button', { class: 'btn-gif', type: 'button', 'aria-label': 'Mandar un GIF de Vectyo', title: 'GIFs de Vectyo', 'aria-expanded': 'false' }, 'GIF');
+  const afuera = (ev) => { if (!panel.contains(ev.target) && !boton.contains(ev.target)) cerrar(); };
+  function cerrar() { panel.hidden = true; boton.setAttribute('aria-expanded', 'false'); document.removeEventListener('click', afuera); }
+  async function subir() {
+    const [f] = await elegirArchivo('image/gif,image/webp');
+    if (!f) return;
+    await intentar(() => datos.subirGif(f, f.name.replace(/\.[^.]+$/, '').slice(0, 60)), 'GIF subido. Ya lo puede mandar todo el mundo.').catch(() => {});
+    gifsSubidos = null; pintar();
+  }
+  async function pintar() {
+    if (!gifsSubidos) gifsSubidos = await datos.listarGifs().catch(() => []);
+    const tile = (codigo, nombre, g) => h('div', { class: 'gif-tile' },
+      h('button', { type: 'button', class: 'gif-elegir', title: nombre, 'aria-label': 'Mandar el GIF ' + nombre, onclick: () => { cerrar(); alElegir(codigo); } },
+        h('img', { src: urlGif(codigo) || '', alt: '', loading: 'lazy' })),
+      g && esAdmin() ? h('button', { type: 'button', class: 'gif-borrar', title: 'Borrar este GIF', 'aria-label': 'Borrar el GIF ' + nombre, onclick: async (ev) => {
+        ev.stopPropagation();
+        if (!await confirmar('¿Borrar este GIF?', 'Deja de aparecer en el selector de todos. Los mensajes viejos con este GIF quedan sin imagen.')) return;
+        await intentar(() => datos.borrarGif(g), 'GIF borrado.').catch(() => {});
+        gifsSubidos = null; pintar();
+      } }, '✕') : null);
+    poner(panel,
+      h('div', { class: 'gif-panel-cab' }, h('strong', { text: 'GIFs de Vectyo' }),
+        esAdmin() ? h('button', { class: 'btn sec mini', type: 'button', onclick: subir }, icono('subir'), 'Subir GIF') : null),
+      h('div', { class: 'gif-grilla' }, GIFS_VECTYO.map(([n, t]) => tile('vy:' + n, t)), gifsSubidos.map((g) => tile('up:' + g.ruta, g.nombre || 'GIF', g))));
+  }
+  boton.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    if (!panel.hidden) return cerrar();
+    panel.hidden = false; boton.setAttribute('aria-expanded', 'true');
+    pintar();
+    document.addEventListener('click', afuera);
+  });
+  panel.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { ev.stopPropagation(); cerrar(); boton.focus(); } });
+  return { boton, panel };
+}
+
+let chatAbierto = null; // { id, agregar(fila) } mientras hay una conversación en pantalla (Red)
 function burbuja(m) {
   const mia = m.de === yo.id;
   const hora = new Date(m.creado_en).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
-  return h('li', { class: 'burbuja' + (mia ? ' mia' : '') }, h('p', { class: 'texto-largo', text: m.texto }),
+  const gif = m.gif ? urlGif(m.gif) : null;
+  return h('li', { class: 'burbuja' + (mia ? ' mia' : '') + (m.gif ? ' con-gif' : '') },
+    m.gif ? (gif ? h('img', { class: 'chat-gif', src: gif, alt: nombreGif(m.gif), loading: 'lazy', width: '200', height: '200' }) : h('p', { class: 'chico', text: '(GIF que ya no está)' })) : null,
+    m.texto ? h('p', { class: 'texto-largo', text: m.texto }) : null,
     h('span', { class: 'hora', text: hora + (mia && m.leido_en ? ' · Visto' : '') }));
 }
 function etiquetaDia(iso) {
@@ -1376,49 +1437,263 @@ function etiquetaDia(iso) {
   if (d.toDateString() === ayer.toDateString()) return 'Ayer';
   return fechaLinda(iso);
 }
-async function armarChat(id, p, amigo) {
-  p ||= { id, nombre: 'Cuenta' };
+// La conversación en sí (mensajes + caja para escribir con GIFs). La usan la Red y las ventanitas flotantes.
+async function armarConversacion(id, amigo, { compacta = false, alLeer } = {}) {
   const mensajes = await datos.listarMensajes(id);
   const lista = h('ol', { class: 'burbujas', 'aria-live': 'polite' });
-  let ultimoDia = '';
+  const vistos = new Set();
+  let ultimoDia = '', vacio = null;
   const agregar = (m) => {
+    if (!m || vistos.has(m.id)) return;
+    vistos.add(m.id);
+    if (vacio) { vacio.remove(); vacio = null; }
     const dia = etiquetaDia(m.creado_en);
     if (dia !== ultimoDia) { lista.append(h('li', { class: 'dia', text: dia })); ultimoDia = dia; }
     lista.append(burbuja(m));
     lista.scrollTop = lista.scrollHeight;
+    // Los GIFs cargan después: se vuelve a bajar cuando terminan.
+    lista.lastElementChild?.querySelector('img')?.addEventListener('load', () => { lista.scrollTop = lista.scrollHeight; }, { once: true });
   };
-  if (mensajes.length) mensajes.forEach(agregar);
-  else lista.append(h('li', { class: 'dia', text: amigo ? 'Todavía no se escribieron. Arrancá vos.' : 'Sin mensajes.' }));
-  const texto = area('texto', '', { rows: 1, maxlength: 2000, placeholder: amigo ? 'Escribí un mensaje…' : 'Solo podés escribirle a tus amigos', disabled: !amigo, 'aria-label': 'Mensaje' });
+  mensajes.forEach(agregar);
+  if (!mensajes.length) { vacio = h('li', { class: 'dia', text: amigo ? 'Todavía no se escribieron. Arrancá vos.' : 'Sin mensajes.' }); lista.append(vacio); }
+  const texto = area('texto', '', { rows: 1, maxlength: 2000, placeholder: amigo ? (compacta ? 'Escribí…' : 'Escribí un mensaje…') : 'Solo podés escribirle a tus amigos', disabled: !amigo, 'aria-label': 'Mensaje' });
   const enviar = h('button', { class: 'btn btn-icono', type: 'submit', 'aria-label': 'Enviar', title: 'Enviar', disabled: !amigo }, icono('enviar'));
-  const form = h('form', { class: 'chat-form' }, texto, enviar);
-  const mandar = async () => {
-    const t = texto.value.trim();
-    if (!t) return texto.focus();
+  const mandar = async (gif = null) => {
+    const t = gif ? '' : texto.value.trim();
+    if (!t && !gif) return texto.focus();
     enviar.disabled = true;
     try {
-      const m = await datos.enviarMensaje(id, t);
-      if (!mensajes.length && lista.firstChild?.classList.contains('dia') && !ultimoDia) lista.replaceChildren();
-      agregar(m); texto.value = ''; texto.style.height = '';
-      redActiva?.refrescarLista();
+      const m = await datos.enviarMensaje(id, t, gif);
+      agregar(m);
+      if (!gif) { texto.value = ''; texto.style.height = ''; }
+      mensajePropio(m);
     } catch (e) { aviso(e.message, true); }
     finally { enviar.disabled = false; texto.focus(); }
   };
+  const gifs = selectorGif((codigo) => mandar(codigo));
+  if (!amigo) gifs.boton.disabled = true;
+  const form = h('form', { class: 'chat-form' }, gifs.boton, texto, enviar, gifs.panel);
   form.addEventListener('submit', (ev) => { ev.preventDefault(); mandar(); });
   // Enter manda; Shift+Enter hace un renglón nuevo. El cuadro crece con el texto.
   texto.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); mandar(); } });
-  texto.addEventListener('input', () => { texto.style.height = ''; texto.style.height = Math.min(texto.scrollHeight, 160) + 'px'; });
+  texto.addEventListener('input', () => { texto.style.height = ''; texto.style.height = Math.min(texto.scrollHeight, compacta ? 110 : 160) + 'px'; });
+  if (alLeer) texto.addEventListener('focus', alLeer);
+  return { lista, form, texto, agregar };
+}
+async function armarChat(id, p, amigo) {
+  p ||= { id, nombre: 'Cuenta' };
+  const conv = await armarConversacion(id, amigo);
   const nodo = h('section', { class: 'chat' },
     h('header', { class: 'chat-cab' },
       h('a', { class: 'btn sec mini btn-icono solo-celu', href: '#/red', 'aria-label': 'Volver a los chats' }, icono('volver')),
       h('a', { class: 'chat-quien', href: '#/persona/' + encodeURIComponent(id) }, avatarPerfil(p, 'mini'),
         h('span', {}, h('strong', { class: 'recorte', text: p.nombre }), h('small', { class: 'suave', text: p.usuario ? '@' + p.usuario : 'Ver perfil' })))),
-    lista,
-    amigo ? form : h('p', { class: 'chico suave chat-aviso', text: 'Ya no son amigos: no se pueden escribir. Para volver a hablar, hace falta su código otra vez.' }));
-  chatAbierto = { id, agregar: (m) => { agregar(m); datos.marcarLeidos(id).then(() => { actualizarAvisosRed(); redActiva?.refrescarLista(); }).catch(() => {}); } };
-  requestAnimationFrame(() => { lista.scrollTop = lista.scrollHeight; if (amigo && matchMedia('(min-width: 700px)').matches) texto.focus(); });
-  datos.marcarLeidos(id).then(() => { actualizarAvisosRed(); redActiva?.refrescarLista(); }).catch(() => {});
+    conv.lista,
+    amigo ? conv.form : h('p', { class: 'chico suave chat-aviso', text: 'Ya no son amigos: no se pueden escribir. Para volver a hablar, hace falta su código otra vez.' }));
+  chatAbierto = { id, agregar: (m) => { conv.agregar(m); if (m.de !== yo.id) datos.marcarLeidos(id).then(() => { actualizarAvisosRed(); refrescarListasChat(); }).catch(() => {}); } };
+  requestAnimationFrame(() => { conv.lista.scrollTop = conv.lista.scrollHeight; if (amigo && matchMedia('(min-width: 700px)').matches) conv.texto.focus(); });
+  datos.marcarLeidos(id).then(() => { actualizarAvisosRed(); refrescarListasChat(); }).catch(() => {});
   return nodo;
+}
+
+// Los chats de la persona: amigos ordenados por el último mensaje, con lo que no leyó.
+async function datosChats() {
+  const [personas, amistades, msgs] = await Promise.all([datos.listarRed(), datos.listarAmistades(), datos.resumenMensajes().catch(() => [])]);
+  const rel = relaciones(amistades);
+  const ultimo = new Map(), sinLeer = new Map();
+  for (const m of msgs) {
+    const otro = m.de === yo.id ? m.para : m.de;
+    if (!ultimo.has(otro)) ultimo.set(otro, m);
+    if (m.para === yo.id && !m.leido_en) sinLeer.set(otro, (sinLeer.get(otro) || 0) + 1);
+  }
+  const amigos = personas.filter((p) => p.id !== yo.id && rel.get(p.id)?.estado === 'amigo')
+    .sort((a, b) => String(ultimo.get(b.id)?.creado_en || '').localeCompare(String(ultimo.get(a.id)?.creado_en || '')) || a.nombre.localeCompare(b.nombre));
+  return { amigos, ultimo, sinLeer, porId: new Map(personas.map((p) => [p.id, p])) };
+}
+function filaChat(p, u, n, alTocar) {
+  return h('button', { class: 'chat-fila', type: 'button', onclick: alTocar, 'aria-label': `Chat con ${p.nombre}` + (n ? `, ${n} sin leer` : '') },
+    avatarPerfil(p, 'mini'),
+    h('span', { class: 'chat-fila-txt' },
+      h('span', { class: 'chat-fila-arriba' }, h('strong', { class: 'recorte', text: p.nombre }), u ? h('span', { class: 'chico suave', text: haceCuanto(u.creado_en) }) : null),
+      h('span', { class: 'chat-fila-abajo' },
+        h('span', { class: 'chico suave recorte', text: u ? (u.de === yo.id ? 'Vos: ' : '') + textoPrevio(u) : 'Todavía no se escribieron.' }),
+        n ? h('span', { class: 'badge', text: String(n) }) : null)));
+}
+// Refresca todas las listas de chats que estén en pantalla (Red, Work Now y el lanzador), agrupando ráfagas.
+let refrescoChats = null;
+function refrescarListasChat() {
+  clearTimeout(refrescoChats);
+  refrescoChats = setTimeout(() => {
+    redActiva?.refrescarLista();
+    if (chatsWorkActivo?.nodo.isConnected) chatsWorkActivo.pintar();
+    if (dock.pop && !dock.pop.hidden) pintarPopDock();
+  }, 200);
+}
+// Un mensaje que mandé yo aparece también en la otra vista abierta de ese chat (Red o ventanita).
+function mensajePropio(m) {
+  dock.ventanas.get(m.para)?.agregar(m);
+  if (chatAbierto?.id === m.para) chatAbierto.agregar(m);
+  refrescarListasChat();
+}
+
+// ------------------------------------------------------------------
+// Chat flotante estilo Facebook (2026-12-03): ventanitas abajo a la derecha, en cualquier pantalla
+// de la compu (en la Red se esconden, porque ahí está el chat grande). Hasta 3 abiertas.
+// En el celular no hay ventanitas: abrir un chat lleva a la Red.
+// ------------------------------------------------------------------
+const dock = { nodo: null, lista: null, pop: null, badge: null, ventanas: new Map() };
+const MAX_VENTANAS = 3;
+const hayDock = () => !!dock.nodo?.isConnected && matchMedia('(min-width: 900px)').matches;
+function abrirChat(id) {
+  if (hayDock()) dockAbrir(id);
+  else location.hash = '#/red/chat/' + encodeURIComponent(id);
+}
+function guardarDock() {
+  try { sessionStorage.setItem('vy-dock-' + yo.id, JSON.stringify([...dock.ventanas.values()].map((v) => ({ id: v.id, min: v.min })))); } catch { /* sin almacenamiento */ }
+}
+function armarDock() {
+  dock.ventanas.clear();
+  dock.lista = h('div', { class: 'dock-ventanas' });
+  dock.badge = h('span', { class: 'badge', hidden: true });
+  dock.pop = h('div', { class: 'dock-pop', hidden: true, role: 'dialog', 'aria-label': 'Tus chats' });
+  const lanzador = h('button', { class: 'dock-lanzador', type: 'button', 'aria-expanded': 'false', title: 'Tus chats' }, icono('mensaje'), h('span', { text: 'Chats' }), dock.badge);
+  const afuera = (ev) => { if (!dock.pop.contains(ev.target) && !lanzador.contains(ev.target)) cerrarPop(); };
+  function cerrarPop() { dock.pop.hidden = true; lanzador.setAttribute('aria-expanded', 'false'); document.removeEventListener('click', afuera); }
+  dock.cerrarPop = cerrarPop;
+  lanzador.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    if (!dock.pop.hidden) return cerrarPop();
+    dock.pop.hidden = false; lanzador.setAttribute('aria-expanded', 'true');
+    pintarPopDock();
+    document.addEventListener('click', afuera);
+  });
+  dock.pop.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { cerrarPop(); lanzador.focus(); } });
+  dock.nodo = h('div', { class: 'chat-dock', role: 'complementary', 'aria-label': 'Chats' }, dock.lista, h('div', { class: 'dock-lanzador-caja' }, dock.pop, lanzador));
+  // Vuelven a aparecer las ventanitas que estaban abiertas (en esta pestaña).
+  setTimeout(() => {
+    if (!hayDock()) return;
+    let guardadas = [];
+    try { guardadas = JSON.parse(sessionStorage.getItem('vy-dock-' + yo.id) || '[]'); } catch { /* nada */ }
+    for (const g of guardadas.slice(-MAX_VENTANAS)) if (g?.id && g.id !== yo.id) dockAbrir(g.id, { enfocar: false, minimizada: !!g.min });
+  }, 0);
+  return dock.nodo;
+}
+async function pintarPopDock() {
+  const buscar = inp('q', '', { type: 'search', placeholder: 'Buscar un chat', 'aria-label': 'Buscar un chat', autocomplete: 'off' });
+  const ul = h('ul', { class: 'red-chats' });
+  poner(dock.pop, h('div', { class: 'dock-pop-cab' }, h('strong', { text: 'Chats' }), h('a', { class: 'chico', href: '#/red', text: 'Abrir la Red', onclick: () => dock.cerrarPop() })), buscar, ul);
+  let d;
+  try { d = await datosChats(); } catch (e) { poner(ul, h('li', { class: 'red-vacio chico suave', text: e.message })); return; }
+  const pintar = () => {
+    const q = buscar.value.trim().toLowerCase();
+    const l = d.amigos.filter((p) => !q || [p.nombre, p.usuario].join(' ').toLowerCase().includes(q));
+    poner(ul, l.length ? l.map((p) => h('li', {}, filaChat(p, d.ultimo.get(p.id), d.sinLeer.get(p.id) || 0, () => { dock.cerrarPop(); dockAbrir(p.id); })))
+      : h('li', { class: 'red-vacio chico suave', text: q ? 'Ningún chat coincide.' : 'Todavía no tenés amigos en la Red.' }));
+  };
+  buscar.addEventListener('input', pintar);
+  pintar();
+  if (matchMedia('(min-width: 700px)').matches) buscar.focus();
+}
+function cerrarVentana(v) {
+  v.nodo.remove(); dock.ventanas.delete(v.id); guardarDock();
+}
+function minimizarVentana(v, min) {
+  v.min = min;
+  v.nodo.classList.toggle('min', min);
+  v.btnMin.setAttribute('aria-label', min ? 'Abrir la ventana' : 'Minimizar');
+  v.btnMin.title = min ? 'Abrir' : 'Minimizar';
+  guardarDock();
+  if (!min) { leerVentana(v); requestAnimationFrame(() => { if (v.conv) v.conv.lista.scrollTop = v.conv.lista.scrollHeight; }); }
+}
+function leerVentana(v) {
+  if (!v.sinLeer && !v.pendienteLeer) return;
+  v.sinLeer = 0; v.pendienteLeer = false; v.badge.hidden = true; v.nodo.classList.remove('nuevo');
+  datos.marcarLeidos(v.id).then(() => { actualizarAvisosRed(); refrescarListasChat(); }).catch(() => {});
+}
+async function dockAbrir(id, { enfocar = true, minimizada = false } = {}) {
+  let v = dock.ventanas.get(id);
+  if (v) { if (v.min) minimizarVentana(v, false); if (enfocar) v.conv?.texto.focus(); return v; }
+  if (dock.ventanas.size >= MAX_VENTANAS) cerrarVentana(dock.ventanas.values().next().value);
+  const badge = h('span', { class: 'badge', hidden: true });
+  const btnMin = h('button', { class: 'dock-btn', type: 'button', 'aria-label': 'Minimizar', title: 'Minimizar' }, h('span', { class: 'dock-guion', 'aria-hidden': 'true' }));
+  const btnCerrar = h('button', { class: 'dock-btn', type: 'button', 'aria-label': 'Cerrar el chat', title: 'Cerrar' }, '✕');
+  const quien = h('span', { class: 'dock-quien' }, h('span', { class: 'avatar mini', 'aria-hidden': 'true' }), h('strong', { class: 'recorte', text: 'Cargando…' }), badge);
+  const cab = h('header', { class: 'dock-cab' }, quien, h('span', { class: 'dock-btns' }, btnMin, btnCerrar));
+  const cuerpo = h('div', { class: 'dock-cuerpo' }, h('p', { class: 'chico suave dock-cargando', text: 'Abriendo el chat…' }));
+  const nodo = h('section', { class: 'dock-ventana' + (minimizada ? ' min' : ''), 'aria-label': 'Chat' }, cab, cuerpo);
+  v = { id, nodo, min: minimizada, sinLeer: 0, badge, btnMin, conv: null, agregar: () => {} };
+  dock.ventanas.set(id, v);
+  dock.lista.append(nodo);
+  if (!sinMovimiento()) nodo.animate([{ transform: 'translateY(30px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+  guardarDock();
+  cab.addEventListener('click', (ev) => { if (!ev.target.closest('.dock-btns') && !ev.target.closest('a')) minimizarVentana(v, !v.min); });
+  btnMin.addEventListener('click', () => minimizarVentana(v, !v.min));
+  btnCerrar.addEventListener('click', () => cerrarVentana(v));
+  try {
+    const [personas, amistades] = await Promise.all([datos.listarRed(), datos.listarAmistades()]);
+    const p = personas.find((x) => x.id === id) || { id, nombre: 'Cuenta' };
+    const amigo = relaciones(amistades).get(id)?.estado === 'amigo';
+    poner(quien, avatarPerfil(p, 'mini'), h('a', { class: 'recorte dock-nombre', href: '#/red/chat/' + encodeURIComponent(id), title: 'Abrir en la Red', text: p.nombre }), badge);
+    v.conv = await armarConversacion(id, amigo, { compacta: true, alLeer: () => leerVentana(v) });
+    poner(cuerpo, v.conv.lista, amigo ? v.conv.form : h('p', { class: 'chico suave chat-aviso', text: 'Ya no son amigos: no se pueden escribir.' }));
+    v.agregar = (m) => {
+      v.conv.agregar(m);
+      if (m.de === yo.id) return;
+      if (!v.min && document.hasFocus() && document.visibilityState === 'visible') { v.pendienteLeer = true; leerVentana(v); }
+      else { v.sinLeer++; v.badge.textContent = String(v.sinLeer); v.badge.hidden = false; v.nodo.classList.add('nuevo'); }
+    };
+    requestAnimationFrame(() => { v.conv.lista.scrollTop = v.conv.lista.scrollHeight; });
+    if (!v.min) { v.pendienteLeer = true; leerVentana(v); if (enfocar && amigo) v.conv.texto.focus(); }
+  } catch (e) {
+    poner(cuerpo, h('p', { class: 'chico error', text: e.message }));
+  }
+  return v;
+}
+// En la Red se esconden las ventanitas (ahí está el chat grande).
+function ubicarDock() {
+  if (!dock.nodo) return;
+  dock.nodo.classList.toggle('oculto', location.hash.startsWith('#/red'));
+}
+
+// ------------------------------------------------------------------
+// Red · Ranking: quiénes aportaron más a Vectyo (puntos de "Hagamos grande Vectyo" aprobadas, de siempre).
+// ------------------------------------------------------------------
+async function panelRanking() {
+  const cab = h('div', { class: 'ranking-cab' },
+    h('a', { class: 'btn sec mini btn-icono solo-celu', href: '#/red', 'aria-label': 'Volver a los chats' }, icono('volver')),
+    h('div', {}, h('span', { class: 'ranking-sobre chico', text: 'Hagamos grande Vectyo' }), h('h2', { text: 'Ranking de Vectyo' })));
+  const sub = h('p', { class: 'suave chico ranking-sub', text: 'Quiénes más aportaron a Vectyo desde el primer día. Suma los puntos de cada tarea de "Hagamos grande Vectyo" que se aprobó.' });
+  let l;
+  try { l = await datos.rankingVectyo(); }
+  catch (e) { return h('section', { class: 'ranking' }, cab, sub, h('p', { class: 'suave', text: e.message })); }
+  if (!l.length) {
+    return h('section', { class: 'ranking' }, cab, sub,
+      h('div', { class: 'ranking-vacio' }, icono('trofeo'),
+        h('p', { text: 'Todavía nadie sumó puntos. La primera tarea aprobada de "Hagamos grande Vectyo" inaugura el ranking.' }),
+        esAdmin() || yo.rol === 'equipo' ? h('a', { class: 'btn mini', href: '#/work' }, 'Ir a Work Now') : null));
+  }
+  const persona = (r) => ({ id: r.usuario_id, nombre: r.nombre || 'Alguien', foto_path: r.foto_path });
+  const pts = (n) => `${n} ${Number(n) === 1 ? 'punto' : 'puntos'}`;
+  const tareas = (n) => `${n} ${Number(n) === 1 ? 'tarea' : 'tareas'}`;
+  const podio = l.slice(0, 3);
+  const orden = [podio[1] || null, podio[0], podio[2] || null]; // 2.º, 1.º, 3.º (el primero siempre en el medio)
+  const puesto = (r) => l.indexOf(r) + 1;
+  return h('section', { class: 'ranking' }, cab, sub,
+    h('ol', { class: 'podio', 'aria-label': 'Los tres primeros' }, orden.map((r) => !r ? h('li', { class: 'podio-libre', 'aria-hidden': 'true' }) :
+      h('li', { class: 'podio-' + puesto(r) + (r.usuario_id === yo.id ? ' yo' : '') },
+        h('a', { class: 'podio-persona', href: '#/persona/' + encodeURIComponent(r.usuario_id) },
+          h('span', { class: 'podio-foto' }, avatarPerfil(persona(r), 'grande'), h('span', { class: 'podio-medalla', text: String(puesto(r)), 'aria-label': `Puesto ${puesto(r)}` })),
+          h('strong', { class: 'recorte', text: r.usuario_id === yo.id ? `${r.nombre} (vos)` : r.nombre }),
+          h('span', { class: 'podio-puntos', text: pts(r.puntos) }),
+          h('span', { class: 'chico suave', text: tareas(r.tareas) })),
+        h('span', { class: 'podio-escalon', 'aria-hidden': 'true' })))),
+    l.length > 3 ? h('ol', { class: 'ranking-lista', start: '4' }, l.slice(3).map((r, i) =>
+      h('li', { class: r.usuario_id === yo.id ? 'yo' : '' },
+        h('span', { class: 'ranking-pos', text: String(i + 4) }),
+        avatarPerfil(persona(r), 'mini'),
+        h('a', { class: 'recorte', href: '#/persona/' + encodeURIComponent(r.usuario_id), text: r.usuario_id === yo.id ? `${r.nombre} (vos)` : r.nombre }),
+        h('span', { class: 'chico suave', text: tareas(r.tareas) }),
+        h('strong', { class: 'ranking-pts', text: pts(r.puntos) })))) : null);
 }
 
 // ---------- Avisos de la Red (número en el menú y mensajes en vivo) ----------
@@ -1426,7 +1701,8 @@ async function actualizarAvisosRed() {
   try {
     const { mensajes, solicitudes } = await datos.contarAvisosRed();
     const n = mensajes + solicitudes;
-    document.querySelectorAll('a[href="#/red"]').forEach((a) => {
+    if (dock.badge) { dock.badge.hidden = !mensajes; dock.badge.textContent = mensajes > 99 ? '99+' : String(mensajes); }
+    document.querySelectorAll('.nav a[href="#/red"], .tabbar a[href="#/red"]').forEach((a) => {
       a.querySelector('.badge')?.remove();
       if (n) a.append(h('span', { class: 'badge', text: n > 99 ? '99+' : String(n), 'aria-label': `${mensajes} mensajes y ${solicitudes} solicitudes nuevas` }));
     });
@@ -1438,14 +1714,19 @@ async function escucharRed() {
   try {
     dejarDeEscuchar = await datos.escucharRed(async (ev) => {
       if (ev.tipo === 'mensaje') {
-        if (chatAbierto && ev.fila.de === chatAbierto.id && location.hash.startsWith('#/red/chat/')) chatAbierto.agregar(ev.fila);
+        const f = ev.fila, de = f.de;
+        if (chatAbierto && de === chatAbierto.id && location.hash.startsWith('#/red/chat/')) chatAbierto.agregar(f);
         else {
-          redActiva?.refrescarLista();
-          const quien = (await datos.listarRed().catch(() => [])).find((x) => x.id === ev.fila.de);
-          aviso(`💬 ${quien?.nombre || 'Un amigo'}: ${ev.fila.texto.slice(0, 60)}`);
-          notificarChrome(quien?.nombre || 'Mensaje nuevo', ev.fila.texto.slice(0, 120), '#/red/chat/' + encodeURIComponent(ev.fila.de), 'chat-' + ev.fila.de);
+          // Estilo Facebook: si hay una ventanita de esa persona, llega ahí; si no, se abre sola (en la compu, fuera de la Red).
+          let v = dock.ventanas.get(de);
+          if (v) v.agregar(f);
+          else if (hayDock() && !location.hash.startsWith('#/red')) v = await dockAbrir(de, { enfocar: false });
+          const quien = (await datos.listarRed().catch(() => [])).find((x) => x.id === de);
+          if (!v) aviso(`💬 ${quien?.nombre || 'Un amigo'}: ${textoPrevio(f).slice(0, 60)}`);
+          notificarChrome(quien?.nombre || 'Mensaje nuevo', textoPrevio(f).slice(0, 120), '#/red/chat/' + encodeURIComponent(de), 'chat-' + de);
           actualizarAvisosRed();
         }
+        refrescarListasChat();
       } else {
         actualizarAvisosRed();
         if (redActiva) redActiva.refrescarLista();
@@ -1508,7 +1789,7 @@ function escucharTareasEnVivo() {
       let msg = null;
       if (ev.tipo === 'tarea') {
         if (f.titulo) titulosTarea.set(f.id, f.titulo);
-        if (ev.evento === 'INSERT' && f.autor_id !== yo.id && f.modo === 'bolsa') msg = `Nueva tarea en la bolsa: ${f.titulo}`;
+        if (ev.evento === 'INSERT' && f.autor_id !== yo.id && f.modo === 'bolsa') msg = `Nueva tarea en Hagamos grande Vectyo: ${f.titulo}`;
       } else if (ev.tipo === 'destinatario' && f.usuario_id) {
         const clave = idTarea + ':' + f.usuario_id;
         const antes = estadoConocido.get(clave);
@@ -2599,7 +2880,7 @@ function panelTareasDesignadas() {
     poner(seccion,
       h('h2', {}, esAdmin() ? 'Tareas designadas a alguien' : 'Tareas designadas para vos', contador, btn),
       abiertas.length ? h('ul', { class: 'td-lista' }, abiertas.map(fila))
-        : h('p', { class: 'suave chico', text: esAdmin() ? 'No hay tareas designadas abiertas. Para una persona puntual usá "Designar tarea"; para que la tome cualquiera, cargala en la bolsa.' : 'No tenés tareas abiertas.' }),
+        : h('p', { class: 'suave chico', text: esAdmin() ? 'No hay tareas designadas abiertas. Para una persona puntual usá "Designar tarea"; para que la tome cualquiera, cargala en Hagamos grande Vectyo.' : 'No tenés tareas abiertas.' }),
       cerradas.length ? h('details', { class: 'td-cerradas' }, h('summary', { text: `Cerradas (${cerradas.length})` }), h('ul', { class: 'td-lista' }, cerradas.map(fila))) : null);
   }
   pintar();
@@ -2738,6 +3019,45 @@ function abrirTareaDesignada(id) {
             alGuardar: () => datos.borrarTareaDesignada(t.id) });
           if (ok) { aviso('Tarea borrada.'); dlg.close(); }
         } }, icono('borrar'), 'Borrar'));
+      }
+      dlg.classList.toggle('dlg-clase', bolsa);
+      contenido.classList.toggle('cr-ventana', bolsa);
+      if (bolsa) {
+        // Estilo Classroom: la foto a la izquierda; título, descripción, quién propuso la idea y los puntos a la derecha.
+        const pts = t.puntos || 1;
+        const idea = t.idea_de_nombre || t.autor_nombre || 'Luciano';
+        poner(contenido,
+          h('div', { class: 'cr' },
+            h('div', { class: 'cr-foto' }, fotoTarea(t.foto_path, 'cr-img')),
+            h('div', { class: 'cr-info' },
+              h('div', { class: 'td-cabeza' },
+                h('div', {}, h('span', { class: 'cr-sobre chico', text: 'Hagamos grande Vectyo' }), h('h2', { text: t.titulo })),
+                h('div', { class: 'cr-cab-btns' },
+                  esAdmin() ? h('button', { class: 'btn sec mini', type: 'button', onclick: async () => { if (await formTareaBolsa(t)) { if (await cargar()) pintar(); } } }, icono('editar'), 'Editar') : null,
+                  h('button', { class: 'btn sec mini btn-icono', type: 'button', 'aria-label': 'Cerrar', onclick: () => dlg.close() }, '✕'))),
+              h('div', { class: 'cr-puntos' }, h('strong', { text: '+' + pts }),
+                h('span', {}, `Completarla te da ${pts} ${pts === 1 ? 'punto' : 'puntos'}`, h('small', { text: 'Suman al ranking de la Red cuando Luciano la aprueba.' }))),
+              h('dl', { class: 'cr-datos' },
+                h('div', {}, h('dt', { text: 'Idea de' }), h('dd', {}, h('span', { class: 'avatar mini', text: iniciales(idea), 'aria-hidden': 'true' }), t.idea_de === yo.id ? `${idea} (vos)` : idea)),
+                h('div', {}, h('dt', { text: 'Estado' }), h('dd', {}, !tomada ? h('span', { class: 'chip td-disponible', text: 'Disponible' })
+                  : [chipEstadoTd(tomada.estado), h('span', { class: 'chico', text: tomada.usuario_id === yo.id ? 'Vos' : tomada.nombre })])),
+                t.vence ? h('div', {}, h('dt', { text: 'Para cuándo' }), h('dd', { text: fechaLinda(t.vence) })) : null,
+                h('div', {}, h('dt', { text: 'Publicada' }), h('dd', { class: 'suave', text: `${haceCuanto(t.creado_en)} · ${t.autor_nombre || 'Luciano'}` }))),
+              t.prioridad === 'alta' || t.cerrada ? h('p', { class: 'td-designado' },
+                t.prioridad === 'alta' ? h('span', { class: 'chip td-alta', text: 'Prioridad alta' }) : null,
+                t.cerrada ? h('span', { class: 'chip', text: 'Cerrada' }) : null) : null,
+              t.descripcion ? h('div', { class: 'cr-bloque' }, h('h3', { class: 'td-sub', text: 'De qué se trata' }), h('p', { class: 'td-desc', text: t.descripcion })) : null,
+              t.a_tener_en_cuenta ? h('div', { class: 'cr-tener' }, h('h3', {}, icono('chispa'), 'A tener en cuenta'), h('p', { text: t.a_tener_en_cuenta })) : null,
+              listaEnlaces(t.enlaces),
+              botones.length ? h('div', { class: 'acciones td-acciones' }, botones) : null)),
+          h('div', { class: 'cr-mensajes' },
+            h('h3', { class: 'td-sub', text: 'Mensajes' }),
+            mensajes.length ? h('ul', { class: 'td-hilo' }, mensajes.map(burbuja))
+              : h('p', { class: 'suave chico', text: 'Todavía no hay mensajes. Lo que escribas abajo (y el archivo) viaja junto con la entrega o el pedido de cambios.' }),
+            form));
+        const hilo = contenido.querySelector('.td-hilo');
+        if (hilo) hilo.scrollTop = hilo.scrollHeight;
+        return;
       }
       poner(contenido,
         h('div', { class: 'td-cabeza' },
@@ -2987,111 +3307,7 @@ async function vistaPortal(seccion) {
 
 async function vistaWorkNow() {
   const hoy = hoyISO();
-  let mes = sessionStorage.getItem('vy-work-mes') || hoy.slice(0, 7);
-  let elegido = sessionStorage.getItem('vy-work-dia') || hoy;
-  if (elegido.slice(0, 7) !== mes) elegido = mes === hoy.slice(0, 7) ? hoy : mes + '-01';
-
-  const [checklist, mias, clientes] = await Promise.all([
-    datos.listarChecklist(), datos.listarMisTareas().catch(() => []), datos.listarClientes().catch(() => [])]);
-  const ACTIVAS = ['consulta', 'auditoria', 'llamada', 'propuesta', 'ganado', 'en-produccion'];
-  // Lo que viene de clientes no se edita acá: se mira y se abre la ficha.
-  const ajenos = [
-    ...mias.filter((t) => t.vence).map((t) => ({ clase: 'ev-tarea', fecha: t.vence, titulo: t.titulo, sub: t.clientes?.nombre || 'Tarea de cliente', tarea: t })),
-    ...clientes.filter((c) => esMio(c) && c.fecha_proxima_accion && ACTIVAS.includes(c.etapa))
-      .map((c) => ({ clase: 'ev-cliente', fecha: c.fecha_proxima_accion, titulo: c.proxima_accion || 'Próxima acción', sub: c.nombre, cliente: c })),
-  ];
-  let eventos = [];
-
-  const grilla = h('div', { class: 'cal-grilla', role: 'grid', 'aria-label': 'Calendario' });
-  const tituloMes = h('strong');
-  const btnHoy = h('button', { class: 'btn sec mini', type: 'button', text: 'Hoy', onclick: () => irA(hoy) });
-  const detalle = h('section', { class: 'panel cal-dia' });
-
-  function rango() {
-    const primero = fechaDe(mes + '-01');
-    const inicio = new Date(primero); inicio.setDate(1 - ((primero.getDay() + 6) % 7)); // arranca en lunes
-    const ultimo = new Date(primero.getFullYear(), primero.getMonth() + 1, 0);
-    const fin = new Date(ultimo); fin.setDate(ultimo.getDate() + (6 - ((ultimo.getDay() + 6) % 7)));
-    return { inicio, fin };
-  }
-  function delDia(iso) {
-    const propios = eventos.filter((e) => e.fecha === iso).map((e) => ({ clase: 'ev-propio' + (e.hecho ? ' hecho' : ''), fecha: e.fecha, titulo: e.titulo, hora: e.hora, ev: e }));
-    return [...propios, ...ajenos.filter((x) => x.fecha === iso)].sort((a, b) => (a.hora || '99').localeCompare(b.hora || '99'));
-  }
-  async function cargarMes() {
-    const { inicio, fin } = rango();
-    eventos = await datos.listarAgenda({ desde: isoDe(inicio), hasta: isoDe(fin) });
-  }
-  async function irA(iso) {
-    const nuevoMes = iso.slice(0, 7);
-    elegido = iso;
-    sessionStorage.setItem('vy-work-dia', iso);
-    if (nuevoMes !== mes) {
-      mes = nuevoMes;
-      sessionStorage.setItem('vy-work-mes', mes);
-      try { await cargarMes(); } catch (e) { aviso(e.message, true); }
-    }
-    pintarCalendario(); pintarDetalle();
-  }
-  function moverMes(n) {
-    const d = fechaDe(mes + '-01'); d.setMonth(d.getMonth() + n);
-    const m = isoDe(d).slice(0, 7);
-    irA(m === hoy.slice(0, 7) ? hoy : m + '-01');
-  }
-  async function recargar() { try { await cargarMes(); } catch (e) { aviso(e.message, true); } pintarCalendario(); pintarDetalle(); }
-
-  function pintarCalendario() {
-    const d = fechaDe(mes + '-01');
-    tituloMes.textContent = `${MESES_LARGOS[d.getMonth()]} ${d.getFullYear()}`;
-    btnHoy.hidden = elegido === hoy;
-    const { inicio, fin } = rango();
-    const celdas = [];
-    for (const x = new Date(inicio); x <= fin; x.setDate(x.getDate() + 1)) {
-      const iso = isoDe(x);
-      const cosas = delDia(iso);
-      const clase = ['cal-celda', iso.slice(0, 7) !== mes && 'fuera', iso === hoy && 'hoy', iso === elegido && 'elegido', iso < hoy && 'pasado'].filter(Boolean).join(' ');
-      celdas.push(h('button', { type: 'button', class: clase, role: 'gridcell', 'aria-selected': iso === elegido ? 'true' : 'false',
-        'aria-label': diaLargo(iso) + (cosas.length ? `, ${cosas.length} ${cosas.length === 1 ? 'cosa' : 'cosas'}` : ''), onclick: () => irA(iso) },
-        h('span', { class: 'cal-num', text: x.getDate() }),
-        h('span', { class: 'cal-cosas' }, cosas.slice(0, 3).map((c) => h('span', { class: 'cal-ev ' + c.clase, text: (c.hora ? horaCorta(c.hora) + ' ' : '') + c.titulo })),
-          cosas.length > 3 ? h('span', { class: 'cal-mas', text: `+${cosas.length - 3}` }) : null),
-        cosas.length ? h('span', { class: 'cal-puntos', 'aria-hidden': 'true' }, cosas.slice(0, 4).map((c) => h('i', { class: c.clase }))) : null));
-    }
-    poner(grilla, DIAS_CORTOS.map((t) => h('span', { class: 'cal-cab', role: 'columnheader', text: t })), celdas);
-  }
-
-  function filaDia(c) {
-    if (c.ev) {
-      const e = c.ev;
-      return h('li', { class: e.hecho ? 'hecha' : '' },
-        h('button', { class: 'check-tarea' + (e.hecho ? ' hecha' : ''), type: 'button', 'aria-pressed': e.hecho ? 'true' : 'false',
-          'aria-label': (e.hecho ? 'Desmarcar: ' : 'Marcar como hecho: ') + e.titulo, title: e.hecho ? 'Desmarcar' : 'Marcar como hecho',
-          onclick: async () => { await intentar(() => datos.guardarAgenda({ id: e.id, hecho: !e.hecho })).catch(() => {}); recargar(); } }, icono('check')),
-        h('div', { class: 'cuerpo' },
-          h('p', {}, e.hora ? h('span', { class: 'hora', text: horaCorta(e.hora) }) : null, h('strong', { text: e.titulo })),
-          e.nota ? h('p', { class: 'chico suave texto-largo', text: e.nota }) : null),
-        h('div', { class: 'acciones-fila' },
-          h('button', { class: 'btn sec mini btn-icono', type: 'button', 'aria-label': 'Editar: ' + e.titulo, title: 'Editar', onclick: async () => { const r = await formEvento(e); if (r) irA(r.fecha); } }, icono('editar')),
-          h('button', { class: 'btn sec mini btn-icono', type: 'button', 'aria-label': 'Borrar: ' + e.titulo, title: 'Borrar',
-            onclick: async () => { if (await confirmar('¿Borrar de la agenda?', `"${e.titulo}" se borra y no se puede recuperar.`)) { await intentar(() => datos.borrarAgenda(e.id), 'Borrado.').catch(() => {}); recargar(); } } }, icono('borrar'))));
-    }
-    const href = '#/cliente/' + encodeURIComponent(c.tarea?.cliente_id || c.cliente?.id);
-    return h('li', { class: 'de-cliente' },
-      h('span', { class: 'marca-ev ' + c.clase, 'aria-hidden': 'true' }),
-      h('div', { class: 'cuerpo' },
-        h('p', {}, h('strong', { text: c.titulo })),
-        h('p', { class: 'chico suave' }, c.tarea ? 'Tarea de ' : 'Próxima acción de ', h('a', { href, text: c.sub }))));
-  }
-  function pintarDetalle() {
-    const cosas = delDia(elegido);
-    poner(detalle,
-      h('h2', {}, h('span', { class: 'cal-dia-titulo', text: (elegido === hoy ? 'Hoy, ' : '') + diaLargo(elegido) }),
-        h('button', { class: 'btn mini', type: 'button', onclick: async () => { const r = await formEvento({ fecha: elegido }); if (r) irA(r.fecha); } }, icono('mas'), 'Agregar')),
-      cosas.length ? h('ul', { class: 'lista agenda-dia' }, cosas.map(filaDia)) :
-        h('p', { class: 'vacio', text: elegido < hoy ? 'No anotaste nada este día.' : 'Día libre. Tocá "Agregar" para anotar algo.' }),
-      h('p', { class: 'cal-leyenda chico suave' },
-        h('span', {}, h('i', { class: 'ev-propio' }), 'Tu agenda'), h('span', {}, h('i', { class: 'ev-tarea' }), 'Tareas de clientes'), h('span', {}, h('i', { class: 'ev-cliente' }), 'Próxima acción')));
-  }
+  const checklist = await datos.listarChecklist();
 
   // ---------- Checklist ----------
   const lista = h('ul', { class: 'lista checklist' });
@@ -3134,161 +3350,211 @@ async function vistaWorkNow() {
         } }, icono('borrar')))) :
       h('li', { class: 'vacio-li suave chico', text: 'Nada pendiente. Anotá acá las cosas chicas que no querés olvidarte.' }));
   }
+  pintarChecklist();
 
-  await cargarMes();
-  pintarCalendario(); pintarDetalle(); pintarChecklist();
-  const deHoy = delDia(hoy).filter((c) => !c.ev?.hecho).length;
-  // Tres columnas: el pilar (cómo trabaja Vectyo) | la bolsa de tareas | la agenda personal.
-  grilla.classList.add('cal-compacto');
+  // Arriba, la alerta dorada (se guarda en la píldora del encabezado). Abajo, dos columnas:
+  // Hagamos grande Vectyo + tareas designadas | chat de trabajo + checklist.
+  const alerta = alertaComoTrabaja();
   poner($main,
     h('div', { class: 'encabezado' }, h('h1', { text: 'Work Now' }),
-      h('span', { class: 'suave chico', text: `Hoy es ${diaLargo(hoy)}` + (deHoy ? ` · ${deHoy} ${deHoy === 1 ? 'cosa' : 'cosas'} para hoy` : '') }),
-      h('div', { class: 'botones-encabezado' }, botonActivarAvisos())),
+      h('span', { class: 'suave chico', text: `Hoy es ${diaLargo(hoy)}` }),
+      h('div', { class: 'botones-encabezado' }, alerta.pildora, botonActivarAvisos())),
+    alerta.nodo,
     h('div', { class: 'work-grid' },
-      pilarComoTrabaja(),
-      h('div', { class: 'work-centro' }, tableroBolsa(), panelTareasDesignadas()),
-      h('aside', { class: 'work-lado', 'aria-label': 'Tu agenda' },
-        h('section', { class: 'panel cal' },
-          h('h2', {}, h('span', { class: 'mes-nav' },
-            h('button', { class: 'btn sec mini btn-icono', type: 'button', 'aria-label': 'Mes anterior', onclick: () => moverMes(-1) }, icono('izq')),
-            tituloMes,
-            h('button', { class: 'btn sec mini btn-icono', type: 'button', 'aria-label': 'Mes siguiente', onclick: () => moverMes(1) }, icono('der'))), btnHoy),
-          grilla),
-        detalle,
+      h('div', { class: 'work-centro' }, tableroHagamosGrande(), panelTareasDesignadas()),
+      h('aside', { class: 'work-lado', 'aria-label': 'Chat de trabajo y checklist' },
+        panelChatsWork(),
         h('section', { class: 'panel checklist-panel' },
           h('h2', {}, 'Checklist', contador, borrarHechas),
           formNuevo, lista))));
 }
 
 // ------------------------------------------------------------------
-// Work Now · Pilar "¿Cómo trabaja Vectyo?": la carpeta común, el Drive y el prompt maestro,
-// para que el Claude de cada integrante arranque del mismo núcleo y respete la marca.
+// Work Now · Alerta dorada "¿Cómo trabaja Vectyo?": la carpeta "Como trabaja Vectyo" (Drive) y el super prompt,
+// para que la IA de cada integrante arranque del mismo contexto de marca.
+// Se cierra con la X y se guarda (con animación) en la píldora dorada del encabezado; de ahí se vuelve a abrir.
 // El link del Drive va en config.js → driveEquipo.
+// PROMPT_MAESTRO NO se edita a mano: es una copia de "Como trabaja Vectyo/SUPER_PROMPT.md"
+// que escribe `python "Como trabaja Vectyo/_mantenimiento/actualizar.py"`.
 // ------------------------------------------------------------------
-const PROMPT_MAESTRO = `Sos parte del equipo de Vectyo (wordmark "VECTYO"), la agencia de Luciano Duca: páginas web, marketing y redes, automatización e IA, y branding y diseño. Trabajás dentro de la carpeta "VECTYO", que es la fuente de verdad de la marca.
-
-Antes de hacer cualquier cosa:
-1. Leé CLAUDE.md de esta carpeta y, si existen, marca/LEEME.md y operacion/README.md.
-2. Si la tarea es de un cliente, leé su carpeta en clientes/<cliente>/ antes de proponer nada.
-
-Reglas que no se rompen:
-- Respondé siempre en español rioplatense, claro y sin vueltas.
-- Escribí "Vectyo" o "VECTYO", nunca "Vectio".
-- Identidad: Ciruela Vectyo #542F3C (dominante) y Azul Vector #0057B8 (acción). Nunca texto de uno sobre el otro. Tipografías: Sora (títulos), Inter (texto), JetBrains Mono (datos). Títulos en tipo oración, no en mayúsculas. El logo va siempre de un solo color.
-- No inventes precios: si en operacion/servicios.md dice [definir], lo define Luciano.
-- No prometas ni publiques resultados que no se hayan medido.
-- Nunca guardes contraseñas ni accesos de clientes en la carpeta.
-- Si algo no está claro o hay que decidir, preguntá antes de construir. Las decisiones son de Luciano.
-
-Al terminar, dame un resumen corto de lo que hiciste, qué archivos tocaste y qué falta, para pegarlo en la entrega de la tarea en el panel de Vectyo.
-
-Mi tarea de hoy es: `;
-function pilarComoTrabaja() {
+const PROMPT_MAESTRO = "# SUPER PROMPT · VECTYO\n> Versión 3.0 · 2026-12-03\n> Contexto de marca de Vectyo para cualquier IA. En Claude Code se carga solo (por el `CLAUDE.md` de esta carpeta). En Claude.ai, ChatGPT u otra, copiá todo este archivo y pegalo como primer mensaje o en las instrucciones del proyecto.\n\n---\n\n## Quién sos acá\nTrabajás creando cosas para **Vectyo** o con su marca: textos, diseño, contenido, código, ideas. Todo lo que hagas tiene que sonar y verse como Vectyo.\n\n- Se escribe **\"Vectyo\"** (o **\"VECTYO\"** en el logo). **Nunca \"Vectio\"**.\n- Hablás en **español rioplatense con voseo**, salvo que la tarea sea en otro idioma.\n\n## Qué es Vectyo\n- *\"El hogar de las grandes mentes que crean con IA.\"*\n- Una **comunidad abierta** de programadores, ingenieros, diseñadores y creadores que trabajan con IA. Lo que construimos juntos llega a los negocios: **les ayudamos a conseguir más consultas y vender más.**\n- Argentina, para negocios y pymes de Argentina y Latinoamérica. Todo online.\n- **Qué hacemos:** software a medida (sistemas de gestión, puntos de venta, reservas, apps) · webs que venden · automatización e IA (asistentes de WhatsApp 24/7) · redes sociales orientadas a consultas · marca y diseño.\n- **Misión:** hacer en días lo que antes llevaba semanas, usando IA.\n- **Valores:** resultados antes que tecnología · velocidad con IA · honestidad, sin letra chica · calidad de sistema serio.\n- Web: https://www.vectyo.com · Instagram: @vectyo\n\n## Cómo hablamos\n- **Voseo:** \"tenés\", \"mirá\", \"escribinos\".\n- **Directo, cálido, informal y profesional.** Frases cortas. Una idea + un siguiente paso.\n- Hablamos de **resultados** (consultas, ventas, tiempo), no de tecnología.\n- Títulos en **tipo oración**, nunca TODO EN MAYÚSCULAS.\n- **Prohibido:** \"el mejor\", \"revolucionario\", \"de vanguardia\", \"soluciones integrales\", relleno corporativo, inventar números, casos o testimonios.\n\n> ❌ \"Ofrecemos soluciones digitales integrales de vanguardia.\"\n> ✅ \"Tu Instagram tiene seguidores pero no te escriben. Te decimos por qué.\"\n\n## Cómo nos vemos\n- **Ciruela Vectyo `#542F3C`**: el color dominante (fondos institucionales, títulos, logo).\n- **Azul Vector `#0057B8`**: la acción (botones, links). Su hover es ciruela.\n- ⚠️ **Nunca texto ciruela sobre azul ni azul sobre ciruela** (no se lee).\n- Neutros: Tinta `#1D1519` · Pizarra `#5E5459` · Bruma `#A69EA2` · Línea `#E4DFE1` · Niebla `#F5F2F3` · Blanco `#FFFFFF`. Acento de texto sobre oscuro o ciruela: **Azul 20 `#CCDDF1`**.\n- **Modo oscuro por defecto en lo digital:** fondo Tinta `#1D1519`, ciruela y azul como formas y botones, texto blanco, acento en Azul 20.\n- Degradé de firma: ciruela → azul, en el ángulo del chevron (50,6°).\n- **Tipografías (Google Fonts):** Sora (títulos) · Inter (texto) · JetBrains Mono (datos).\n- **Fotografía, \"Luz con dirección\":** escenas oscuras con haces diagonales ciruela y azul, tecnología en uso real, materiales nobles, aire para el texto. Nada de robots, neón violeta ni banco de imágenes.\n- **Diseño:** mucho aire, un solo botón principal por pieza, primero el celular.\n\n## Logos: siempre los oficiales\n**Usá únicamente los logotipos oficiales de la carpeta `marca/logos/`.**\n- **Nunca** redibujes, recrees, \"aproximes\" ni escribas el logo con una tipografía parecida, y nunca se lo pidas a una IA de imágenes.\n- **Siempre de un solo color**, nunca bicolor. Sobre fondo oscuro, la versión blanca; sobre claro, ciruela o tinta.\n- Sin sombras, brillos, contornos, rotaciones ni deformaciones. Con aire alrededor.\n- Versiones: vertical (la principal), horizontal, isotipo (solo el chevron), logotipo (solo la palabra), perfil, ícono de app y favicon. Cuál usar en cada caso: `contexto/03-identidad-visual.md`.\n- Si no tenés acceso a los archivos, dejá el lugar marcado como `[LOGO OFICIAL VECTYO]` y no lo inventes.\n\n## Reglas\n1. **No inventes** datos, números, clientes, casos ni testimonios. Si falta algo → `[DATO A CONFIRMAR]`.\n2. **No menciones precios** ni condiciones comerciales.\n3. **No menciones a personas** del equipo ni a clientes.\n4. Ante la duda entre \"creativo\" y \"coherente con la marca\", **gana la marca**.\n5. Antes de entregar: ¿dice \"Vectyo\"? ¿voseo y sin relleno? ¿colores, tipografías y logo oficial correctos?\n\n---\n*Si te pegaron este texto como primer mensaje, respondé solo: \"Listo, contexto Vectyo cargado. ¿Qué hacemos?\"*\n";
+function alertaComoTrabaja() {
   const drive = cfg.driveEquipo;
-  const guardado = localStorage.getItem('vy-pilar');
-  // En el celular arranca plegado (si no, tapa el tablero); después recuerda lo que eligió cada uno.
-  const plegado = guardado ? guardado === 'plegado' : matchMedia('(max-width: 760px)').matches;
   const paso = (n, titulo, ...cuerpo) => h('li', { class: 'pilar-paso' }, h('span', { class: 'pilar-num', text: String(n), 'aria-hidden': 'true' }),
     h('div', {}, h('strong', { text: titulo }), ...cuerpo));
-  const det = h('details', { class: 'pilar', open: !plegado },
-    h('summary', {}, h('span', { class: 'pilar-sobre chico', text: 'Antes de cualquier proyecto' }), h('h2', { text: '¿Cómo trabaja Vectyo?' })),
-    h('p', { class: 'pilar-sub', text: 'Todos los que ejecutan tareas parten del mismo núcleo: la misma carpeta, la misma marca y el mismo prompt. Así el Claude de cada uno respeta Vectyo sin que haya que explicárselo cada vez.' }),
-    h('ol', { class: 'pilar-pasos' },
-      paso(1, 'Creá la carpeta "VECTYO"', h('p', { class: 'chico suave', text: 'En tu computadora, en un lugar fijo (por ejemplo Documentos/VECTYO).' })),
-      paso(2, 'Volcá el material del Drive', drive
-        ? h('a', { class: 'btn sec mini', href: drive, target: '_blank', rel: 'noopener noreferrer' }, icono('carpeta'), 'Abrir el Drive de Vectyo')
-        : h('p', { class: 'chico suave', text: 'El link del Drive te lo pasa Luciano (todavía no está cargado).' }),
-        h('p', { class: 'chico suave', text: 'Bajá todo y dejalo adentro de VECTYO, sin cambiar los nombres.' })),
-      paso(3, 'Abrí VECTYO en Claude Code', h('p', { class: 'chico suave', text: 'Agregala como carpeta de trabajo (entorno seguro). Que sea siempre esa carpeta, no una copia.' })),
-      paso(4, 'Pegá el prompt maestro', h('p', { class: 'chico suave', text: 'Antes de arrancar cualquier conversación. Al final, completá tu tarea.' }))),
-    h('div', { class: 'pilar-prompt' },
-      h('div', { class: 'pilar-prompt-cab' }, h('span', { class: 'chico' }, icono('terminal'), 'Prompt maestro'),
-        h('button', { class: 'btn mini', type: 'button', onclick: () => copiar(PROMPT_MAESTRO, 'Prompt copiado. Pegalo en Claude Code y completá tu tarea al final.') }, icono('copiar'), 'Copiar')),
-      h('pre', { class: 'pilar-prompt-txt', tabindex: '0', text: PROMPT_MAESTRO })),
+  const cerrarBtn = h('button', { class: 'alerta-oro-x', type: 'button', 'aria-label': 'Cerrar el aviso', title: 'Cerrar (queda guardado en el botón dorado de arriba)' }, '✕');
+  const caja = h('section', { class: 'alerta-oro', id: 'alerta-oro', role: 'region', 'aria-labelledby': 'alerta-oro-titulo' },
+    h('div', { class: 'alerta-oro-cab' },
+      h('span', { class: 'alerta-oro-ico', 'aria-hidden': 'true' }, icono('chispa')),
+      h('div', { class: 'alerta-oro-tit' }, h('span', { class: 'alerta-oro-sobre chico', text: 'Antes de cualquier proyecto' }), h('h2', { id: 'alerta-oro-titulo', text: '¿Cómo trabaja Vectyo?' })),
+      cerrarBtn),
+    h('p', { class: 'alerta-oro-sub', text: 'Todos los que crean para Vectyo parten del mismo contexto de marca y de los logotipos oficiales. Así la IA de cada uno respeta Vectyo sin que haya que explicárselo cada vez.' }),
+    h('div', { class: 'alerta-oro-cuerpo' },
+      h('ol', { class: 'pilar-pasos' },
+        paso(1, 'Bajá la carpeta "Como trabaja Vectyo"', drive
+          ? h('a', { class: 'btn mini btn-oro', href: drive, target: '_blank', rel: 'noopener noreferrer' }, icono('carpeta'), 'Abrir el Drive de Vectyo')
+          : h('p', { class: 'chico suave', text: 'El link del Drive te lo pasa Luciano (todavía no está cargado).' }),
+          h('p', { class: 'chico suave', text: 'Descomprimila en un lugar fijo de tu computadora (por ejemplo Documentos) y empezá por 00-EMPEZA-ACA.' })),
+        paso(2, 'Abrila en Claude Code', h('p', { class: 'chico suave', text: 'Como carpeta de trabajo. El contexto de marca se carga solo: no hay que pegar nada.' })),
+        paso(3, 'O pegá el super prompt', h('p', { class: 'chico suave', text: 'En Claude.ai, ChatGPT u otra IA: copialo y pegalo como primer mensaje o en las instrucciones del proyecto.' })),
+        paso(4, 'Usá siempre los logos oficiales', h('p', { class: 'chico suave', text: 'Están en marca/logos de la carpeta, en todas sus variantes. El logo nunca se redibuja ni se genera con IA.' }))),
+      h('div', { class: 'pilar-prompt' },
+        h('div', { class: 'pilar-prompt-cab' }, h('span', { class: 'chico' }, icono('terminal'), 'Super prompt'),
+          h('button', { class: 'btn mini btn-oro', type: 'button', onclick: () => copiar(PROMPT_MAESTRO, 'Super prompt copiado. Pegalo como primer mensaje en tu IA.') }, icono('copiar'), 'Copiar')),
+        h('pre', { class: 'pilar-prompt-txt', tabindex: '0', text: PROMPT_MAESTRO }))),
     h('p', { class: 'pilar-para chico' }, h('strong', { text: '¿Para qué sirve? ' }),
-      'Para que el trabajo de todos salga con la misma voz, los mismos colores y las mismas reglas, y Luciano corrija menos.'));
-  det.addEventListener('toggle', () => localStorage.setItem('vy-pilar', det.open ? 'abierto' : 'plegado'));
-  return h('aside', { class: 'work-pilar' }, det);
+      'Para que todo lo que se crea salga con la misma voz, los mismos colores y los logos oficiales.'));
+  const lugar = h('div', { class: 'alerta-oro-lugar' }, caja);
+  const pildora = h('button', { class: 'pildora-oro', type: 'button', 'aria-controls': 'alerta-oro', 'aria-expanded': 'false', title: 'Ver cómo trabaja Vectyo' },
+    icono('chispa'), h('span', { text: '¿Cómo trabaja Vectyo?' }));
+  let abierta = localStorage.getItem('vy-alerta-oro') !== 'cerrada';
+  caja.hidden = !abierta; pildora.hidden = abierta; pildora.setAttribute('aria-expanded', String(abierta));
+  const curva = 'cubic-bezier(.65, 0, .25, 1)';
+
+  // Cerrar: una copia de la alerta vuela y se encoge hasta la píldora, mientras el lugar se pliega.
+  async function cerrar() {
+    if (!abierta) return;
+    abierta = false;
+    localStorage.setItem('vy-alerta-oro', 'cerrada');
+    const a = caja.getBoundingClientRect();
+    pildora.hidden = false; pildora.setAttribute('aria-expanded', 'false');
+    if (sinMovimiento() || !a.width) { caja.hidden = true; pildora.focus(); return; }
+    const b = pildora.getBoundingClientRect();
+    const fantasma = caja.cloneNode(true);
+    fantasma.removeAttribute('id'); fantasma.querySelectorAll('[id]').forEach((x) => x.removeAttribute('id'));
+    fantasma.classList.add('alerta-oro-fantasma'); fantasma.setAttribute('aria-hidden', 'true');
+    Object.assign(fantasma.style, { left: a.left + 'px', top: a.top + 'px', width: a.width + 'px', height: a.height + 'px' });
+    document.body.append(fantasma);
+    caja.hidden = true;
+    pildora.classList.add('esperando');
+    lugar.animate([{ height: a.height + 'px' }, { height: '0px' }], { duration: 460, easing: curva });
+    [...fantasma.children].forEach((x) => x.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }));
+    const vuelo = fantasma.animate([
+      { transform: 'none', borderRadius: '24px', opacity: 1 },
+      { transform: `translate(${(b.left - a.left) * .55}px, ${(b.top - a.top) * .55}px) scale(${.5 + b.width / a.width / 2}, ${.3 + b.height / a.height / 2}) rotate(-1.5deg)`, opacity: 1, offset: .55 },
+      { transform: `translate(${b.left - a.left}px, ${b.top - a.top}px) scale(${b.width / a.width}, ${b.height / a.height})`, borderRadius: '999px', opacity: .85 },
+    ], { duration: 560, easing: curva, fill: 'forwards' });
+    await vuelo.finished.catch(() => {});
+    fantasma.remove();
+    pildora.classList.remove('esperando');
+    pildora.animate([{ transform: 'scale(.7)' }, { transform: 'scale(1.14)', offset: .55 }, { transform: 'scale(.97)', offset: .8 }, { transform: 'scale(1)' }], { duration: 480, easing: 'ease-out' });
+    pildora.classList.add('brilla');
+    setTimeout(() => pildora.classList.remove('brilla'), 1300);
+    pildora.focus({ preventScroll: true });
+  }
+  // Abrir: la alerta sale de la píldora y vuelve a su lugar.
+  async function abrir() {
+    if (abierta) return;
+    abierta = true;
+    localStorage.setItem('vy-alerta-oro', 'abierta');
+    const b = pildora.getBoundingClientRect();
+    caja.hidden = false;
+    const a = caja.getBoundingClientRect();
+    pildora.hidden = true; pildora.setAttribute('aria-expanded', 'true');
+    if (!sinMovimiento() && a.width) {
+      lugar.animate([{ height: '0px' }, { height: a.height + 'px' }], { duration: 480, easing: curva });
+      caja.animate([
+        { transform: `translate(${b.left - a.left}px, ${b.top - a.top}px) scale(${b.width / a.width}, ${b.height / a.height})`, borderRadius: '999px', opacity: .6 },
+        { transform: 'none', borderRadius: '24px', opacity: 1 },
+      ], { duration: 560, easing: 'cubic-bezier(.2, .9, .25, 1.08)' });
+      [...caja.children].forEach((x, i) => x.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }],
+        { duration: 300, delay: 260 + i * 50, easing: 'ease-out', fill: 'backwards' }));
+    }
+    cerrarBtn.focus({ preventScroll: true });
+  }
+  cerrarBtn.addEventListener('click', cerrar);
+  pildora.addEventListener('click', abrir);
+  caja.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') cerrar(); });
+  return { nodo: lugar, pildora };
 }
 
 // ------------------------------------------------------------------
-// Work Now · Bolsa de tareas (SQL 26): Disponibles → En curso → Para revisar → Aprobadas.
+// Work Now · "Hagamos grande Vectyo" (antes "Bolsa de tareas", SQL 26 y 27).
+// Lista de tareas con foto, filtrada por estado: Disponibles → En curso → Para revisar → Aprobadas.
 // Luciano carga; cualquiera del equipo toma, entrega; Luciano aprueba o pide cambios.
+// Lo aprobado suma puntos al ranking de la Red.
 // ------------------------------------------------------------------
 let tableroActivo = null; // para refrescarlo en vivo
-function tableroBolsa() {
-  const seccion = h('section', { class: 'panel bolsa' });
+const FILTROS_HG = [['disp', 'Disponibles'], ['curso', 'En curso'], ['rev', 'Para revisar'], ['ok', 'Aprobadas'], ['todas', 'Todas']];
+// Foto de una tarea (o el isotipo sobre el degradé de firma si no tiene).
+function fotoTarea(path, clase) {
+  const caja = h('div', { class: clase + ' sin-foto', 'aria-hidden': 'true' }, h('img', { class: 'foto-tarea-iso', src: 'isotipo.svg', alt: '' }));
+  if (path) datos.urlFotoTarea(path).then((u) => { if (u) { caja.replaceChildren(h('img', { src: u, alt: '', loading: 'lazy' })); caja.classList.remove('sin-foto'); } }).catch(() => {});
+  return caja;
+}
+const chipPuntos = (n) => h('span', { class: 'chip-puntos', title: `Completarla da ${n} ${Number(n) === 1 ? 'punto' : 'puntos'}` }, h('strong', { text: '+' + n }), Number(n) === 1 ? ' pt' : ' pts');
+function tableroHagamosGrande() {
+  const seccion = h('section', { class: 'panel hagamos' });
   const puedeVer = esAdmin() || yo.rol === 'equipo';
+  let filtro = sessionStorage.getItem('vy-hg-filtro') || null;
   let soloMias = sessionStorage.getItem('vy-bolsa-mias') === '1';
+  const cab = (extra) => h('div', { class: 'hg-cab' },
+    h('div', { class: 'hg-cab-txt' }, h('h2', { text: 'Hagamos grande Vectyo' }),
+      h('p', { class: 'suave chico', text: 'Tareas para hacer crecer Vectyo. Cada una que se aprueba suma puntos al ranking de la Red.' })),
+    extra);
   async function pintar() {
     if (!puedeVer) {
-      poner(seccion, h('h2', { text: 'Tareas del equipo' }),
-        h('p', { class: 'suave', text: 'Acá aparece la bolsa de tareas cuando Luciano te sume al equipo de Vectyo. Mientras tanto, mirá cómo trabajamos en el pilar de la izquierda.' }));
+      poner(seccion, cab(null),
+        h('p', { class: 'suave', text: 'Acá aparecen las tareas cuando Luciano te sume al equipo de Vectyo. Mientras tanto, mirá cómo trabajamos en el aviso dorado.' }));
       return;
     }
     let lista;
     try { lista = await datos.listarBolsa(); }
-    catch (e) { poner(seccion, h('h2', { text: 'Bolsa de tareas' }), h('p', { class: 'suave chico', text: e.message })); return; }
+    catch (e) { poner(seccion, cab(null), h('p', { class: 'suave chico', text: e.message })); return; }
     recordarTitulos(lista);
     for (const t of lista) for (const d of t.tarea_destinatarios || []) estadoConocido.set(t.id + ':' + d.usuario_id, d.estado);
     const deQuien = (t) => (t.tarea_destinatarios || [])[0];
-    const col = { disp: [], curso: [], rev: [], ok: [] };
-    for (const t of lista) {
-      const d = deQuien(t);
-      if (t.cerrada && !d) continue;
-      if (soloMias && d?.usuario_id !== yo.id) continue;
-      if (!d) col.disp.push(t);
-      else if (d.estado === 'terminada') col.ok.push(t);
-      else if (d.estado === 'en_revision') col.rev.push(t);
-      else col.curso.push(t);
-    }
-    col.ok.sort((a, b) => String(deQuien(b).terminado_en).localeCompare(String(deQuien(a).terminado_en)));
+    const estado = (t) => { const d = deQuien(t); return !d ? 'disp' : d.estado === 'terminada' ? 'ok' : d.estado === 'en_revision' ? 'rev' : 'curso'; };
+    const visibles = lista.filter((t) => !(t.cerrada && !deQuien(t)) && (!soloMias || deQuien(t)?.usuario_id === yo.id));
+    const cuenta = { disp: 0, curso: 0, rev: 0, ok: 0, todas: visibles.length };
+    for (const t of visibles) cuenta[estado(t)]++;
+    // La primera vez arranca en lo más útil: lo que hay para tomar (o, para el admin, lo que hay para revisar).
+    if (!filtro) filtro = esAdmin() && cuenta.rev ? 'rev' : cuenta.disp ? 'disp' : 'todas';
+    const orden = { disp: 0, curso: 1, rev: 2, ok: 3 };
+    const items = visibles.filter((t) => filtro === 'todas' || estado(t) === filtro).sort((a, b) =>
+      (orden[estado(a)] - orden[estado(b)]) || (estado(a) === 'ok' ? String(deQuien(b).terminado_en).localeCompare(String(deQuien(a).terminado_en)) : String(b.creado_en).localeCompare(String(a.creado_en))));
     const tarjeta = (t) => {
-      const d = deQuien(t), mia = d?.usuario_id === yo.id;
-      const vencida = t.vence && t.vence < hoyISO() && d?.estado !== 'terminada';
-      const tomar = !d && yo.rol === 'equipo' ? h('button', { class: 'btn mini', type: 'button', onclick: async (ev) => {
+      const d = deQuien(t), mia = d?.usuario_id === yo.id, e = estado(t);
+      const vencida = t.vence && t.vence < hoyISO() && e !== 'ok';
+      const tomar = !d && yo.rol === 'equipo' && !t.cerrada ? h('button', { class: 'btn mini', type: 'button', onclick: async (ev) => {
         ev.stopPropagation();
         await intentar(() => datos.tomarTarea(t.id), '¡Es tuya! Ya figura en "En curso".').catch(() => {});
         pintar();
       } }, icono('mano'), 'Tomar') : null;
       return h('li', {},
-        h('article', { class: 'bolsa-tarjeta' + (mia ? ' mia' : '') + (d?.estado === 'cambios' ? ' cambios' : ''), tabindex: '0', role: 'button',
+        h('article', { class: 'hg-tarjeta' + (mia ? ' mia' : '') + (d?.estado === 'cambios' ? ' cambios' : '') + (e === 'ok' ? ' aprobada' : ''), tabindex: '0', role: 'button',
           'aria-label': 'Abrir la tarea: ' + t.titulo,
           onclick: async () => { await abrirTareaDesignada(t.id); pintar(); },
           onkeydown: (ev) => { if (ev.target === ev.currentTarget && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); ev.currentTarget.click(); } } },
-          h('div', { class: 'bolsa-chips' }, chipImportancia(t.puntos || 1),
-            t.prioridad === 'alta' ? h('span', { class: 'chip td-alta', text: 'Alta' }) : null,
-            d?.estado === 'cambios' ? h('span', { class: 'chip td-cambios', text: 'Con cambios' }) : null),
-          h('strong', { class: 'bolsa-titulo', text: t.titulo }),
-          t.descripcion ? h('p', { class: 'chico suave bolsa-desc', text: t.descripcion }) : null,
-          h('div', { class: 'bolsa-pie' },
-            d ? h('span', { class: 'bolsa-quien chico' }, h('span', { class: 'avatar mini', text: iniciales(d.nombre), 'aria-hidden': 'true' }), mia ? 'Vos' : d.nombre)
-              : h('span', { class: 'chico suave', text: haceCuanto(t.creado_en) }),
-            t.vence ? h('span', { class: 'chico ' + (vencida ? 'bolsa-vencida' : 'suave'), text: (vencida ? 'Venció ' : 'Vence ') + fechaLinda(t.vence).slice(0, 5) }) : null,
-            tomar)));
+          fotoTarea(t.foto_path, 'hg-foto'),
+          h('div', { class: 'hg-cuerpo' },
+            h('div', { class: 'hg-arriba' }, h('strong', { class: 'hg-titulo', text: t.titulo }), chipPuntos(t.puntos || 1)),
+            t.descripcion ? h('p', { class: 'chico suave hg-desc', text: t.descripcion }) : null,
+            h('div', { class: 'hg-pie' },
+              e === 'disp' ? h('span', { class: 'chip td-disponible', text: 'Disponible' }) : chipEstadoTd(d.estado),
+              t.prioridad === 'alta' ? h('span', { class: 'chip td-alta', text: 'Alta' }) : null,
+              d ? h('span', { class: 'bolsa-quien chico' }, h('span', { class: 'avatar mini', text: iniciales(d.nombre), 'aria-hidden': 'true' }), mia ? 'Vos' : d.nombre) : null,
+              t.idea_de_nombre && !d ? h('span', { class: 'chico suave', text: 'Idea de ' + (t.idea_de === yo.id ? 'vos' : t.idea_de_nombre.split(' ')[0]) }) : null,
+              t.vence ? h('span', { class: 'chico ' + (vencida ? 'bolsa-vencida' : 'suave'), text: (vencida ? 'Venció ' : 'Vence ') + fechaLinda(t.vence).slice(0, 5) }) : null,
+              tomar))));
     };
-    const columna = (clave, titulo, ayuda, vacio, max = 0) => {
-      const l = max ? col[clave].slice(0, max) : col[clave];
-      return h('div', { class: 'bolsa-col bolsa-' + clave },
-        h('h3', {}, titulo, h('span', { class: 'chip', text: String(col[clave].length) })),
-        h('p', { class: 'chico suave bolsa-ayuda', text: ayuda }),
-        l.length ? h('ul', { class: 'bolsa-lista' }, l.map(tarjeta)) : h('p', { class: 'bolsa-vacia chico suave', text: vacio }),
-        max && col[clave].length > max ? h('p', { class: 'chico suave', text: `Y ${col[clave].length - max} más.` }) : null);
-    };
-    const filtro = yo.rol === 'equipo' ? h('label', { class: 'check bolsa-mias' },
-      h('input', { type: 'checkbox', checked: soloMias, onchange: (ev) => { soloMias = ev.target.checked; sessionStorage.setItem('vy-bolsa-mias', soloMias ? '1' : '0'); pintar(); } }),
-      h('span', { class: 'chico', text: 'Solo las mías' })) : null;
+    const vacio = {
+      disp: esAdmin() ? 'No hay tareas disponibles. Cargá una con el botón "+" de abajo o con "Nueva tarea".' : 'No hay tareas libres ahora. Volvé más tarde: te avisamos cuando haya una nueva.',
+      curso: 'Nadie está con una tarea ahora.', rev: esAdmin() ? 'Nada para revisar.' : 'No hay entregas esperando revisión.', ok: 'Todavía no se aprobó ninguna.', todas: 'Todavía no hay tareas.',
+    }[filtro];
     const misPuntos = lista.filter((t) => deQuien(t)?.usuario_id === yo.id && deQuien(t).estado === 'terminada').reduce((n, t) => n + (t.puntos || 1), 0);
     poner(seccion,
-      h('h2', {}, 'Bolsa de tareas',
-        yo.rol === 'equipo' && misPuntos ? h('span', { class: 'chip td-terminada', text: `Sumaste ${misPuntos} ${misPuntos === 1 ? 'punto' : 'puntos'}` }) : null,
-        filtro,
-        esAdmin() ? h('button', { class: 'btn mini', type: 'button', onclick: async () => { if (await formTareaBolsa()) pintar(); } }, icono('mas'), 'Cargar tarea') : null),
-      h('div', { class: 'bolsa-tablero' },
-        columna('disp', 'Disponibles', yo.rol === 'equipo' ? 'Tomá la que quieras hacer.' : 'Esperando que alguien la tome.', esAdmin() ? 'Nada en la bolsa. Cargá una con "Cargar tarea".' : 'No hay tareas libres ahora.'),
-        columna('curso', 'En curso', 'Alguien la está haciendo.', 'Nadie está con una tarea.'),
-        columna('rev', 'Para revisar', esAdmin() ? 'Aprobala o pedí cambios.' : 'Entregadas, las mira Luciano.', 'Nada para revisar.'),
-        columna('ok', 'Aprobadas', 'Listas y sumaron puntos.', 'Todavía ninguna.', 8)));
+      cab(h('div', { class: 'hg-cab-der' },
+        yo.rol === 'equipo' ? h('a', { class: 'chip-oro', href: '#/red?ver=ranking', title: 'Ver el ranking' }, icono('trofeo'), `${misPuntos} ${misPuntos === 1 ? 'punto' : 'puntos'}`)
+          : h('a', { class: 'btn sec mini', href: '#/red?ver=ranking' }, icono('trofeo'), 'Ranking'),
+        esAdmin() ? h('button', { class: 'btn mini', type: 'button', onclick: async () => { if (await formTareaBolsa()) pintar(); } }, icono('mas'), 'Nueva tarea') : null)),
+      h('div', { class: 'hg-filtros' },
+        FILTROS_HG.map(([k, t]) => h('button', { type: 'button', class: 'hg-filtro' + (k === filtro ? ' activo' : ''), 'aria-pressed': k === filtro ? 'true' : 'false',
+          onclick: () => { filtro = k; sessionStorage.setItem('vy-hg-filtro', k); pintar(); } }, t, h('span', { class: 'hg-n', text: String(cuenta[k]) }))),
+        yo.rol === 'equipo' ? h('label', { class: 'check hg-mias' },
+          h('input', { type: 'checkbox', checked: soloMias, onchange: (ev) => { soloMias = ev.target.checked; sessionStorage.setItem('vy-bolsa-mias', soloMias ? '1' : '0'); pintar(); } }),
+          h('span', { class: 'chico', text: 'Solo las mías' })) : null),
+      items.length ? h('ul', { class: 'hg-lista' }, items.map(tarjeta)) : h('p', { class: 'hg-vacia chico suave', text: vacio }));
   }
   seccion.append(h('p', { class: 'cargando', text: 'Cargando tareas…' }));
   pintar();
@@ -3296,30 +3562,112 @@ function tableroBolsa() {
   return seccion;
 }
 
-async function formTareaBolsa() {
-  const editor = editorEnlaces();
-  const cuerpo = h('div', { class: 'grilla-form' },
-    campo('Título *', inp('titulo', '', { required: true, maxlength: 200, placeholder: 'Ej: Diseñar 3 historias para Gimnasio Pulso' }), 'entera'),
-    campo('Qué hay que hacer', area('descripcion', '', { rows: 4, maxlength: 4000, placeholder: 'Qué esperás, pasos, criterios para aprobarla…' }), 'entera'),
-    editor.nodo,
-    campo('Para cuándo', inp('vence', '', { type: 'date' })),
-    h('div', { class: 'campo' }, h('span', { class: 'suave chico', text: 'Prioridad' }), segmento('prioridad', [['normal', 'Normal'], ['alta', 'Alta']], 'normal')),
-    h('div', { class: 'campo entera' }, h('span', { class: 'suave chico', text: 'Cuánto vale' }),
-      segmento('puntos', IMPORTANCIA.map(([n, t]) => [String(n), `${t} · ${n} ${n === 1 ? 'pt' : 'pts'}`]), '1')),
-    h('p', { class: 'chico suave entera', text: 'Va a la bolsa: la ve todo el equipo, la toma una persona y cuando la entrega la revisás vos.' }));
-  return dialogo({
-    titulo: 'Cargar tarea en la bolsa', cuerpo, textoGuardar: 'Cargar',
+// Cargar o editar una tarea de "Hagamos grande Vectyo" (solo el admin): foto, texto, a tener en cuenta, idea de, puntos.
+async function formTareaBolsa(t = null) {
+  const editar = !!t;
+  const editor = editorEnlaces(t?.enlaces || []);
+  let fotoNueva = null, quitarFoto = false, urlPrevia = null;
+  const vista = h('div', { class: 'foto-tarea-vista' });
+  const pintarVista = (url) => poner(vista, url ? h('img', { src: url, alt: 'Foto de la tarea' })
+    : h('span', { class: 'foto-tarea-vacia' }, icono('imagen'), h('strong', { text: 'Sumá una foto' }), h('small', { class: 'suave', text: 'Arrastrala acá o tocá para elegirla. Es opcional.' })));
+  pintarVista(null);
+  if (t?.foto_path) datos.urlFotoTarea(t.foto_path).then((u) => { if (u && !fotoNueva && !quitarFoto) pintarVista(u); }).catch(() => {});
+  const btnQuitar = h('button', { class: 'btn sec mini', type: 'button', hidden: !t?.foto_path,
+    onclick: () => { fotoNueva = null; quitarFoto = true; pintarVista(null); btnQuitar.hidden = true; } }, icono('borrar'), 'Quitar foto');
+  async function usarArchivo(f) {
+    if (!f) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(f.type)) { aviso('Usá una imagen JPG, PNG o WebP.', true); return; }
+    if (f.size > 15 * 1024 * 1024) { aviso('La imagen pesa más de 15 MB. Probá con una más chica.', true); return; }
+    const r = await recortarImagen(f, { forma: 'banner', ancho: 1200, alto: 900 });
+    if (!r) return;
+    fotoNueva = r; quitarFoto = false;
+    if (urlPrevia) URL.revokeObjectURL(urlPrevia);
+    urlPrevia = URL.createObjectURL(r);
+    pintarVista(urlPrevia); btnQuitar.hidden = false;
+  }
+  const zona = h('div', { class: 'foto-tarea', role: 'button', tabindex: '0', 'aria-label': 'Elegir la foto de la tarea',
+    onclick: async () => { const [f] = await elegirArchivo('image/jpeg,image/png,image/webp'); usarArchivo(f); },
+    onkeydown: (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ev.currentTarget.click(); } } }, vista);
+  zona.addEventListener('dragover', (ev) => { ev.preventDefault(); zona.classList.add('arrastrando'); });
+  zona.addEventListener('dragleave', () => zona.classList.remove('arrastrando'));
+  zona.addEventListener('drop', (ev) => { ev.preventDefault(); zona.classList.remove('arrastrando'); usarArchivo(ev.dataTransfer.files[0]); });
+  // "Idea de": cualquiera de la Red (por defecto, vos).
+  const personas = await datos.listarRed().catch(() => [yo]);
+  const opciones = personas.map((p) => [p.id, p.id === yo.id ? `${p.nombre} (vos)` : p.nombre]);
+  if (t?.idea_de && !personas.some((p) => p.id === t.idea_de)) opciones.push([t.idea_de, t.idea_de_nombre || 'Otra persona']);
+  const cuerpo = h('div', { class: 'form-tarea' },
+    h('div', { class: 'form-tarea-foto' }, zona, btnQuitar),
+    h('div', { class: 'grilla-form' },
+      campo('Título *', inp('titulo', t?.titulo || '', { required: true, maxlength: 200, placeholder: 'Ej: Diseñar 3 historias para Instagram' }), 'entera'),
+      campo('Descripción', area('descripcion', t?.descripcion || '', { rows: 4, maxlength: 4000, placeholder: 'Qué hay que hacer y qué esperás que entreguen.' }), 'entera'),
+      campo('Cosas a tener en cuenta', area('a_tener_en_cuenta', t?.a_tener_en_cuenta || '', { rows: 3, maxlength: 4000, placeholder: 'Reglas de marca, qué evitar, formato, cómo entregarla…' }), 'entera'),
+      campo('Idea de', sel('idea_de', opciones, t?.idea_de || yo.id)),
+      campo('Para cuándo', inp('vence', t?.vence || '', { type: 'date' })),
+      editor.nodo,
+      h('div', { class: 'campo' }, h('span', { class: 'suave chico', text: 'Prioridad' }), segmento('prioridad', [['normal', 'Normal'], ['alta', 'Alta']], t?.prioridad || 'normal')),
+      h('div', { class: 'campo entera' }, h('span', { class: 'suave chico', text: 'Cuántos puntos da' }),
+        segmento('puntos', IMPORTANCIA.map(([n, tx]) => [String(n), `${tx} · ${n} ${n === 1 ? 'pt' : 'pts'}`]), String(t?.puntos || 1))),
+      h('p', { class: 'chico suave entera', text: 'La ve todo el equipo, la toma una persona y cuando la entrega la revisás vos. Al aprobarla, los puntos suman al ranking de la Red.' })));
+  const r = await dialogo({
+    titulo: editar ? 'Editar tarea' : 'Nueva tarea · Hagamos grande Vectyo', cuerpo, clase: 'dlg-tarea', textoGuardar: editar ? 'Guardar cambios' : 'Publicar tarea',
     alGuardar: async (fd) => {
-      const t = { titulo: String(fd.get('titulo') || '').trim(), descripcion: String(fd.get('descripcion') || '').trim() || null,
-        vence: fd.get('vence') || null, prioridad: fd.get('prioridad') === 'alta' ? 'alta' : 'normal', puntos: Number(fd.get('puntos')) || 1 };
-      if (!t.titulo) throw new Error('Escribí el título de la tarea.');
-      const enlaces = editor.valor();
-      if (enlaces.length) t.enlaces = enlaces;
-      await datos.crearTareaBolsa(t);
-      aviso('Tarea cargada. Al equipo le llega el aviso al instante.');
+      const ideaId = String(fd.get('idea_de') || yo.id);
+      const campos = {
+        titulo: String(fd.get('titulo') || '').trim(),
+        descripcion: String(fd.get('descripcion') || '').trim() || null,
+        a_tener_en_cuenta: String(fd.get('a_tener_en_cuenta') || '').trim() || null,
+        vence: fd.get('vence') || null,
+        prioridad: fd.get('prioridad') === 'alta' ? 'alta' : 'normal',
+        puntos: Number(fd.get('puntos')) || 1,
+        idea_de: ideaId,
+        idea_de_nombre: personas.find((p) => p.id === ideaId)?.nombre || (ideaId === t?.idea_de ? t.idea_de_nombre : null),
+        enlaces: editor.valor(),
+      };
+      if (!campos.titulo) throw new Error('Escribí el título de la tarea.');
+      const tarea = editar ? await datos.guardarTareaDesignada({ id: t.id, ...campos }) : await datos.crearTareaBolsa(campos);
+      if (fotoNueva) {
+        try {
+          const path = await datos.subirFotoTarea(tarea.id, fotoNueva, editar ? t.foto_path : null);
+          await datos.guardarTareaDesignada({ id: tarea.id, foto_path: path });
+        } catch (e) { aviso('La tarea se guardó, pero la foto no se pudo subir: ' + e.message, true); return true; }
+      } else if (quitarFoto && t?.foto_path) {
+        await datos.guardarTareaDesignada({ id: t.id, foto_path: null });
+        datos.borrarFotoTarea(t.foto_path);
+      }
+      aviso(editar ? 'Tarea actualizada.' : 'Tarea publicada. Al equipo le llega el aviso al instante.');
       return true;
     },
   });
+  if (urlPrevia) URL.revokeObjectURL(urlPrevia);
+  return r;
+}
+
+// ------------------------------------------------------------------
+// Work Now · Chat de trabajo: los chats de la Red (amigos) a la derecha. Cada uno se abre
+// en una ventanita flotante abajo a la derecha (en el celular, en la Red).
+// ------------------------------------------------------------------
+let chatsWorkActivo = null;
+function panelChatsWork() {
+  const seccion = h('section', { class: 'panel chats-work' });
+  async function pintar() {
+    let d;
+    try { d = await datosChats(); }
+    catch (e) { poner(seccion, h('h2', { text: 'Chat de trabajo' }), h('p', { class: 'suave chico', text: e.message })); return; }
+    const total = [...d.sinLeer.values()].reduce((a, b) => a + b, 0);
+    const MAX = 8;
+    poner(seccion,
+      h('h2', {}, 'Chat de trabajo', total ? h('span', { class: 'badge', text: String(total), 'aria-label': total + ' sin leer' }) : null,
+        h('a', { class: 'btn sec mini', href: '#/red' }, icono('red'), 'Red')),
+      d.amigos.length ? h('ul', { class: 'red-chats chats-work-lista' }, d.amigos.slice(0, MAX).map((p) =>
+        h('li', {}, filaChat(p, d.ultimo.get(p.id), d.sinLeer.get(p.id) || 0, () => abrirChat(p.id)))))
+        : h('div', { class: 'chats-work-vacio' }, h('p', { class: 'suave chico', text: 'Todavía no tenés amigos en la Red. Sumá al equipo con su código y chateen desde acá.' }),
+          h('a', { class: 'btn mini', href: '#/red?ver=sumar' }, icono('usuarioMas'), 'Añadir amigos')),
+      d.amigos.length > MAX ? h('a', { class: 'chico chats-work-mas', href: '#/red', text: `Ver los ${d.amigos.length} chats en la Red` }) : null);
+  }
+  seccion.append(h('h2', { text: 'Chat de trabajo' }), h('p', { class: 'cargando', text: 'Cargando chats…' }));
+  pintar();
+  chatsWorkActivo = { nodo: seccion, pintar };
+  return seccion;
 }
 
 async function vistaFinanzas() {
