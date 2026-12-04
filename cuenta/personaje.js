@@ -134,7 +134,8 @@ const SIMPLES = {
 function armarSimple(k) {
   const cfg = SIMPLES[k.id];
   const g = new THREE.Group();
-  const piel = mat(k.piel), pantalon = mat(k.pantalon), zapato = mat(k.zapato), remera = mat(NEGRO_REMERA);
+  // k.camisa: solo para personajes que no son del equipo (clientes). El equipo lleva siempre la remera de Vectyo.
+  const piel = mat(k.piel), pantalon = mat(k.pantalon), zapato = mat(k.zapato), remera = mat(k.camisa || NEGRO_REMERA);
   const zapH = 0.07, caderaY = zapH + cfg.piernas, W = cfg.torsoAncho, Hs = cfg.torsoAlto, D = cfg.torsoProf;
   const rig = { caderas: [], hombros: [], ojos: [], cejas: [], bocas: null, cel: null };
   // piernas: cadera → rodilla → zapato
@@ -154,8 +155,8 @@ function armarSimple(k) {
   const tg = new THREE.BoxGeometry(W, Hs, D, 1, 1, 1), pos = tg.attributes.position;
   for (let i = 0; i < pos.count; i++) if (pos.getY(i) < 0) { pos.setX(i, pos.getX(i) * cfg.cintura); pos.setZ(i, pos.getZ(i) * 0.92); }
   tg.computeVertexNormals();
-  const frente = mat('#ffffff', { map: texturaCaja(W * cfg.cintura * 0.5 + W * 0.5, Hs, 'frente') });
-  const espalda = mat('#ffffff', { map: texturaCaja(W, Hs, 'espalda') });
+  const frente = k.camisa ? remera : mat('#ffffff', { map: texturaCaja(W * cfg.cintura * 0.5 + W * 0.5, Hs, 'frente') });
+  const espalda = k.camisa ? remera : mat('#ffffff', { map: texturaCaja(W, Hs, 'espalda') });
   sup.add(malla(tg, [remera, remera, remera, remera, frente, espalda], [0, Hs / 2, 0]));
   const hombroY = Hs - 0.06, sub = cfg.brazos * 0.45, ant = cfg.brazos * 0.55;
   for (const l of [-1, 1]) {
@@ -567,3 +568,23 @@ export async function montarPersonaje(contenedor, inicial) {
     },
   };
 }
+
+// ------------------------------------------------------------------
+// Para escenas (videos de motion/): armar personajes sueltos y posarlos.
+// La pose es un objeto con los canales de BASE (los que falten quedan en reposo).
+// ------------------------------------------------------------------
+export async function cargarMotor() {
+  THREE = THREE || await import('./vendor/three-0.160.0.module.min.js');
+  return THREE;
+}
+export function crearPersonaje(k) {
+  const base = PERSONAJES.find((p) => p.id === k.id) || PERSONAJES[0];
+  const c = { ...base, ...k };
+  return c.elaborado ? armarDetallado(c) : armarSimple(c);
+}
+export function posar(pj, pose = {}, parpadeo = 1) { aplicar(pj, { ...BASE, ...pose }, parpadeo); }
+export function poseDeExpresion(id, t = 0, k = {}) {
+  const e = EXPRESIONES.find((x) => x.id === id) || EXPRESIONES[0];
+  return { ...BASE, ...e.pose(t, k) };
+}
+export const POSE_BASE = BASE;

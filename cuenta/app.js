@@ -4254,7 +4254,8 @@ async function vistaRegistro() {
 // ------------------------------------------------------------------
 // Crear (solo equipo y admin). Por ahora tiene Motion graphics → Personaje: se elige uno de los
 // 7 personajes 3D y se le cambian colores y accesorios. La remera es siempre negra con la marca.
-// La elección se guarda en esta compu (localStorage, por cuenta). "Prompts disponibles" viene después.
+// La elección se guarda en esta compu (localStorage, por cuenta). "Prompts disponibles": más de 300 historias
+// para La oficina de Vectyo (prompts-oficina.js), cada una con un prompt para pegar en Claude Code.
 // El visor 3D está en personaje.js y se carga solo al abrir esta pantalla.
 // ------------------------------------------------------------------
 let personajeActivo = null;
@@ -4267,7 +4268,7 @@ async function vistaCrear(sub) {
         h('a', { class: 'tarjeta crear-tarjeta', href: '#/crear/motion' },
           h('span', { class: 'crear-ico' }, icono('crear')),
           h('strong', { text: 'Motion graphics' }),
-          h('span', { class: 'suave chico', text: 'Elegí el personaje de Vectyo y ajustalo. Pronto, los prompts para hacer los videos.' })),
+          h('span', { class: 'suave chico', text: 'Elegí el personaje de Vectyo, mirá sus expresiones y copiá prompts de historias para los videos.' })),
         h('div', { class: 'tarjeta crear-tarjeta crear-pronto', 'aria-disabled': 'true' },
           h('span', { class: 'crear-ico' }, icono('mas')),
           h('strong', { text: 'Más herramientas' }), h('span', { class: 'chip', text: 'Próximamente' }))));
@@ -4290,16 +4291,16 @@ async function vistaCrear(sub) {
   let modo = 'personaje';
   const pestana = (id, txt) => h('button', { class: 'crear-pestana', type: 'button', role: 'tab', 'data-modo': id, text: txt,
     onclick: () => cambiarModo(id) });
-  const pestanas = [pestana('personaje', 'Personaje'), pestana('expresiones', 'Expresiones')];
+  const pestanas = [pestana('personaje', 'Personaje'), pestana('expresiones', 'Expresiones'), pestana('prompts', 'Prompts disponibles')];
+  const seccionPrompts = h('div', { class: 'crear-prompts', hidden: true });
 
   poner($main,
     h('div', { class: 'encabezado' },
       h('a', { class: 'btn sec mini', href: '#/crear' }, icono('volver'), 'Crear'),
       h('h1', {}, 'Motion graphics')),
     h('div', { class: 'crear-pestanas', role: 'tablist' },
-      pestanas,
-      h('button', { class: 'crear-pestana', type: 'button', role: 'tab', 'aria-selected': 'false', disabled: true },
-        'Prompts disponibles ', h('span', { class: 'chip', text: 'Próximamente' }))),
+      pestanas),
+    seccionPrompts,
     h('div', { class: 'crear-estudio' },
       h('section', { class: 'panel crear-col' }, tituloIzq, lista),
       h('section', { class: 'crear-escena' }, visor,
@@ -4407,9 +4408,65 @@ async function vistaCrear(sub) {
       h('div', { class: 'crear-fijo', role: 'note' }, icono('candado'), h('span', { text: 'En todas las expresiones lleva la remera negra de Vectyo.' })));
   }
 
+  // ---- Prompts disponibles: historias de La oficina de Vectyo, cada una lista para copiar ----
+  let promptsListos = false;
+  async function pintarPrompts() {
+    if (promptsListos) return;
+    promptsListos = true;
+    const { HISTORIAS, CATEGORIAS, promptDe } = await import('./prompts-oficina.js');
+    let cat = '', texto = '';
+    const contador = h('span', { class: 'chico suave' });
+    const grilla = h('div', { class: 'prompts-grilla' });
+    const buscar = h('input', { type: 'search', placeholder: 'Buscar una historia (mosca, impresora, asado…)', 'aria-label': 'Buscar historias',
+      oninput: (ev) => { texto = ev.target.value.trim().toLowerCase(); filtrar(); } });
+    const chips = ['', ...CATEGORIAS].map((c) => h('button', { type: 'button', class: 'crear-pestana prompts-cat' + (c === cat ? ' activa' : ''), 'data-cat': c,
+      text: c || 'Todas', onclick: () => { cat = c; chips.forEach((b) => b.classList.toggle('activa', b.dataset.cat === c)); filtrar(); } }));
+    const sinTilde = (x) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const tarjeta = (x) => h('article', { class: 'tarjeta prompt-tarjeta', id: 'prompt-' + x.n },
+      h('div', { class: 'prompt-cabeza' }, h('span', { class: 'crear-letra', text: String(x.n).padStart(3, '0') }), h('span', { class: 'chip', text: x.cat })),
+      h('h3', { text: x.titulo }),
+      h('dl', { class: 'prompt-pasos' },
+        h('dt', { text: 'Arranque' }), h('dd', { text: x.arranque + '.' }),
+        h('dt', { text: 'Escalada' }), h('dd', { text: x.escalada + '.' }),
+        h('dt', { text: 'Remate' }), h('dd', { text: x.remate + '.' }),
+        h('dt', { text: 'B cierra' }), h('dd', { class: 'prompt-palabra', text: '«' + x.palabra + '»' })),
+      h('button', { class: 'btn mini', type: 'button', onclick: () => copiar(promptDe(x), `Prompt de "${x.titulo}" copiado. Pegalo en Claude Code, en la carpeta de Vectyo.`) },
+        icono('copiar'), 'Copiar prompt'));
+    const todas = HISTORIAS.map((x) => ({ x, el: tarjeta(x), q: sinTilde([x.titulo, x.arranque, x.escalada, x.remate, x.palabra].join(' ')) }));
+    function filtrar() {
+      const q = sinTilde(texto);
+      const visibles = todas.filter((t) => (!cat || t.x.cat === cat) && (!q || t.q.includes(q)));
+      poner(grilla, visibles.length ? visibles.map((t) => t.el) : h('p', { class: 'suave', text: 'No hay historias con esa búsqueda.' }));
+      contador.textContent = `${visibles.length} de ${HISTORIAS.length} historias`;
+    }
+    const azar = h('button', { class: 'btn sec', type: 'button', onclick: () => {
+      const vis = [...grilla.querySelectorAll('.prompt-tarjeta')];
+      if (!vis.length) return;
+      vis.forEach((e) => e.classList.remove('elegida'));
+      const e = vis[Math.floor(Math.random() * vis.length)];
+      e.classList.add('elegida'); e.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } }, icono('play'), 'Una al azar');
+    poner(seccionPrompts,
+      h('section', { class: 'panel prompts-intro' },
+        h('h2', { text: 'Historias para La oficina de Vectyo' }),
+        h('p', { class: 'suave', text: `${HISTORIAS.length} historias distintas con el formato del video aprobado: arranca tranquilo, escala con humor físico de dibujito, pausas antes del remate y B cierra con una sola palabra. Copiá el prompt y pegalo en Claude Code, abierto en la carpeta de Vectyo: el atajo /oficina-vectyo arma las líneas para las voces y, cuando las grabes, el video.` })),
+      h('div', { class: 'prompts-barra' }, buscar, azar, contador),
+      h('div', { class: 'crear-pestanas prompts-cats', role: 'group', 'aria-label': 'Categorías' }, chips),
+      grilla);
+    filtrar();
+  }
+
   function cambiarModo(m) {
     modo = m;
     pestanas.forEach((b) => { const on = b.dataset.modo === m; b.classList.toggle('activa', on); b.setAttribute('aria-selected', String(on)); });
+    const estudio = $main.querySelector('.crear-estudio');
+    seccionPrompts.hidden = m !== 'prompts';
+    if (estudio) estudio.hidden = m === 'prompts';
+    if (m === 'prompts') {
+      if (reproduciendo) parar();
+      pintarPrompts();
+      return;
+    }
     if (m === 'expresiones') {
       tituloIzq.textContent = 'Expresiones'; tituloDer.textContent = 'Reproducir';
       lista.setAttribute('aria-label', 'Expresiones');
