@@ -4529,7 +4529,8 @@ const DESCARGAS = {
 };
 function botonDescarga(tipo, chico) {
   const d = DESCARGAS[tipo];
-  return h('a', { class: 'btn btn-oro' + (chico ? ' mini' : ''), href: d.url, download: d.nombre }, icono(d.ico), d.txt);
+  // Link absoluto: enlaceSeguro() cambia por '#' cualquier link relativo (y entonces se bajaba la página).
+  return h('a', { class: 'btn btn-oro' + (chico ? ' mini' : ''), href: new URL(d.url, location.href).href, download: d.nombre }, icono(d.ico), d.txt);
 }
 function bloqueCodigo(txt, etiqueta) {
   return h('div', { class: 'acad-bloque' },
