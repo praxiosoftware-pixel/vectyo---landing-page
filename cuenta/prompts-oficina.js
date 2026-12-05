@@ -342,7 +342,7 @@ export const HISTORIAS = (() => {
 
 // El prompt que se copia: listo para pegar en Claude Code dentro de la carpeta de Vectyo.
 export function promptDe(hh) {
-  return `/oficina-vectyo
+  return `/vectyo-oficina
 Nuevo episodio de La oficina de Vectyo: "${hh.titulo}".
 - Arranque: ${hh.arranque}.
 - Escalada (cada paso más absurdo): ${hh.escalada}.
