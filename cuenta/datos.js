@@ -6,6 +6,9 @@ const configurado = cfg.supabaseUrl && !cfg.supabaseUrl.startsWith('PEGAR');
 const esLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
 export const MODO_DEMO = esLocal && (!configurado || new URLSearchParams(location.search).has('demo'));
 
+// Las tareas tildadas del Plan de contenido viven en la agenda con nota "plan:<plan>:<tarea>".
+const esDelPlan = (x) => String(x?.nota || '').startsWith('plan:');
+
 function falla(error) {
   if (!error) return;
   const e = new Error(traducirError(error.message || String(error)));
@@ -238,10 +241,25 @@ function crearSupabase() {
     listarAgenda({ desde, hasta }) {
       return sel(sb.from('agenda').select('*').eq('tipo', 'evento').gte('fecha', desde).lte('fecha', hasta).order('fecha').order('hora', { nullsFirst: true }));
     },
-    listarChecklist: () => sel(sb.from('agenda').select('*').eq('tipo', 'pendiente').order('hecho').order('creado_en', { ascending: false })),
+    // El checklist chico deja afuera lo tildado del Plan de contenido (nota "plan:…"): eso se ve en su pestaña.
+    listarChecklist: async () => (await sel(sb.from('agenda').select('*').eq('tipo', 'pendiente').order('hecho').order('creado_en', { ascending: false })) || [])
+      .filter((x) => !esDelPlan(x)),
     guardarAgenda: (x) => guardarEn('agenda', x),
     borrarAgenda: (id) => sel(sb.from('agenda').delete().eq('id', id)),
-    borrarChecklistHechos: () => sel(sb.from('agenda').delete().eq('tipo', 'pendiente').eq('hecho', true)),
+    async borrarChecklistHechos() {
+      const hechos = (await sel(sb.from('agenda').select('id, nota').eq('tipo', 'pendiente').eq('hecho', true)) || []).filter((x) => !esDelPlan(x));
+      if (hechos.length) await sel(sb.from('agenda').delete().in('id', hechos.map((x) => x.id)));
+    },
+    // Plan de contenido (Work Now → Plan): cada tarea tildada es una fila de la agenda privada con nota "plan:<plan>:<tarea>".
+    async listarPlanHechas(plan) {
+      const filas = await sel(sb.from('agenda').select('id, nota').eq('tipo', 'pendiente').like('nota', `plan:${plan}:%`)) || [];
+      return filas.map((x) => x.nota.slice(`plan:${plan}:`.length));
+    },
+    async marcarPlan(plan, tarea, titulo, hecho) {
+      const nota = `plan:${plan}:${tarea}`;
+      await sel(sb.from('agenda').delete().eq('tipo', 'pendiente').eq('nota', nota));
+      if (hecho) await guardarEn('agenda', { tipo: 'pendiente', titulo: String(titulo).slice(0, 200), nota, hecho: true });
+    },
 
     // Tareas designadas al equipo (SQL 19). Solo el admin crea; cada destinatario cambia su estado.
     async equipoParaTareas() { const { data, error } = await sb.rpc('equipo_para_tareas'); falla(error); return data || []; },
@@ -861,15 +879,23 @@ function crearDemo() {
     async iaMiUso() { return { usados: iaUsados, limite: 20, restantes: 20 - iaUsados }; },
     listarAgenda: ({ desde, hasta }) => espera(db.agenda.filter((x) => x.dueno_id === yo.id && x.tipo === 'evento' && x.fecha >= desde && x.fecha <= hasta)
       .sort((p, q) => (p.fecha + (p.hora || '')).localeCompare(q.fecha + (q.hora || '')))),
-    listarChecklist: () => espera(db.agenda.filter((x) => x.dueno_id === yo.id && x.tipo === 'pendiente')
+    listarChecklist: () => espera(db.agenda.filter((x) => x.dueno_id === yo.id && x.tipo === 'pendiente' && !esDelPlan(x))
       .sort((p, q) => (p.hecho - q.hecho) || q.creado_en.localeCompare(p.creado_en))),
+    listarPlanHechas: (plan) => espera(db.agenda.filter((x) => x.dueno_id === yo.id && String(x.nota || '').startsWith(`plan:${plan}:`))
+      .map((x) => x.nota.slice(`plan:${plan}:`.length))),
+    marcarPlan(plan, tarea, titulo, hecho) {
+      const nota = `plan:${plan}:${tarea}`;
+      db.agenda = db.agenda.filter((x) => !(x.dueno_id === yo.id && x.nota === nota));
+      if (hecho) db.agenda.push({ id: uid(), dueno_id: yo.id, tipo: 'pendiente', titulo, nota, hecho: true, hora: null, fecha: null, creado_en: new Date().toISOString() });
+      return espera(null);
+    },
     guardarAgenda(x) {
       if (x.id) { const i = db.agenda.findIndex((y) => y.id === x.id && y.dueno_id === yo.id); if (i < 0) return sinPermiso(); db.agenda[i] = { ...db.agenda[i], ...x, hecho_en: x.hecho ? new Date().toISOString() : null }; return espera(db.agenda[i]); }
       const n = { tipo: 'evento', hora: null, nota: null, hecho: false, ...x, id: uid(), dueno_id: yo.id, creado_en: new Date().toISOString() };
       db.agenda.push(n); return espera(n);
     },
     borrarAgenda(id) { db.agenda = db.agenda.filter((x) => !(x.id === id && x.dueno_id === yo.id)); return espera(null); },
-    borrarChecklistHechos() { db.agenda = db.agenda.filter((x) => !(x.dueno_id === yo.id && x.tipo === 'pendiente' && x.hecho)); return espera(null); },
+    borrarChecklistHechos() { db.agenda = db.agenda.filter((x) => !(x.dueno_id === yo.id && x.tipo === 'pendiente' && x.hecho && !esDelPlan(x))); return espera(null); },
 
     // Tareas designadas (demo): Juan y Tomás hacen de equipo.
     equipoParaTareas: () => espera(perfilesDemo.filter((x) => x.id !== yo.id && ['demo-juan', 'demo-tomas'].includes(x.id)).map(({ id, nombre, usuario, foto_path }) => ({ id, nombre, usuario, foto_path }))),

@@ -6,8 +6,10 @@
 const VECTYO = {
   // Número de WhatsApp con código de país, sin + ni espacios. Ej: 5493511234567
   whatsapp: "5492617776907",
-  instagram: "https://www.instagram.com/vectyo",
-  instagramUsuario: "@vectyo",
+  instagram: "https://www.instagram.com/vectyo.software/",
+  instagramUsuario: "@vectyo.software",
+  // Mail de contacto. Vacío = los formularios solo ofrecen WhatsApp. Con un mail, aparece "Send by email".
+  email: "",
   // Google Analytics 4: pegar acá el ID de medición (G-XXXXXXX). Vacío = no se carga.
   // Las visitas también las cuenta Vercel Web Analytics (se activa en el panel de Vercel).
   ga4: "",
@@ -81,9 +83,22 @@ document.querySelectorAll("form[data-wa-form]").forEach((form) => {
       const etiqueta = form.querySelector(`label[for="${campo.id}"]`);
       lineas.push(`• ${etiqueta ? etiqueta.textContent : campo.name}: ${valor}`);
     });
+    if (VECTYO.email && e.submitter && e.submitter.hasAttribute("data-por-mail")) {
+      medir("consulta_mail", { origen: "formulario " + pagina });
+      const asunto = form.dataset.mailAsunto || "Vectyo";
+      location.href = `mailto:${VECTYO.email}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(lineas.join("\n"))}`;
+      return;
+    }
     medir("consulta_whatsapp", { origen: "formulario " + pagina });
     window.open(waLink(lineas.join("\n")), "_blank", "noopener");
   });
+  // Con mail configurado, el botón de mail pasa a ser el principal y WhatsApp queda como segunda opción.
+  const porMail = form.querySelector("[data-por-mail]");
+  const porWa = form.querySelector("[data-por-wa]");
+  if (VECTYO.email && porMail) {
+    porMail.hidden = false;
+    if (porWa) porWa.classList.replace("btn--acento", "btn--ghost");
+  }
 });
 
 /* ---------- Menú en celular ---------- */

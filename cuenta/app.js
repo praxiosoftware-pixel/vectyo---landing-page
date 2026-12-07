@@ -4509,18 +4509,101 @@ function pestanasWork(actual) {
   const p = (id, txt, ic) => h('a', { class: 'work-pestana' + (actual === id ? ' activa' : ''), href: '#/work/' + id, role: 'tab',
     'aria-selected': String(actual === id) }, icono(ic), h('span', { text: txt }));
   return h('nav', { class: 'work-pestanas', role: 'tablist', 'aria-label': 'Work Now' },
-    p('academia', 'Academia', 'chispa'), p('tareas', 'Tareas y chat', 'agenda'));
+    p('academia', 'Academia', 'chispa'), p('plan', 'Plan de contenido', 'camara'), p('tareas', 'Tareas y chat', 'agenda'));
 }
 async function vistaWork(sub, id) {
   if (!puedeCrear()) return vistaWorkNow(); // la comunidad no tiene academia
   const extra = location.hash.split('?')[0].split('/')[4];
-  if (!sub) sub = localStorage.getItem(claveWork()) === 'tareas' ? 'tareas' : 'academia';
+  if (!sub) sub = ['tareas', 'plan'].includes(localStorage.getItem(claveWork())) ? localStorage.getItem(claveWork()) : 'academia';
   if (sub === 'tareas') { localStorage.setItem(claveWork(), 'tareas'); return vistaWorkNow(); }
+  if (sub === 'plan') { localStorage.setItem(claveWork(), 'plan'); return vistaPlan(); }
   if (sub === 'redes' && id === 'motion' && extra === 'estudio') return vistaCrear();
   if ((sub === 'paso' || sub === 'redes') && id) return vistaLeccion(sub, id, extra);
   localStorage.setItem(claveWork(), 'academia');
   return vistaAcademia();
 }
+// Plan de contenido (Work Now → Plan de contenido): el plan del mes de plan-contenido.js con un checklist.
+// Lo tildado es de cada cuenta (agenda privada, nota "plan:<id>:<tarea>"); se guarda al tocar cada casilla.
+let planMod = null;
+async function vistaPlan() {
+  const { PLAN, todasLasTareas } = planMod = planMod || await import('./plan-contenido.js');
+  let guardadas = [];
+  try { guardadas = await datos.listarPlanHechas(PLAN.id); } catch (e) { console.error(e); aviso(e.message || 'No se pudo leer lo tildado.', true); }
+  const hechas = new Set(guardadas);
+  const todas = todasLasTareas();
+  const barra = h('i');
+  const cuenta = h('span', { class: 'chico' });
+  const progreso = h('div', { class: 'acad-progreso', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(todas.length), 'aria-label': 'Tareas completadas' }, barra);
+  const contadores = []; // los "2/3" de cada bloque
+  const refrescar = () => {
+    const n = todas.filter((t) => hechas.has(t.id)).length;
+    barra.style.width = Math.round(n / todas.length * 100) + '%';
+    progreso.setAttribute('aria-valuenow', String(n));
+    cuenta.textContent = `${n} de ${todas.length} tareas completadas`;
+    contadores.forEach((c) => {
+      const k = c.ids.filter((id) => hechas.has(id)).length;
+      c.el.textContent = `${k}/${c.ids.length}`;
+      c.el.classList.toggle('listo', k === c.ids.length);
+    });
+  };
+  const contador = (tareas) => { const el = h('span', { class: 'plan-cuenta' }); contadores.push({ ids: tareas.map((t) => t.id), el }); return el; };
+  const casilla = (t) => {
+    const input = h('input', { type: 'checkbox' });
+    input.checked = hechas.has(t.id);
+    const fila = h('label', { class: 'plan-tarea' + (input.checked ? ' hecha' : '') }, input, h('span', { text: t.txt }));
+    const poner1 = (si) => { si ? hechas.add(t.id) : hechas.delete(t.id); input.checked = si; fila.classList.toggle('hecha', si); refrescar(); };
+    input.addEventListener('change', async () => {
+      const si = input.checked;
+      poner1(si);
+      try { await datos.marcarPlan(PLAN.id, t.id, t.txt, si); }
+      catch (e) { poner1(!si); aviso(e.message || 'No se pudo guardar.', true); }
+    });
+    return fila;
+  };
+  const lista = (tareas) => h('div', { class: 'plan-tareas' }, tareas.map(casilla));
+
+  const bases = PLAN.bases.map((b) => h('details', { class: 'plan-base' },
+    h('summary', {}, h('span', { class: 'crear-ico' }, icono(b.icono)), h('strong', { text: b.titulo }), h('span', { class: 'acad-flecha' }, icono('abajo'))),
+    h('ul', {}, b.texto.map((t) => h('li', {}, rico(t))))));
+
+  const bloque = (titulo, sub, tareas) => h('section', { class: 'plan-bloque' },
+    h('div', { class: 'plan-bloque-cab' }, h('div', {}, h('h3', { text: titulo }), sub ? h('p', { class: 'suave chico' }, rico(sub)) : null), contador(tareas)),
+    lista(tareas));
+
+  const tarjeta = (p) => h('article', { class: 'plan-post' },
+    h('div', { class: 'plan-post-cab' },
+      h('span', { class: 'plan-dia', text: p.dia }),
+      h('span', { class: 'plan-chip' + (p.tipo === 'Reel' ? ' reel' : ''), text: p.tipo }),
+      h('span', { class: 'plan-chip suave', text: p.pilar }),
+      contador(p.tareas)),
+    h('h4', { text: p.titulo }),
+    h('p', { class: 'plan-que', text: p.que }),
+    h('dl', { class: 'plan-datos' },
+      h('dt', { text: 'Estética' }), h('dd', { text: p.estetica }),
+      h('dt', { text: 'Herramienta' }), h('dd', {}, h('code', { class: 'acad-code', text: p.herramienta }))),
+    lista(p.tareas));
+
+  poner($main,
+    h('div', { class: 'encabezado' }, h('h1', { text: 'Work Now' }), h('div', { class: 'botones-encabezado' }, botonActivarAvisos())),
+    pestanasWork('plan'),
+    h('section', { class: 'acad-hero' },
+      h('span', { class: 'acad-eti', text: PLAN.periodo }),
+      h('h2', { text: PLAN.titulo }),
+      h('p', { text: PLAN.bajada }),
+      progreso,
+      h('div', { class: 'acad-hero-pie' }, cuenta)),
+    h('div', { class: 'acad-titulo' }, h('h2', { text: 'Las bases del mes' }), h('p', { class: 'suave chico', text: 'Tocá cada una para abrirla.' })),
+    h('div', { class: 'plan-bases' }, bases),
+    h('div', { class: 'acad-titulo' }, h('h2', { text: 'Checklist' })),
+    h('div', { class: 'plan-listas' }, PLAN.listas.map((l) => bloque(l.titulo, l.sub, l.tareas))),
+    PLAN.semanas.map((s) => h('section', { class: 'plan-semana' },
+      h('div', { class: 'acad-titulo' }, h('h2', { text: `Semana ${s.n} · ${s.fechas}` }), h('p', { class: 'suave', text: s.foco })),
+      h('div', { class: 'plan-posts' }, s.posts.map(tarjeta)))),
+    h('div', { class: 'acad-titulo' }, h('h2', { text: 'Historias' }), h('p', { class: 'suave chico', text: 'Todos los días, como dice "Historias de todos los días" en las bases.' })),
+    h('div', { class: 'plan-listas' }, bloque('Una tilde por semana', null, PLAN.historias)));
+  refrescar();
+}
+
 // Botón para bajar un ZIP de la academia. Los dos viajan con el panel en descargas/ (los copian
 // academia/armar_paquete.py y "Como trabaja Vectyo/_mantenimiento/actualizar.py --zip").
 const DESCARGAS = {

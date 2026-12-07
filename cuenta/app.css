@@ -1375,3 +1375,41 @@ body[data-vista="leccion"] .fab { display: none; }
   .work-grid[data-ver] .work-lado { grid-template-columns: minmax(0, 1fr); }
 }
 .acad-bajar-todo { margin: 6px 0 14px; }
+
+/* ---------- Work Now → Plan de contenido ---------- */
+.plan-bases, .plan-listas { display: grid; gap: 10px; max-width: 980px; }
+.plan-listas { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); align-items: start; }
+.plan-base, .plan-bloque, .plan-post { border-radius: 18px; background: var(--vidrio); border: 1px solid var(--borde-vidrio); box-shadow: var(--sombra);
+  backdrop-filter: blur(22px) saturate(180%); -webkit-backdrop-filter: blur(22px) saturate(180%); color: var(--tinta); }
+.plan-base summary { display: flex; align-items: center; gap: 14px; padding: 10px 16px; cursor: pointer; list-style: none; }
+.plan-base summary::-webkit-details-marker { display: none; }
+.plan-base summary strong { flex: 1; font: 600 1.02rem/1.3 var(--f-tit); }
+.plan-base summary .crear-ico { width: 40px; height: 40px; border-radius: 12px; }
+.plan-base summary .acad-flecha { transition: transform .2s; }
+.plan-base[open] summary .acad-flecha { transform: rotate(180deg); }
+.plan-base ul { margin: 0; padding: 0 20px 16px 72px; display: grid; gap: 8px; line-height: 1.5; }
+.plan-bloque { padding: 16px; display: grid; gap: 10px; }
+.plan-bloque-cab { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; }
+.plan-bloque-cab h3 { font: 700 1.05rem/1.3 var(--f-tit); color: var(--titulo); }
+.plan-cuenta { flex: none; font: 600 .8rem var(--f-mono, monospace); padding: 3px 10px; border-radius: 99px; background: var(--acento-suave); color: var(--acento); }
+.plan-cuenta.listo { background: #2ea05a; color: #fff; }
+.plan-tareas { display: grid; gap: 2px; }
+.plan-tarea { display: flex; gap: 10px; align-items: flex-start; padding: 7px 8px; border-radius: 10px; cursor: pointer; line-height: 1.4; }
+.plan-tarea:hover { background: var(--acento-suave); }
+.plan-tarea input { flex: none; width: 18px; height: 18px; margin-top: 1px; accent-color: #2ea05a; cursor: pointer; }
+.plan-tarea.hecha span { text-decoration: line-through; color: var(--suave); }
+.plan-semana .acad-titulo p { margin-top: 4px; }
+.plan-posts { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; max-width: 980px; }
+.plan-post { padding: 16px; display: grid; gap: 10px; align-content: start; }
+.plan-post-cab { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.plan-post-cab .plan-cuenta { margin-left: auto; }
+.plan-dia { font: 700 .95rem var(--f-tit); color: var(--titulo); margin-right: 4px; }
+.plan-chip { font-size: .75rem; font-weight: 600; padding: 3px 9px; border-radius: 99px; background: var(--acento); color: var(--sobre-acento); }
+.plan-chip.reel { background: var(--titulo); color: #fff; }
+.plan-chip.suave { background: var(--titulo-suave); color: var(--tinta); }
+.plan-post h4 { font: 700 1.12rem/1.25 var(--f-tit); }
+.plan-que { color: var(--pizarra); line-height: 1.5; }
+.plan-datos { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: .86rem; }
+.plan-datos dt { color: var(--suave); }
+.plan-datos dd { margin: 0; }
+.plan-post .plan-tareas { border-top: 1px solid var(--borde-vidrio); padding-top: 8px; }
