@@ -485,7 +485,6 @@ button.link { background: none; border: 0; padding: 4px 2px; min-height: 36px; f
 
 /* ---------- Work Now: calendario y checklist (2026-12-02) ---------- */
 /* ---------- Work Now: pilar | bolsa | agenda ---------- */
-body[data-vista="work"] main { max-width: 1600px; }
 .work-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); gap: 16px; align-items: start; }
 .work-lado { position: sticky; top: 16px; align-items: start; }
 .work-centro, .work-lado { display: grid; gap: 16px; min-width: 0; }
@@ -1214,7 +1213,7 @@ a.crear-tarjeta:hover { box-shadow: 0 0 0 2px var(--acento), var(--sombra); }
 .acad-titulo { margin: 26px 0 12px; }
 .acad-titulo h2 { font: 700 1.3rem var(--f-tit); color: var(--titulo); }
 
-.acad-linea { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-width: 760px; }
+.acad-linea { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .acad-paso { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 12px 16px; border-radius: 18px; text-decoration: none; color: var(--tinta);
   background: var(--vidrio); border: 1px solid var(--borde-vidrio); box-shadow: var(--sombra); backdrop-filter: blur(22px) saturate(180%); -webkit-backdrop-filter: blur(22px) saturate(180%);
   transition: transform .15s, box-shadow .15s; }
@@ -1254,7 +1253,7 @@ a.acad-paso.oro:hover, .acad-paso.oro.actual { box-shadow: 0 0 0 2px var(--oro),
 .acad-barra .visto i { background: rgb(var(--acento-rgb) / .45); }
 .acad-barra .actual i { background: var(--acento); }
 
-.acad-recorrido { display: grid; grid-template-columns: 250px minmax(0, 720px); gap: 20px; align-items: start; }
+.acad-recorrido { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 20px; align-items: start; }
 .acad-lado { position: sticky; top: 16px; }
 .acad-indice { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .acad-indice button { width: 100%; display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 6px 10px; border: 0; border-radius: 12px; background: none; cursor: pointer;
@@ -1342,7 +1341,6 @@ body[data-vista="leccion"] .fab { display: none; }
 @media (max-width: 1100px) {
   .acad-recorrido { grid-template-columns: minmax(0, 1fr); }
   .acad-lado { display: none; }
-  .acad-pantalla { max-width: 760px; }
   .acad-redes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 /* ---------- celular ---------- */
@@ -1377,7 +1375,7 @@ body[data-vista="leccion"] .fab { display: none; }
 .acad-bajar-todo { margin: 6px 0 14px; }
 
 /* ---------- Work Now → Plan de contenido ---------- */
-.plan-bases, .plan-listas { display: grid; gap: 10px; max-width: 980px; }
+.plan-bases, .plan-listas { display: grid; gap: 10px; }
 .plan-listas { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); align-items: start; }
 .plan-base, .plan-bloque, .plan-post { border-radius: 18px; background: var(--vidrio); border: 1px solid var(--borde-vidrio); box-shadow: var(--sombra);
   backdrop-filter: blur(22px) saturate(180%); -webkit-backdrop-filter: blur(22px) saturate(180%); color: var(--tinta); }
@@ -1399,7 +1397,7 @@ body[data-vista="leccion"] .fab { display: none; }
 .plan-tarea input { flex: none; width: 18px; height: 18px; margin-top: 1px; accent-color: #2ea05a; cursor: pointer; }
 .plan-tarea.hecha span { text-decoration: line-through; color: var(--suave); }
 .plan-semana .acad-titulo p { margin-top: 4px; }
-.plan-posts { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; max-width: 980px; }
+.plan-posts { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
 .plan-post { padding: 16px; display: grid; gap: 10px; align-content: start; }
 .plan-post-cab { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .plan-post-cab .plan-cuenta { margin-left: auto; }

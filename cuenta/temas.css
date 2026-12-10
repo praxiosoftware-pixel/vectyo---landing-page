@@ -192,8 +192,17 @@ select option { background: var(--superficie-max); color: var(--tinta); }
   .yo-mini { padding: 6px 8px; border-radius: calc(var(--radio-chico) + 2px); gap: 10px; min-width: 0; }
   .yo-mini:hover { background: var(--superficie-fuerte); }
   .usuario .btn { justify-content: flex-start; }
-  main { max-width: none; margin: 0; padding: 32px clamp(18px, 3vw, 44px) 120px calc(var(--lateral) + clamp(18px, 2.4vw, 36px)); }
-  main > * { max-width: 1240px; margin-left: auto; margin-right: auto; }
+  /* Una sola columna de contenido (2026-12-10): main se angosta con su relleno y todo lo de adentro
+     arranca en el mismo borde izquierdo. Antes cada bloque se centraba por su cuenta y los angostos
+     (listas del plan, pasos de la academia) quedaban corridos respecto de las pestañas y los títulos. */
+  main {
+    --columna: 1240px;
+    --m-izq: calc(var(--lateral) + clamp(18px, 2.4vw, 36px));
+    --m-der: clamp(18px, 3vw, 44px);
+    --sobra: max(0px, calc((100% - var(--m-izq) - var(--m-der) - var(--columna)) / 2));
+    max-width: none; margin: 0;
+    padding: 32px calc(var(--m-der) + var(--sobra)) 120px calc(var(--m-izq) + var(--sobra));
+  }
   .demo { margin: 16px clamp(18px, 3vw, 44px) 0 calc(var(--lateral) + clamp(18px, 2.4vw, 36px)); max-width: none; }
 }
 
@@ -362,7 +371,7 @@ select option { background: var(--superficie-max); color: var(--tinta); }
 @media (min-width: 761px) {
   /* Derecha: el mismo panel lateral, del otro lado */
   [data-menu="derecha"] .barra { left: auto; right: 16px; }
-  [data-menu="derecha"] main { padding-left: clamp(18px, 3vw, 44px); padding-right: calc(var(--lateral) + clamp(18px, 2.4vw, 36px)); }
+  [data-menu="derecha"] main { --m-izq: clamp(18px, 3vw, 44px); --m-der: calc(var(--lateral) + clamp(18px, 2.4vw, 36px)); }
   [data-menu="derecha"] .demo { margin-left: clamp(18px, 3vw, 44px); margin-right: calc(var(--lateral) + clamp(18px, 2.4vw, 36px)); }
   [data-menu="derecha"] .fab { right: calc(var(--lateral) + 28px); }
   [data-tema="asal"][data-menu="derecha"] .nav a[aria-current="page"]::after { right: auto; left: -12px; }
@@ -383,10 +392,10 @@ select option { background: var(--superficie-max); color: var(--tinta); }
   [data-menu="arriba"] .usuario, [data-menu="abajo"] .usuario { margin: 0; flex-direction: row; align-items: center; padding-top: 0; border-top: 0; white-space: nowrap; }
   [data-menu="arriba"] .usuario .quien, [data-menu="abajo"] .usuario .quien { display: none !important; }
   [data-menu="arriba"] .yo-mini, [data-menu="abajo"] .yo-mini { padding: 2px; border-radius: 999px; }
-  [data-menu="arriba"] main { padding: 104px clamp(18px, 3vw, 44px) 120px; }
+  [data-menu="arriba"] main { --m-izq: clamp(18px, 3vw, 44px); padding-top: 104px; }
   [data-menu="arriba"] .demo { margin: 90px clamp(18px, 3vw, 44px) 0; }
   [data-menu="arriba"] .demo + main { padding-top: 24px; }
-  [data-menu="abajo"] main { padding: 32px clamp(18px, 3vw, 44px) 150px; }
+  [data-menu="abajo"] main { --m-izq: clamp(18px, 3vw, 44px); padding-bottom: 150px; }
   [data-menu="abajo"] .demo { margin: 16px clamp(18px, 3vw, 44px) 0; }
   [data-menu="abajo"] .fab { bottom: 100px; }
   [data-menu="abajo"] #aviso { bottom: 110px; }
@@ -411,8 +420,6 @@ select option { background: var(--superficie-max); color: var(--tinta); }
   :root:not([data-menu="arriba"]):not([data-menu="abajo"]) .yo-mini[aria-expanded="true"] > .ico { transform: none; }
   [data-menu="abajo"] .menu-usuario { top: auto; bottom: calc(100% + 12px); }
 }
-/* Work Now usa más ancho */
-@media (min-width: 761px) { body[data-vista="work"] main { max-width: none; } [data-vista="work"] main > * { max-width: 1600px; } }
 /* Barra horizontal en pantallas medianas: solo íconos (el nombre sigue para lectores de pantalla) */
 @media (min-width: 761px) and (max-width: 1120px) {
   [data-menu="arriba"] .nav a, [data-menu="abajo"] .nav a { font-size: 0; gap: 0; padding: 8px 12px; }
