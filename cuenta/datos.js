@@ -261,6 +261,25 @@ function crearSupabase() {
       if (hecho) await guardarEn('agenda', { tipo: 'pendiente', titulo: String(titulo).slice(0, 200), nota, hecho: true });
     },
 
+    // Misiones (SQL 28): pasos hechos de cada cuenta, contactos del equipo y el cierre de cada misión.
+    misionPasos: (mid) => sel(sb.from('mision_pasos').select('*').eq('mision_id', mid)),
+    async marcarPasoMision(mid, pid, si) {
+      if (si) { const { error } = await sb.from('mision_pasos').upsert({ mision_id: mid, paso_id: pid }, { onConflict: 'mision_id,usuario_id,paso_id', ignoreDuplicates: true }); falla(error); }
+      else await sel(sb.from('mision_pasos').delete().eq('mision_id', mid).eq('paso_id', pid).eq('usuario_id', await miId()));
+    },
+    listarContactosMision: (mid) => sel(sb.from('mision_contactos').select('*').eq('mision_id', mid).order('creado_en')),
+    guardarContactoMision: (c) => guardarEn('mision_contactos', c),
+    borrarContactoMision: (id) => sel(sb.from('mision_contactos').delete().eq('id', id)),
+    leerCierreMision: (mid) => sel(sb.from('mision_cierres').select('*').eq('mision_id', mid).maybeSingle()),
+    guardarCierreMision: (c) => sel(sb.from('mision_cierres').upsert(c, { onConflict: 'mision_id' }).select().single()),
+    async exportarMisiones() {
+      const [pasos, contactos, cierres, resumen, equipo] = await Promise.all([
+        sel(sb.from('mision_pasos').select('*')), sel(sb.from('mision_contactos').select('*').order('creado_en')),
+        sel(sb.from('mision_cierres').select('*')), sel(sb.from('misiones_resumen').select('*')),
+        sel(sb.from('perfiles').select('id, nombre, rol').in('rol', ['admin', 'equipo']))]);
+      return { pasos, contactos, cierres, resumen, equipo };
+    },
+
     // Tareas designadas al equipo (SQL 19). Solo el admin crea; cada destinatario cambia su estado.
     async equipoParaTareas() { const { data, error } = await sb.rpc('equipo_para_tareas'); falla(error); return data || []; },
     listarTareasDesignadas: () => sel(sb.from('tareas_designadas').select('*, tarea_destinatarios(*)').order('cerrada').order('creado_en', { ascending: false })),
@@ -561,7 +580,21 @@ function crearDemo() {
     perfil_completo: new URLSearchParams(location.search).has('completo') };
   let logueado = false, nivel = 'aal1';
   const fotos = new Map();
-  const db = { clientes: [], historial: [], acuerdos: [], movimientos: [], archivos: [], auditoria: [] };
+  const db = { clientes: [], historial: [], acuerdos: [], movimientos: [], archivos: [], auditoria: [], mision_pasos: [], mision_cierres: [] };
+  {
+    const hace = (h) => new Date(Date.now() - h * 3600e3).toISOString();
+    const c = (negocio, pais, ciudad, estado, horas, extra = {}) => ({ id: uid(), mision_id: 'latam-1', negocio, pais, ciudad, rubro: 'Barbería', canal: 'whatsapp', contacto: '', estado,
+      variante: horas == null ? '' : (negocio.length % 2 ? 'a' : 'b'), notas: '', hablado_en: horas == null ? null : hace(horas), respondio_en: ['lista', 'hablado'].includes(estado) ? null : hace(Math.max(1, (horas || 2) - 2)),
+      seguimiento_en: null, creado_por: 'demo-luciano', creado_en: hace(80), actualizado_en: hace(1), ...extra });
+    db.mision_contactos = [
+      c('Barbería El Bigote (demo)', 'México', 'Guadalajara', 'hablado', 60),
+      c('Navaja Fina (demo)', 'México', 'CDMX', 'respondio', 26),
+      c('Studio Corte (demo)', 'Colombia', 'Medellín', 'interesado', 30, { notas: 'Toma turnos por WhatsApp, pierde clientes los sábados.' }),
+      c('Barber House (demo)', 'Colombia', 'Bogotá', 'no_interesa', 50, { notas: 'Ya usa una app de turnos.' }),
+      c('La Barbe (demo)', 'México', 'Monterrey', 'lista', null, { canal: 'instagram', contacto: '@labarbe.demo' }),
+      c('Corte Real (demo)', 'Colombia', 'Cali', 'lista', null),
+    ];
+  }
   const hoy = new Date();
   const anio = hoy.getFullYear();
   const f = (m, d) => `${anio}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
@@ -896,6 +929,34 @@ function crearDemo() {
     },
     borrarAgenda(id) { db.agenda = db.agenda.filter((x) => !(x.id === id && x.dueno_id === yo.id)); return espera(null); },
     borrarChecklistHechos() { db.agenda = db.agenda.filter((x) => !(x.dueno_id === yo.id && x.tipo === 'pendiente' && x.hecho && !esDelPlan(x))); return espera(null); },
+
+    // Misiones (demo)
+    misionPasos: (mid) => espera(db.mision_pasos.filter((x) => x.mision_id === mid)),
+    marcarPasoMision(mid, pid, si) {
+      db.mision_pasos = db.mision_pasos.filter((x) => !(x.mision_id === mid && x.paso_id === pid && x.usuario_id === yo.id));
+      if (si) db.mision_pasos.push({ mision_id: mid, paso_id: pid, usuario_id: yo.id, hecho_en: new Date().toISOString() });
+      return espera(null);
+    },
+    listarContactosMision: (mid) => espera(db.mision_contactos.filter((x) => x.mision_id === mid)),
+    guardarContactoMision(c) {
+      const ahora = new Date().toISOString();
+      const fechas = (x) => {
+        if (x.estado !== 'lista' && !x.hablado_en) x.hablado_en = ahora;
+        if (!['lista', 'hablado'].includes(x.estado) && !x.respondio_en) x.respondio_en = ahora;
+        if (x.estado === 'lista') { x.hablado_en = null; x.respondio_en = null; }
+        x.actualizado_en = ahora; return x;
+      };
+      if (c.id) { const i = db.mision_contactos.findIndex((x) => x.id === c.id); db.mision_contactos[i] = fechas({ ...db.mision_contactos[i], ...c }); return espera(db.mision_contactos[i]); }
+      const n = fechas({ pais: '', ciudad: '', rubro: '', canal: 'whatsapp', contacto: '', estado: 'lista', variante: '', notas: '', hablado_en: null, respondio_en: null, seguimiento_en: null, ...c, id: uid(), creado_por: yo.id, creado_en: ahora });
+      db.mision_contactos.push(n); return espera(n);
+    },
+    borrarContactoMision(id) { db.mision_contactos = db.mision_contactos.filter((x) => x.id !== id); return espera(null); },
+    leerCierreMision: (mid) => espera(db.mision_cierres.find((x) => x.mision_id === mid) || null),
+    guardarCierreMision(c) {
+      const n = { ...c, cerrado_por: yo.id, cerrado_nombre: yo.nombre, cerrado_en: new Date().toISOString() };
+      db.mision_cierres = db.mision_cierres.filter((x) => x.mision_id !== c.mision_id).concat(n); return espera(n);
+    },
+    exportarMisiones: () => espera({ pasos: db.mision_pasos, contactos: db.mision_contactos, cierres: db.mision_cierres, resumen: [], equipo: [{ id: yo.id, nombre: yo.nombre, rol: 'admin' }] }),
 
     // Tareas designadas (demo): Juan y Tomás hacen de equipo.
     equipoParaTareas: () => espera(perfilesDemo.filter((x) => x.id !== yo.id && ['demo-juan', 'demo-tomas'].includes(x.id)).map(({ id, nombre, usuario, foto_path }) => ({ id, nombre, usuario, foto_path }))),

@@ -4509,14 +4509,16 @@ function pestanasWork(actual) {
   const p = (id, txt, ic) => h('a', { class: 'work-pestana' + (actual === id ? ' activa' : ''), href: '#/work/' + id, role: 'tab',
     'aria-selected': String(actual === id) }, icono(ic), h('span', { text: txt }));
   return h('nav', { class: 'work-pestanas', role: 'tablist', 'aria-label': 'Work Now' },
-    p('academia', 'Academia', 'chispa'), p('plan', 'Plan de contenido', 'camara'), p('tareas', 'Tareas y chat', 'agenda'));
+    p('misiones', 'Misiones', 'trofeo'), p('academia', 'Academia', 'chispa'), p('tareas', 'Tareas y chat', 'agenda'));
 }
 async function vistaWork(sub, id) {
   if (!puedeCrear()) return vistaWorkNow(); // la comunidad no tiene academia
   const extra = location.hash.split('?')[0].split('/')[4];
-  if (!sub) sub = ['tareas', 'plan'].includes(localStorage.getItem(claveWork())) ? localStorage.getItem(claveWork()) : 'academia';
+  if (!sub) sub = ['tareas', 'academia', 'misiones'].includes(localStorage.getItem(claveWork())) ? localStorage.getItem(claveWork()) : 'misiones';
   if (sub === 'tareas') { localStorage.setItem(claveWork(), 'tareas'); return vistaWorkNow(); }
-  if (sub === 'plan') { localStorage.setItem(claveWork(), 'plan'); return vistaPlan(); }
+  if (sub === 'misiones') { localStorage.setItem(claveWork(), 'misiones'); return vistaMisiones(); }
+  if (sub === 'mision' && id) return vistaMision(id, extra);
+  if (sub === 'plan') return vistaPlan(); // el plan completo; el paso a paso está en Misiones
   if (sub === 'redes' && id === 'motion' && extra === 'estudio') return vistaCrear();
   if ((sub === 'paso' || sub === 'redes') && id) return vistaLeccion(sub, id, extra);
   localStorage.setItem(claveWork(), 'academia');
@@ -4584,8 +4586,9 @@ async function vistaPlan() {
     lista(p.tareas));
 
   poner($main,
-    h('div', { class: 'encabezado' }, h('h1', { text: 'Work Now' }), h('div', { class: 'botones-encabezado' }, botonActivarAvisos())),
-    pestanasWork('plan'),
+    h('div', { class: 'encabezado' }, h('h1', { text: 'Work Now' }), h('div', { class: 'botones-encabezado' },
+      h('a', { class: 'btn mini', href: '#/work/mision/plan-' + PLAN.id }, icono('der'), 'Hacerlo paso a paso'), botonActivarAvisos())),
+    pestanasWork('misiones'),
     h('section', { class: 'acad-hero' },
       h('span', { class: 'acad-eti', text: PLAN.periodo }),
       h('h2', { text: PLAN.titulo }),
@@ -4602,6 +4605,465 @@ async function vistaPlan() {
     h('div', { class: 'acad-titulo' }, h('h2', { text: 'Historias' }), h('p', { class: 'suave chico', text: 'Todos los días, como dice "Historias de todos los días" en las bases.' })),
     h('div', { class: 'plan-listas' }, bloque('Una tilde por semana', null, PLAN.historias)));
   refrescar();
+}
+
+// ------------------------------------------------------------------
+// Misiones (Work Now → Misiones, SQL 28). Las misiones y sus pasos están en misiones.js.
+// Un paso por vez: "Objetivo cumplido" lo tilda y avanza la barra; "Siguiente paso" solo pasa.
+// Al completar todos, Resultados: números, análisis por país, rubro, canal y mensaje, y la conclusión.
+// ------------------------------------------------------------------
+let misMod = null;
+const cargarMisiones = async () => (misMod ||= await import('./misiones.js'));
+
+// Avance de una misión para esta cuenta. El plan guarda sus pasos donde ya estaban (agenda).
+async function avanceMision(M) {
+  if (M.tipo === 'plan') {
+    const ids = await datos.listarPlanHechas(M.plan).catch(() => []);
+    return { hechas: new Set(ids), marcar: (p, si) => datos.marcarPlan(M.plan, p.id, p.titulo, si) };
+  }
+  const filas = await datos.misionPasos(M.id).catch(() => []);
+  return { hechas: new Set(filas.filter((f) => f.usuario_id === yo.id).map((f) => f.paso_id)), marcar: (p, si) => datos.marcarPasoMision(M.id, p.id, si) };
+}
+const pasosHechos = (M, av) => M.pasos.filter((p) => av.hechas.has(p.id)).length;
+const porc = (a, b) => (b ? Math.round(a / b * 100) : 0);
+const esHoy = (iso) => !!iso && new Date(iso).toDateString() === new Date().toDateString();
+const RESPONDIO = (c) => !['lista', 'hablado'].includes(c.estado);
+const INTERESADO = (c) => ['interesado', 'auditoria', 'llamada', 'cliente'].includes(c.estado);
+function numerosContactos(cs) {
+  const hablados = cs.filter((c) => c.estado !== 'lista');
+  return {
+    hablados: hablados.length,
+    respondieron: hablados.filter(RESPONDIO).length,
+    interesados: cs.filter(INTERESADO).length,
+    auditorias: cs.filter((c) => ['auditoria', 'llamada', 'cliente'].includes(c.estado)).length,
+    llamadas: cs.filter((c) => ['llamada', 'cliente'].includes(c.estado)).length,
+    clientes: cs.filter((c) => c.estado === 'cliente').length,
+    en_lista: cs.filter((c) => c.estado === 'lista').length,
+  };
+}
+function barraProgreso(n, total, etiqueta) {
+  const i = h('i'); i.style.width = porc(n, total) + '%';
+  return h('div', { class: 'acad-progreso', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(total), 'aria-valuenow': String(n), 'aria-label': etiqueta }, i);
+}
+function pestanasMision(M, actual, nContactos) {
+  const p = (id, txt, ic, href) => h('a', { class: 'work-pestana' + (actual === id ? ' activa' : ''), href, role: 'tab', 'aria-selected': String(actual === id) }, icono(ic), h('span', { text: txt }));
+  return h('nav', { class: 'work-pestanas', role: 'tablist', 'aria-label': 'Partes de la misión' },
+    p('pasos', 'Paso a paso', 'der', `#/work/mision/${M.id}`),
+    M.tipo === 'prospeccion' ? p('contactos', `Contactos${nContactos ? ' (' + nContactos + ')' : ''}`, 'clientes', `#/work/mision/${M.id}/contactos`) : null,
+    p('resultados', 'Resultados', 'trofeo', `#/work/mision/${M.id}/resultados`));
+}
+
+// ---------- Lista de misiones ----------
+async function vistaMisiones() {
+  const { MISIONES } = await cargarMisiones();
+  const info = await Promise.all(MISIONES.map(async (M) => {
+    const [av, cs, cierre] = await Promise.all([avanceMision(M),
+      M.tipo === 'prospeccion' ? datos.listarContactosMision(M.id).catch(() => []) : [], datos.leerCierreMision(M.id).catch(() => null)]);
+    return { M, av, cs, cierre, n: pasosHechos(M, av) };
+  }));
+  // "Tu próximo paso": la primera misión sin cerrar que tenga pasos pendientes.
+  const sigue = info.find((x) => !x.cierre && x.n < x.M.pasos.length);
+  const paraCerrar = info.find((x) => !x.cierre && x.n >= x.M.pasos.length);
+  let hero;
+  if (sigue) {
+    const k = sigue.M.pasos.findIndex((p) => !sigue.av.hechas.has(p.id));
+    const p = sigue.M.pasos[k];
+    hero = h('section', { class: 'acad-hero' },
+      h('span', { class: 'acad-eti', text: 'Tu próximo paso · ' + sigue.M.titulo }),
+      h('h2', { text: p.titulo }),
+      h('p', { text: p.etapa }),
+      barraProgreso(sigue.n, sigue.M.pasos.length, 'Pasos completados'),
+      h('div', { class: 'acad-hero-pie' }, h('span', { class: 'chico', text: `${sigue.n} de ${sigue.M.pasos.length} pasos` }),
+        h('a', { class: 'btn', href: `#/work/mision/${sigue.M.id}/${k}` }, sigue.n ? 'Seguir' : 'Empezar', icono('der'))));
+  } else if (paraCerrar) {
+    hero = h('section', { class: 'acad-hero' }, h('span', { class: 'acad-eti', text: '¡Misión completa!' }),
+      h('h2', { text: paraCerrar.M.titulo }), h('p', { text: 'Ya hiciste todos los pasos. Ahora registramos los resultados y sacamos la conclusión.' }),
+      h('div', { class: 'acad-hero-pie' }, h('a', { class: 'btn', href: `#/work/mision/${paraCerrar.M.id}/resultados` }, 'Registrar resultados', icono('der'))));
+  }
+  const tarjeta = ({ M, cs, cierre, n }) => {
+    const total = M.pasos.length;
+    const estado = cierre ? ['Cerrada', 'ok'] : n >= total ? ['Lista para cerrar', 'oro'] : n ? ['En curso', ''] : ['Sin empezar', ''];
+    const nums = M.tipo === 'prospeccion' ? numerosContactos(cs) : null;
+    return h('article', { class: 'mis-tarjeta' },
+      h('div', { class: 'mis-tarjeta-cab' }, h('span', { class: 'crear-ico' }, icono(M.icono || 'trofeo')),
+        h('div', {}, h('h3', { text: M.titulo }), h('span', { class: 'mis-estado ' + estado[1], text: estado[0] }))),
+      h('p', { class: 'suave chico', text: M.objetivo }),
+      barraProgreso(n, total, 'Pasos completados'),
+      h('p', { class: 'chico', text: `${n} de ${total} pasos` + (nums ? ` · ${nums.hablados} contactados · ${nums.respondieron} respondieron · ${nums.interesados} interesados` : '') }),
+      h('div', { class: 'acad-botones' },
+        h('a', { class: 'btn', href: `#/work/mision/${M.id}` }, icono('der'), cierre ? 'Ver los pasos' : n ? 'Seguir paso a paso' : 'Empezar'),
+        M.tipo === 'prospeccion' ? h('a', { class: 'btn sec', href: `#/work/mision/${M.id}/contactos` }, icono('clientes'), 'Contactos') : null,
+        h('a', { class: 'btn sec', href: `#/work/mision/${M.id}/resultados` }, icono('trofeo'), 'Resultados')));
+  };
+  poner($main,
+    h('div', { class: 'encabezado' }, h('h1', { text: 'Work Now' }),
+      h('div', { class: 'botones-encabezado' },
+        esAdmin() ? h('button', { class: 'btn sec mini', type: 'button', title: 'Baja un archivo con todas las misiones para que Claude lo lea', onclick: exportarMisiones }, icono('descargar'), 'Exportar resultados') : null,
+        botonActivarAvisos())),
+    pestanasWork('misiones'),
+    hero,
+    h('div', { class: 'acad-titulo' }, h('h2', { text: 'Misiones' }), h('p', { class: 'suave chico', text: 'Cada misión trae sus pasos. Hacelos en orden: el panel te dice qué sigue.' })),
+    h('div', { class: 'mis-tarjetas' }, info.map(tarjeta)));
+}
+
+// El admin baja todo en un JSON. Se guarda en operacion/misiones/ y Claude lo lee con resumen.py.
+async function exportarMisiones() {
+  const { MISIONES } = await cargarMisiones();
+  const d = await intentar(() => datos.exportarMisiones()).catch(() => null);
+  if (!d) return;
+  const plan = {};
+  for (const M of MISIONES.filter((m) => m.tipo === 'plan')) plan[M.id] = await datos.listarPlanHechas(M.plan).catch(() => []);
+  const salida = {
+    generado: new Date().toISOString(), por: yo.nombre,
+    misiones: MISIONES.map((M) => ({ id: M.id, tipo: M.tipo, titulo: M.titulo, objetivo: M.objetivo, metas: M.metas, pasos: M.pasos.map((p) => ({ id: p.id, etapa: p.etapa, titulo: p.titulo })) })),
+    ...d, plan_hechas_admin: plan,
+  };
+  descargar(`vectyo-misiones-${hoyISO()}.json`, JSON.stringify(salida, null, 2), 'application/json');
+  aviso('Listo. Guardalo en operacion/misiones/ (o dejalo en Descargas) y pedile a Claude: "leé las misiones".');
+}
+
+// ---------- Una misión ----------
+async function vistaMision(id, extra) {
+  const MM = await cargarMisiones();
+  const M = MM.misionPorId(id);
+  if (!M) { location.replace('#/work/misiones'); return; }
+  localStorage.setItem(claveWork(), 'misiones');
+  document.body.dataset.vista = 'leccion'; // sin el botón + flotante: tapaba los botones del paso en el celular
+  const [av, cs, cierre] = await Promise.all([avanceMision(M),
+    M.tipo === 'prospeccion' ? datos.listarContactosMision(M.id).catch((e) => { aviso(e.message, true); return []; }) : [],
+    datos.leerCierreMision(M.id).catch(() => null)]);
+  const parte = extra === 'contactos' && M.tipo === 'prospeccion' ? 'contactos' : extra === 'resultados' ? 'resultados' : 'pasos';
+  const total = M.pasos.length;
+  const progreso = h('div', { class: 'mis-progreso' });
+  const pintarProgreso = () => {
+    const n = pasosHechos(M, av);
+    poner(progreso, barraProgreso(n, total, 'Pasos completados'), h('span', { class: 'chico suave', text: `${n} de ${total} pasos · ${porc(n, total)}%` }));
+  };
+  pintarProgreso();
+  const cuerpo = h('div', { class: 'mis-cuerpo' });
+  poner($main,
+    h('div', { class: 'acad-cabeza' },
+      h('a', { class: 'btn sec mini', href: '#/work/misiones' }, icono('volver'), 'Misiones'),
+      h('div', { class: 'acad-cabeza-txt' }, h('span', { class: 'acad-eti', text: 'Misión' }), h('h1', { text: M.titulo })),
+      M.verMas ? h('a', { class: 'btn sec mini', href: M.verMas }, 'Ver el plan completo') : null),
+    progreso,
+    pestanasMision(M, parte, cs.length),
+    cuerpo);
+  const ctx = { M, MM, av, cs, cierre, pintarProgreso, cuerpo };
+  if (parte === 'contactos') return pintarContactos(ctx);
+  if (parte === 'resultados') return pintarResultados(ctx);
+  return pintarGuiado(ctx, extra);
+}
+
+// Mensaje listo: con el nombre del negocio y en "vos" para Argentina y Uruguay.
+function textoMensaje(MM, clave, c) {
+  const m = MM.MENSAJES[clave];
+  const vos = c && ['Argentina', 'Uruguay'].includes(c.pais);
+  return (vos ? m.vos : m.tu).replaceAll('{negocio}', c?.negocio || 'tu negocio');
+}
+function enlaceContacto(c) {
+  const v = String(c.contacto || '').trim();
+  if (!v) return null;
+  if (c.canal === 'instagram' || v.startsWith('@')) return h('a', { class: 'btn sec mini', href: 'https://www.instagram.com/' + encodeURIComponent(v.replace(/^@/, '')) + '/', target: '_blank', rel: 'noopener noreferrer' }, 'Abrir Instagram');
+  const tel = v.replace(/\D/g, '');
+  if (c.canal === 'whatsapp' && tel.length >= 8) return h('a', { class: 'btn sec mini', href: 'https://wa.me/' + tel, target: '_blank', rel: 'noopener noreferrer' }, icono('whatsapp'), 'Abrir WhatsApp');
+  return null;
+}
+
+// ---------- Paso a paso ----------
+function pintarGuiado(ctx, k0) {
+  const { M, MM, av, cs, cuerpo } = ctx;
+  const P = M.pasos;
+  const primeroPendiente = () => { const i = P.findIndex((p) => !av.hechas.has(p.id)); return i < 0 ? P.length - 1 : i; };
+  let k = /^\d+$/.test(String(k0 ?? '')) ? Math.min(Number(k0), P.length - 1) : primeroPendiente();
+  const indice = h('ol', { class: 'acad-indice mis-indice', 'aria-label': 'Pasos de la misión' });
+  const tarjeta = h('section', { class: 'acad-pantalla', tabindex: '-1' });
+
+  const contar = (meta) => meta.cuenta === 'lista' ? cs.length : meta.cuenta === 'hablados-hoy' ? cs.filter((c) => esHoy(c.hablado_en)).length : cs.filter(INTERESADO).length;
+  async function cambiar(c, cambios, ok) {
+    try {
+      const r = await datos.guardarContactoMision({ id: c.id, ...cambios });
+      Object.assign(c, r || cambios); if (ok) aviso(ok);
+    } catch (e) { aviso(e.message, true); }
+    dibujar();
+  }
+  const copiarA = (c, clave) => h('button', { class: 'btn mini', type: 'button', onclick: async () => {
+    await copiar(textoMensaje(MM, clave, c), 'Mensaje copiado con el nombre del negocio.');
+    if ((clave === 'a' || clave === 'b') && c.variante !== clave) cambiar(c, { variante: clave });
+  } }, icono('copiar'), 'Copiar mensaje');
+  const fila = (c, ...acciones) => h('li', { class: 'mis-fila' },
+    h('div', { class: 'mis-fila-txt' }, h('strong', { text: c.negocio }),
+      h('span', { class: 'suave chico', text: [c.pais, c.ciudad, c.rubro, MM.CANALES.find(([v]) => v === c.canal)?.[1], c.contacto].filter(Boolean).join(' · ') }),
+      c.notas ? h('span', { class: 'chico', text: c.notas }) : null),
+    h('div', { class: 'mis-acciones' }, enlaceContacto(c), acciones));
+  const vacio = (txt) => h('p', { class: 'suave chico mis-vacio', text: txt });
+
+  function herramienta(p) {
+    if (M.tipo !== 'prospeccion' || !p.tipo) return null;
+    if (p.tipo === 'lista') {
+      return h('div', { class: 'mis-herramienta' }, formContacto(MM, M, async (nuevo) => { cs.push(nuevo); dibujar(); }),
+        cs.length ? h('p', { class: 'chico suave', text: `Últimos cargados: ${cs.slice(-5).reverse().map((c) => c.negocio).join(', ')}` }) : null);
+    }
+    if (p.tipo === 'escribir') {
+      const lista = cs.filter((c) => c.estado === 'lista');
+      return h('ul', { class: 'mis-filas' }, lista.length ? lista.slice(0, 15).map((c) => {
+        // Mitad A y mitad B (según el orden de carga), para comparar en el cierre.
+        const clave = c.variante === 'a' || c.variante === 'b' ? c.variante : (cs.indexOf(c) % 2 ? 'b' : 'a');
+        return fila(c, h('span', { class: 'chip', text: 'Mensaje ' + clave.toUpperCase() }), copiarA(c, clave),
+          h('button', { class: 'btn sec mini', type: 'button', onclick: () => cambiar(c, { estado: 'hablado', variante: clave }, `Anotado: le escribiste a ${c.negocio}.`) }, icono('check'), 'Le escribí'));
+      }) : vacio('No quedan negocios en la lista. Cargá más en el paso "Armá la lista" o en Contactos.'));
+    }
+    if (p.tipo === 'responder') {
+      const lista = cs.filter((c) => c.estado === 'respondio');
+      return h('ul', { class: 'mis-filas' }, lista.length ? lista.map((c) => fila(c, copiarA(c, 'respuesta'),
+        h('button', { class: 'btn sec mini', type: 'button', onclick: () => cambiar(c, { estado: 'interesado' }, '¡Interesado!') }, 'Interesado'),
+        h('button', { class: 'btn sec mini', type: 'button', onclick: () => cambiar(c, { estado: 'no_interesa' }, 'Anotado. Si te dijo por qué, ponelo en notas (Contactos).') }, 'No le interesa'))) :
+        vacio('Nadie nuevo respondió todavía. Cuando alguien conteste, buscalo en Contactos y pasalo a "Respondió": aparece acá.'));
+    }
+    if (p.tipo === 'seguir') {
+      const limite = Date.now() - 48 * 3600e3;
+      const lista = cs.filter((c) => c.estado === 'hablado' && !c.seguimiento_en && c.hablado_en && new Date(c.hablado_en).getTime() < limite);
+      return h('ul', { class: 'mis-filas' }, lista.length ? lista.map((c) => fila(c, copiarA(c, 'seguimiento'),
+        h('button', { class: 'btn sec mini', type: 'button', onclick: () => cambiar(c, { seguimiento_en: new Date().toISOString() }, 'Seguimiento anotado.') }, icono('check'), 'Mandé el seguimiento'))) :
+        vacio('No hay seguimientos pendientes: nadie lleva más de 48 h sin responder.'));
+    }
+    if (p.tipo === 'auditorias') {
+      const sig = { interesado: ['auditoria', 'Auditoría enviada'], auditoria: ['llamada', 'Llamada hecha'], llamada: ['cliente', '¡Es cliente!'] };
+      const lista = cs.filter((c) => sig[c.estado]);
+      return h('ul', { class: 'mis-filas' }, lista.length ? lista.map((c) => fila(c,
+        h('span', { class: 'chip', text: MM.ESTADOS.find(([v]) => v === c.estado)[1] }),
+        c.estado === 'auditoria' ? copiarA(c, 'llamada') : null,
+        h('button', { class: 'btn sec mini', type: 'button', onclick: () => cambiar(c, { estado: sig[c.estado][0] }, sig[c.estado][1] + '.') }, icono('check'), sig[c.estado][1]))) :
+        vacio('Todavía no hay interesados. Siguen llegando con las respuestas.'));
+    }
+    return null;
+  }
+
+  function dibujar(mover) {
+    const p = P[k];
+    const hecho = av.hechas.has(p.id);
+    const meta = p.meta ? contar(p.meta) : null;
+    poner(tarjeta,
+      h('div', { class: 'acad-pantalla-cuerpo' },
+        h('span', { class: 'acad-eti', text: `${p.etapa} · paso ${k + 1} de ${P.length}` }),
+        h('h2', { class: 'acad-p-tit', text: p.titulo }),
+        hecho ? h('span', { class: 'mis-estado ok' }, icono('check'), ' Cumplido') : null,
+        p.que ? h('p', { class: 'acad-p-txt' }, rico(p.que)) : null,
+        p.post ? h('dl', { class: 'plan-datos' },
+          h('dt', { text: 'Publicación' }), h('dd', { text: `${p.post.dia} · ${p.post.tipo} · ${p.post.titulo}` }),
+          h('dt', { text: 'Qué decir' }), h('dd', { text: p.post.que }),
+          h('dt', { text: 'Estética' }), h('dd', { text: p.post.estetica }),
+          h('dt', { text: 'Herramienta' }), h('dd', {}, h('code', { class: 'acad-code', text: p.post.herramienta }))) : null,
+        p.como?.length ? h('ul', { class: 'mis-como' }, p.como.map((x) => h('li', {}, rico(x)))) : null,
+        meta != null ? h('div', { class: 'mis-meta' + (meta >= p.meta.n ? ' listo' : '') },
+          h('strong', { text: `${meta} de ${p.meta.n}` }), h('span', { class: 'chico suave', text: p.meta.cuenta === 'hablados-hoy' ? 'mensajes hoy' : p.meta.cuenta === 'lista' ? 'negocios en la lista' : 'interesados' }),
+          barraProgreso(Math.min(meta, p.meta.n), p.meta.n, 'Meta del paso')) : null,
+        p.mensajes?.length ? h('div', { class: 'acad-guiones' }, p.mensajes.map((clave) => h('div', { class: 'acad-msj' },
+          h('div', { class: 'acad-msj-cab' }, h('span', { class: 'chico', text: MM.MENSAJES[clave].nombre }),
+            h('button', { class: 'btn sec mini', type: 'button', onclick: () => copiar(textoMensaje(MM, clave, null), 'Mensaje copiado. Cambiá "tu negocio" por el nombre.') }, icono('copiar'), 'Copiar')),
+          h('p', { text: textoMensaje(MM, clave, null) })))) : null,
+        herramienta(p)),
+      h('div', { class: 'acad-pie mis-pie' },
+        (() => { const b = h('button', { class: 'btn sec', type: 'button', onclick: () => ir(k - 1) }, icono('izq'), 'Anterior'); if (!k) b.style.visibility = 'hidden'; return b; })(),
+        k < P.length - 1 ? h('button', { class: 'btn sec', type: 'button', onclick: () => ir(k + 1) }, 'Siguiente paso', icono('der')) : null,
+        hecho ? h('button', { class: 'btn sec', type: 'button', onclick: () => marcar(false) }, 'Desmarcar')
+          : h('button', { class: 'btn', type: 'button', onclick: () => marcar(true) }, icono('check'), 'Objetivo cumplido')));
+    poner(indice, P.map((x, j) => h('li', {}, h('button', { type: 'button', class: (j === k ? 'actual' : '') + (av.hechas.has(x.id) ? ' visto' : ''), 'aria-current': j === k ? 'step' : null, title: x.etapa, onclick: () => ir(j) },
+      h('span', { class: 'acad-indice-n', 'aria-hidden': 'true' }, av.hechas.has(x.id) ? icono('check') : String(j + 1)), h('span', { text: x.titulo })))));
+    indice.querySelector('.actual')?.scrollIntoView({ block: 'nearest' });
+    history.replaceState(null, '', `#/work/mision/${M.id}/${k}`);
+    if (mover) {
+      const arriba = $main.getBoundingClientRect().top + window.scrollY - 8;
+      if (window.scrollY > arriba) window.scrollTo({ top: arriba, behavior: 'smooth' });
+      tarjeta.focus({ preventScroll: true });
+    }
+  }
+  function ir(j) { if (j < 0 || j >= P.length) return; k = j; dibujar(true); }
+  async function marcar(si) {
+    const p = P[k];
+    try { await av.marcar(p, si); } catch (e) { aviso(e.message || 'No se pudo guardar.', true); return; }
+    si ? av.hechas.add(p.id) : av.hechas.delete(p.id);
+    ctx.pintarProgreso();
+    if (!si) { dibujar(); return; }
+    if (P.every((x) => av.hechas.has(x.id))) {
+      aviso('¡Misión completa! Ahora registramos los resultados.');
+      location.hash = `#/work/mision/${M.id}/resultados`;
+      return;
+    }
+    const sig = P.findIndex((x, j) => j > k && !av.hechas.has(x.id));
+    aviso('¡Bien! Paso cumplido.');
+    ir(sig >= 0 ? sig : primeroPendiente());
+  }
+  poner(cuerpo, h('div', { class: 'acad-recorrido' }, h('aside', { class: 'acad-lado' }, indice), tarjeta));
+  dibujar();
+}
+
+// Formulario para cargar un negocio (paso "Armá la lista" y pestaña Contactos).
+function formContacto(MM, M, alCargar) {
+  const negocio = inp('negocio', '', { placeholder: 'Nombre del negocio', required: true, maxlength: 120, autocomplete: 'off' });
+  const f = h('form', { class: 'mis-form', novalidate: true },
+    campo('Negocio', negocio),
+    campo('País', sel('pais', MM.PAISES, localStorage.getItem('vy-mis-pais') || 'México')),
+    campo('Ciudad', inp('ciudad', '', { maxlength: 60 })),
+    campo('Rubro', inp('rubro', localStorage.getItem('vy-mis-rubro') || '', { maxlength: 60, placeholder: 'Barbería, estética…' })),
+    campo('Canal', sel('canal', MM.CANALES, 'whatsapp')),
+    campo('@ o teléfono', inp('contacto', '', { maxlength: 120, placeholder: '@negocio o +52…' })),
+    h('button', { class: 'btn', type: 'submit' }, icono('mas'), 'Cargar'));
+  f.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const d = Object.fromEntries(new FormData(f));
+    d.negocio = String(d.negocio).trim();
+    if (!d.negocio) { negocio.focus(); return; }
+    // Todo el equipo ve la lista: si ya está, no se repite.
+    const ya = (await datos.listarContactosMision(M.id).catch(() => [])).find((c) => c.negocio.toLowerCase() === d.negocio.toLowerCase());
+    if (ya) { aviso(`${ya.negocio} ya está en la lista.`, true); return; }
+    try {
+      const n = await datos.guardarContactoMision({ mision_id: M.id, ...d });
+      localStorage.setItem('vy-mis-pais', d.pais); localStorage.setItem('vy-mis-rubro', d.rubro);
+      f.reset(); f.elements.pais.value = d.pais; f.elements.rubro.value = d.rubro; negocio.focus();
+      aviso(`${n.negocio} cargado.`);
+      alCargar(n);
+    } catch (e) { aviso(e.message, true); }
+  });
+  return f;
+}
+
+// ---------- Contactos ----------
+function pintarContactos(ctx) {
+  const { M, MM, cs, cuerpo } = ctx;
+  let filtro = 'todos', q = '';
+  const lista = h('ul', { class: 'mis-filas' });
+  const chips = h('div', { class: 'chips mis-filtros' });
+  const buscar = inp('q', '', { type: 'search', placeholder: 'Buscar negocio, ciudad o rubro…', 'aria-label': 'Buscar contacto', oninput: (e) => { q = e.target.value.toLowerCase(); pintar(); } });
+  async function guardar(c, cambios, ok) {
+    try { Object.assign(c, await datos.guardarContactoMision({ id: c.id, ...cambios })); if (ok) aviso(ok); } catch (e) { aviso(e.message, true); }
+    pintar();
+  }
+  function editar(c) {
+    dialogo({ titulo: c.negocio, cuerpo: h('div', { class: 'campos' },
+      campo('País', sel('pais', MM.PAISES, c.pais)), campo('Ciudad', inp('ciudad', c.ciudad, { maxlength: 60 })),
+      campo('Rubro', inp('rubro', c.rubro, { maxlength: 60 })), campo('Canal', sel('canal', MM.CANALES, c.canal)),
+      campo('@ o teléfono', inp('contacto', c.contacto, { maxlength: 120 })),
+      campo('Notas (qué dijo, objeciones, qué usa hoy)', area('notas', c.notas, { maxlength: 2000, rows: 4 }))),
+    alGuardar: async (fd) => guardar(c, Object.fromEntries(fd), 'Guardado.') });
+  }
+  function pintar() {
+    const cuenta = (e) => cs.filter((c) => c.estado === e).length;
+    poner(chips, [['todos', `Todos (${cs.length})`], ...MM.ESTADOS.map(([v, t]) => [v, `${t} (${cuenta(v)})`])].map(([v, t]) =>
+      h('button', { type: 'button', class: 'chip' + (filtro === v ? ' activo' : ''), 'aria-pressed': String(filtro === v), onclick: () => { filtro = v; pintar(); } }, t)));
+    const ver = cs.filter((c) => (filtro === 'todos' || c.estado === filtro) &&
+      (!q || [c.negocio, c.ciudad, c.rubro, c.pais, c.notas].join(' ').toLowerCase().includes(q)));
+    poner(lista, ver.length ? ver.map((c) => h('li', { class: 'mis-fila' },
+      h('div', { class: 'mis-fila-txt' }, h('strong', { text: c.negocio }),
+        h('span', { class: 'suave chico', text: [c.pais, c.ciudad, c.rubro, MM.CANALES.find(([v]) => v === c.canal)?.[1], c.contacto, c.variante ? 'mensaje ' + c.variante.toUpperCase() : ''].filter(Boolean).join(' · ') }),
+        c.notas ? h('span', { class: 'chico', text: c.notas }) : null,
+        c.hablado_en ? h('span', { class: 'chico suave', text: 'Primer mensaje ' + haceCuanto(c.hablado_en) + (c.seguimiento_en ? ' · seguimiento ' + haceCuanto(c.seguimiento_en) : '') }) : null),
+      h('div', { class: 'mis-acciones' }, enlaceContacto(c),
+        sel('estado', MM.ESTADOS, c.estado, { 'aria-label': 'Estado de ' + c.negocio, onchange: (e) => guardar(c, { estado: e.target.value }, 'Estado actualizado.') }),
+        h('button', { class: 'btn sec mini', type: 'button', onclick: () => editar(c) }, icono('editar'), 'Editar'),
+        h('button', { class: 'btn sec mini btn-icono', type: 'button', 'aria-label': 'Borrar ' + c.negocio, title: 'Borrar', onclick: async () => {
+          if (!await confirmar('¿Borrar este negocio?', `${c.negocio} sale de la lista de la misión.`)) return;
+          try { await datos.borrarContactoMision(c.id); cs.splice(cs.indexOf(c), 1); pintar(); } catch (e) { aviso(e.message, true); }
+        } }, icono('borrar'))))) :
+      h('li', { class: 'suave chico mis-vacio', text: cs.length ? 'Ninguno coincide.' : 'Todavía no hay negocios cargados. Cargá el primero arriba.' }));
+  }
+  pintar();
+  poner(cuerpo,
+    h('section', { class: 'mis-bloque' }, h('h2', { text: 'Cargar un negocio' }), formContacto(MM, M, (n) => { cs.push(n); pintar(); })),
+    h('p', { class: 'chico suave', text: 'Cuando un negocio llega a "Llamada hecha", Luciano lo suma también al pipeline de la agencia.' }),
+    h('div', { class: 'mis-buscar' }, buscar), chips, lista);
+}
+
+// ---------- Resultados y cierre ----------
+function desglose(cs, campoDe) {
+  const grupos = new Map();
+  cs.filter((c) => c.estado !== 'lista').forEach((c) => {
+    const k = campoDe(c) || 'Sin dato';
+    const g = grupos.get(k) || { k, hablados: 0, respondieron: 0, interesados: 0 };
+    g.hablados++; if (RESPONDIO(c)) g.respondieron++; if (INTERESADO(c)) g.interesados++;
+    grupos.set(k, g);
+  });
+  return [...grupos.values()].sort((a, b) => porc(b.respondieron, b.hablados) - porc(a.respondieron, a.hablados) || b.hablados - a.hablados);
+}
+function borradorConclusion(M, cs, num) {
+  if (M.tipo !== 'prospeccion') {
+    const consultas = Number(num.consultas_dm || 0) + Number(num.consultas_wa || 0);
+    return `En el mes hicimos ${num.publicaciones || 0} publicaciones y entraron ${consultas} consultas (${num.consultas_dm || 0} por DM y ${num.consultas_wa || 0} por WhatsApp). Se pidieron ${num.auditorias || 0} auditorías y sumamos ${num.seguidores || 0} seguidores.\n\nLo que más consultas trajo fue: …\nPara el mes que viene repetimos … y cambiamos …`;
+  }
+  const t = [`Hablamos con ${num.hablados} negocios (meta: ${M.metas?.[0]?.[2] ?? '—'}). Respondieron ${num.respondieron} (${porc(num.respondieron, num.hablados)}%). Siguen interesados: ${num.interesados} · auditorías enviadas: ${num.auditorias} · llamadas: ${num.llamadas} · clientes: ${num.clientes}.`];
+  const mejor = (lista, nombre) => { const g = lista.filter((x) => x.hablados >= 3)[0]; return g ? `El ${nombre} que mejor respondió fue ${g.k}: ${g.respondieron} de ${g.hablados} (${porc(g.respondieron, g.hablados)}%).` : null; };
+  [mejor(desglose(cs, (c) => c.pais), 'país'), mejor(desglose(cs, (c) => c.rubro), 'rubro'),
+    mejor(desglose(cs, (c) => (c.variante ? 'el ' + c.variante.toUpperCase() : '')), 'mensaje')].filter(Boolean).forEach((x) => t.push(x));
+  const no = cs.filter((c) => c.estado === 'no_interesa' && c.notas).map((c) => `«${c.notas}»`).slice(0, 5);
+  if (no.length) t.push('Los que dijeron que no: ' + no.join(' · '));
+  t.push('Para la ronda 2: repetimos … y probamos …');
+  return t.join('\n\n');
+}
+function pintarResultados(ctx) {
+  const { M, cs, cierre, av, cuerpo } = ctx;
+  const n = pasosHechos(M, av), total = M.pasos.length, completa = n >= total;
+  const auto = M.tipo === 'prospeccion' ? numerosContactos(cs) : { publicaciones: M.pasos.filter((p) => p.id.endsWith('-u') && av.hechas.has(p.id)).length };
+  const guardados = cierre?.numeros || {};
+  const listaNumeros = M.tipo === 'prospeccion'
+    ? [['hablados', 'Negocios con los que hablamos'], ['respondieron', 'Respondieron'], ['interesados', 'Siguen interesados'], ['auditorias', 'Auditorías enviadas'], ['llamadas', 'Llamadas'], ['clientes', 'Clientes']]
+    : [['publicaciones', 'Publicaciones hechas'], ...(M.numerosCierre || [])];
+  const metas = Object.fromEntries((M.metas || []).map(([k, , v]) => [k, v]));
+  const caja = ([k, t]) => {
+    const v = auto[k] ?? guardados[k] ?? 0;
+    const tasa = M.tipo === 'prospeccion' && k !== 'hablados' && auto.hablados ? ` · ${porc(auto[k], auto.hablados)}%` : '';
+    return h('div', { class: 'mis-numero' }, h('strong', { text: String(v) }), h('span', { class: 'chico', text: t + tasa }),
+      metas[k] ? h('span', { class: 'chico suave', text: `meta: ${metas[k]}` }) : null);
+  };
+  const tabla = (titulo, filas) => filas.length ? h('div', { class: 'mis-bloque' }, h('h3', { text: titulo }),
+    h('table', { class: 'mis-tabla' }, h('thead', {}, h('tr', {}, ['', 'Hablados', 'Respondieron', '%', 'Interesados'].map((x) => h('th', { text: x })))),
+      h('tbody', {}, filas.map((g) => h('tr', {}, h('td', { text: g.k }), h('td', { text: g.hablados }), h('td', { text: g.respondieron }), h('td', { text: porc(g.respondieron, g.hablados) + '%' }), h('td', { text: g.interesados })))))) : null;
+
+  // Formulario del cierre
+  const inputsNum = listaNumeros.map(([k, t]) => campo(t, inp('n_' + k, String(guardados[k] ?? auto[k] ?? ''), { type: 'number', min: 0, inputmode: 'numeric' })));
+  const conclusion = area('conclusion', cierre?.conclusion || '', { rows: 7, maxlength: 6000 });
+  const form = h('form', { class: 'mis-cierre', novalidate: true },
+    h('h2', { text: cierre ? 'Cierre de la misión' : 'Cerrar la misión' }),
+    cierre ? h('p', { class: 'chico suave', text: `Cerrada por ${cierre.cerrado_nombre || '—'}, ${haceCuanto(cierre.cerrado_en)}. Podés corregirla y volver a guardar.` }) :
+      h('p', { class: 'chico suave', text: M.tipo === 'prospeccion' ? 'Los números salen de Contactos. Si hablaste con alguien fuera del panel, corregilos acá.' : 'Las publicaciones salen de los pasos. Las consultas y los seguidores se miran en Instagram y WhatsApp.' }),
+    h('div', { class: 'mis-campos-num' }, inputsNum),
+    campo('¿Qué funcionó?', area('funciono', cierre?.funciono || '', { rows: 3, maxlength: 4000 })),
+    campo('¿Qué no funcionó?', area('no_funciono', cierre?.no_funciono || '', { rows: 3, maxlength: 4000 })),
+    campo('¿Qué cambiamos para la próxima?', area('cambiamos', cierre?.cambiamos || '', { rows: 3, maxlength: 4000 })),
+    h('div', { class: 'mis-concl-cab' }, h('strong', { text: 'Conclusión' }),
+      h('button', { class: 'btn sec mini', type: 'button', onclick: () => {
+        const num = { ...auto }; listaNumeros.forEach(([k]) => { const v = form.elements['n_' + k].value; if (v !== '') num[k] = Number(v); });
+        if (conclusion.value.trim() && !window.confirm('Ya hay una conclusión escrita. ¿La reemplazo por el borrador con los números?')) return;
+        conclusion.value = borradorConclusion(M, cs, num);
+      } }, icono('chispa'), 'Proponer con los números')),
+    conclusion,
+    h('div', { class: 'acad-botones' }, h('button', { class: 'btn', type: 'submit' }, icono('check'), cierre ? 'Guardar cambios' : 'Cerrar la misión')));
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const fd = new FormData(form);
+    const numeros = {};
+    listaNumeros.forEach(([k]) => { const v = fd.get('n_' + k); if (v !== '' && v != null) numeros[k] = Math.max(0, Number(v) || 0); });
+    try {
+      ctx.cierre = await datos.guardarCierreMision({ mision_id: M.id, numeros, funciono: fd.get('funciono'), no_funciono: fd.get('no_funciono'), cambiamos: fd.get('cambiamos'), conclusion: fd.get('conclusion') });
+      aviso(cierre ? 'Cierre actualizado.' : '¡Misión cerrada! Quedó registrada.');
+      pintarResultados(ctx);
+    } catch (e) { aviso(e.message, true); }
+  });
+
+  const bloqueado = !completa && !cierre;
+  poner(cuerpo,
+    h('div', { class: 'acad-titulo' }, h('h2', { text: 'Resultados' }),
+      h('p', { class: 'suave chico', text: completa ? 'Misión completa. Registrá los resultados y sacá la conclusión.' : `Van ${n} de ${total} pasos. Los números se actualizan solos mientras trabajás.` })),
+    h('div', { class: 'mis-numeros' }, listaNumeros.map(caja)),
+    M.tipo === 'prospeccion' ? [
+      h('div', { class: 'acad-titulo' }, h('h2', { text: 'Análisis' }), h('p', { class: 'suave chico', text: 'Qué respondió mejor. Ordenado por porcentaje de respuesta.' })),
+      h('div', { class: 'mis-analisis' },
+        tabla('Por país', desglose(cs, (c) => c.pais)), tabla('Por rubro', desglose(cs, (c) => c.rubro)),
+        tabla('Por canal', desglose(cs, (c) => ctx.MM.CANALES.find(([v]) => v === c.canal)?.[1])),
+        tabla('Por mensaje', desglose(cs, (c) => (c.variante ? 'Mensaje ' + c.variante.toUpperCase() : 'Sin anotar'))))] : null,
+    bloqueado ? h('div', { class: 'mis-bloque mis-cerrado' }, icono('candado'),
+      h('div', {}, h('strong', { text: 'El cierre se habilita al completar todos los pasos' }),
+        h('p', { class: 'chico suave', text: `Faltan ${total - n}. ` }, h('a', { href: `#/work/mision/${M.id}` }, 'Seguir con el paso que sigue')),
+        esAdmin() ? h('button', { class: 'btn sec mini', type: 'button', onclick: (e) => { e.currentTarget.closest('.mis-cerrado').replaceWith(form); } }, 'Cerrar igual (admin)') : null)) : form);
 }
 
 // Botón para bajar un ZIP de la academia. Los dos viajan con el panel en descargas/ (los copian

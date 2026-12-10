@@ -1411,3 +1411,64 @@ body[data-vista="leccion"] .fab { display: none; }
 .plan-datos dt { color: var(--suave); }
 .plan-datos dd { margin: 0; }
 .plan-post .plan-tareas { border-top: 1px solid var(--borde-vidrio); padding-top: 8px; }
+
+/* ---------- Work Now → Misiones (2026-12-10) ---------- */
+.mis-tarjetas { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; }
+.mis-tarjeta, .mis-bloque, .mis-cierre, .mis-numero { border-radius: 22px; background: var(--vidrio); border: 1px solid var(--borde-vidrio); box-shadow: var(--sombra);
+  backdrop-filter: blur(22px) saturate(180%); -webkit-backdrop-filter: blur(22px) saturate(180%); color: var(--tinta); }
+.mis-tarjeta { display: grid; gap: 10px; align-content: start; padding: 20px; }
+.mis-tarjeta-cab { display: flex; gap: 12px; align-items: center; }
+.mis-tarjeta h3 { font: 700 1.1rem var(--f-tit); color: var(--titulo); margin: 0 0 4px; }
+.mis-tarjeta .acad-progreso { max-width: none; margin: 0; background: rgb(var(--neutro-rgb) / .14); }
+.mis-estado { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 99px; font: 700 .74rem var(--f-txt); background: rgb(var(--neutro-rgb) / .12); color: var(--pizarra); width: fit-content; }
+.mis-estado svg.ico { width: 14px; height: 14px; }
+.mis-estado.ok { background: rgb(46 160 90 / .16); color: #2ea05a; }
+.mis-estado.oro { background: var(--oro-claro); color: var(--oro-oscuro); }
+.mis-progreso { display: grid; gap: 4px; margin: 0 0 14px; }
+.mis-progreso .acad-progreso { max-width: none; margin: 0; background: rgb(var(--neutro-rgb) / .14); }
+.mis-indice { max-height: calc(100dvh - 120px); overflow-y: auto; padding-right: 4px; }
+.mis-como { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; max-width: 70ch; }
+.mis-meta { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 10px; width: min(100%, 420px); padding: 12px 14px; border-radius: 16px; background: rgb(var(--neutro-rgb) / .08); }
+.mis-meta strong { font: 700 1.3rem var(--f-tit); }
+.mis-meta .acad-progreso { grid-column: 1 / -1; max-width: none; margin: 0; background: rgb(var(--neutro-rgb) / .16); }
+.mis-meta.listo strong { color: #2ea05a; }
+.mis-herramienta, .mis-filas { width: 100%; }
+.mis-filas { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.mis-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 14px; border-radius: 16px; background: rgb(var(--neutro-rgb) / .07); }
+.mis-fila-txt { flex: 1 1 260px; display: grid; gap: 2px; min-width: 0; }
+.mis-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.mis-acciones select { width: auto; min-width: 150px; }
+.mis-vacio { padding: 10px 2px; }
+.mis-pie { flex-wrap: wrap; gap: 8px; }
+.mis-pie .btn:last-child { margin-left: auto; }
+.mis-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; align-items: end; width: 100%; }
+.mis-form .btn { min-height: 44px; justify-content: center; }
+.mis-bloque { padding: 18px; display: grid; gap: 12px; margin-bottom: 14px; }
+.mis-bloque h2, .mis-bloque h3, .mis-cierre h2 { font: 700 1.1rem var(--f-tit); color: var(--titulo); margin: 0; }
+.mis-buscar { margin: 4px 0 10px; }
+.mis-buscar input { width: 100%; max-width: 420px; }
+.mis-filtros { margin-bottom: 12px; flex-wrap: wrap; }
+.mis-filtros .chip { border: 0; cursor: pointer; font-family: inherit; }
+.mis-filtros .chip[aria-pressed="true"] { background: var(--acento); color: var(--sobre-acento); }
+.mis-numeros { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+.mis-numero { padding: 16px; display: grid; gap: 2px; }
+.mis-numero strong { font: 700 1.9rem/1.1 var(--f-tit); color: var(--titulo); }
+.mis-analisis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 12px; }
+.mis-analisis .mis-bloque { overflow-x: auto; }
+.mis-analisis .mis-bloque { margin: 0; }
+.mis-tabla { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.mis-tabla th, .mis-tabla td { padding: 7px 6px; text-align: right; border-bottom: 1px solid var(--linea); }
+.mis-tabla th:first-child, .mis-tabla td:first-child { text-align: left; }
+.mis-tabla th { font-size: .74rem; text-transform: uppercase; letter-spacing: .05em; color: var(--suave); }
+.mis-cierre { padding: 22px; display: grid; gap: 14px; margin-top: 18px; }
+.mis-campos-num { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.mis-concl-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.mis-cerrado { display: flex; gap: 14px; align-items: flex-start; margin-top: 18px; }
+.mis-cerrado > svg.ico { width: 22px; height: 22px; flex: none; margin-top: 2px; }
+.mis-cerrado p { margin: 4px 0 8px; }
+@media (max-width: 760px) {
+  .mis-tarjetas, .mis-analisis { grid-template-columns: minmax(0, 1fr); }
+  .mis-pie .btn { flex: 1 1 0; min-width: 0; padding-inline: 10px; justify-content: center; }
+  .mis-pie .btn:last-child { flex-basis: 100%; margin-left: 0; }
+  .mis-acciones { width: 100%; }
+}
