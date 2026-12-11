@@ -16,16 +16,16 @@
   /* Textos en cada idioma (la página en inglés está en en/, la de portugués en pt/) */
   var IDIOMA = (document.documentElement.lang || "es").slice(0, 2);
   var TX = {
-    es: { webs: "Webs", ia: "IA y bots", redes: "Redes", marca: "Marca", clientes: "Clientes", mundo: "Vectyo en el mundo",
+    es: { webs: "Webs", ia: "Automatización", redes: "Redes", marca: "Marca", clientes: "Clientes", mundo: "Vectyo en el mundo",
           operando: "Operando en", entregado: "Proyecto entregado", enMarcha: "Servicio en marcha", logo: "Logo de ", cerrar: "Cerrar", creadoPor: "Creado por", verWeb: "Ver la web", vista: "Vista previa de la web de ",
           pausar: "Pausar el recorrido automático", reanudar: "Reanudar el recorrido automático",
           win: "Usá Ctrl + rueda para acercar el mapa", mac: "Usá ⌘ + rueda para acercar el mapa", movil: "Usá dos dedos para mover el mapa", paises: {} },
-    en: { webs: "Websites", ia: "AI & bots", redes: "Social", marca: "Brand", clientes: "Clients", mundo: "Vectyo around the world",
+    en: { webs: "Websites", ia: "Automation", redes: "Social", marca: "Brand", clientes: "Clients", mundo: "Vectyo around the world",
           operando: "Working in", entregado: "Project delivered", enMarcha: "Service in progress", logo: "Logo of ", cerrar: "Close", creadoPor: "Created by", verWeb: "Visit website", vista: "Website preview of ",
           pausar: "Pause the automatic tour", reanudar: "Resume the automatic tour",
           win: "Use Ctrl + scroll to zoom the map", mac: "Use ⌘ + scroll to zoom the map", movil: "Use two fingers to move the map",
           paises: { "España": "Spain", "México": "Mexico", "Brasil": "Brazil", "Perú": "Peru", "Panamá": "Panama", "Estados Unidos": "United States" } },
-    pt: { webs: "Sites", ia: "IA e bots", redes: "Redes", marca: "Marca", clientes: "Clientes", mundo: "Vectyo no mundo",
+    pt: { webs: "Sites", ia: "Automação", redes: "Redes", marca: "Marca", clientes: "Clientes", mundo: "Vectyo no mundo",
           operando: "Atuando em", entregado: "Projeto entregue", enMarcha: "Serviço em andamento", logo: "Logo de ", cerrar: "Fechar", creadoPor: "Criado por", verWeb: "Ver o site", vista: "Prévia do site de ",
           pausar: "Pausar o passeio automático", reanudar: "Retomar o passeio automático",
           win: "Use Ctrl + roda do mouse para aproximar o mapa", mac: "Use ⌘ + roda do mouse para aproximar o mapa", movil: "Use dois dedos para mover o mapa",
@@ -127,6 +127,14 @@
   }
   var LOGOS = Object.keys(datos.logos || {}).map(function (k) { return { clave: normalizar(k), archivo: datos.logos[k] }; })
     .sort(function (a, b) { return b.clave.length - a.clave.length; });  /* el nombre más largo gana */
+  /* Banner de diseño de cada pin (sitio/_fuente/banners/, en assets/banners/): se busca igual que el logo */
+  var BANNERS = Object.keys(datos.banners || {}).map(function (k) { return { clave: normalizar(k), archivo: datos.banners[k] }; })
+    .sort(function (a, b) { return b.clave.length - a.clave.length; });
+  function bannerDe(c) {
+    var n = normalizar(c.negocio);
+    var hit = BANNERS.filter(function (l) { return n === l.clave || n.indexOf(l.clave + " ") === 0; })[0];
+    return hit ? RAIZ_WEB + "assets/banners/" + hit.archivo : "";
+  }
   function logoDe(c) {
     if (c.logo) return c.logo;
     var n = normalizar(c.negocio);
@@ -159,12 +167,20 @@
   /* Arriba de la ficha: la imagen propia (si se subió) o la captura de la web del
      cliente. Si hay web, toda la imagen es el botón para abrirla. Sin ninguna de
      las dos, queda el logo o las iniciales. */
+  /* Imágenes posibles arriba de la ficha, en orden: la que se subió en el panel,
+     el banner de diseño y la captura automática de la web. Si una no carga, va la siguiente. */
+  function fuentesDe(c) {
+    var web = webSegura(c.web), f = [];
+    if (imagenPropia(c)) f.push({ src: imagenPropia(c) });
+    if (bannerDe(c)) f.push({ src: bannerDe(c) });
+    if (web) f.push({ src: captura(web, 0), captura: true });
+    return f;
+  }
   function banner(c) {
-    var web = webSegura(c.web), propia = imagenPropia(c);
-    if (!web && !propia) return logoBanner(c) + chips(c);
-    var src = propia || captura(web, 0);
-    var dentro = '<img src="' + esc(src) + '" alt="' + esc(T.vista + c.negocio) + '" width="' + ANCHO_CAPTURA + '" height="' + ALTO_CAPTURA + '" decoding="async">' +
-      chips(c) + (web ? '<span class="ficha-mapa__ir">' + esc(T.verWeb) + ' <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></span>' : "");
+    var web = webSegura(c.web), fuentes = fuentesDe(c);
+    if (!fuentes.length) return logoBanner(c);
+    var dentro = '<img src="' + esc(fuentes[0].src) + '" alt="' + esc(T.vista + c.negocio) + '" width="' + ANCHO_CAPTURA + '" height="' + ALTO_CAPTURA + '" decoding="async">' +
+      (web ? '<span class="ficha-mapa__ir">' + esc(T.verWeb) + ' <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></span>' : "");
     return web
       ? '<a class="ficha-mapa__vista" href="' + esc(web) + '" target="_blank" rel="noopener noreferrer">' + dentro + "</a>"
       : '<div class="ficha-mapa__vista">' + dentro + "</div>";
@@ -297,8 +313,8 @@
   function ficha(c) {
     var n = document.createElement("div");
     var monto = montoDe(c);
-    n.className = webSegura(c.web) || imagenPropia(c) ? "ficha-mapa__cuerpo con-vista" : "ficha-mapa__cuerpo";
-    n.innerHTML = banner(c) +
+    n.className = fuentesDe(c).length ? "ficha-mapa__cuerpo con-vista" : "ficha-mapa__cuerpo";
+    n.innerHTML = banner(c) + chips(c) +
       "<h2>" + esc(c.negocio) + "</h2>" +
       '<p class="ficha-mapa__lugar">' + ICONO_LUGAR + esc(c.ciudad + ", " + pais(c.pais)) + "</p>" +
       (monto ? '<p class="ficha-mapa__monto">' + esc(monto) + "</p>" : "") +
@@ -307,34 +323,20 @@
     n.querySelector(".ficha-mapa__cerrar").addEventListener("click", cerrar);
     var vista = n.querySelector(".ficha-mapa__vista img");
     if (vista) {
-      var caja = vista.parentNode, web = webSegura(c.web), esCaptura = !imagenPropia(c), intento = 0;
-      /* si no hay imagen que mostrar, adentro del botón queda el logo o las iniciales */
-      var sinImagen = function () {
-        caja.classList.add("is-sin-captura");
-        vista.insertAdjacentHTML("afterend", logoBanner(c));
-        vista.remove();
-        siFallaLogo();
-      };
-      var aCaptura = function () { esCaptura = true; intento = 0; vista.src = captura(web, 0); };
+      var fuentes = fuentesDe(c), cual = 0, intento = 0;
       vista.addEventListener("load", function () {
-        if (!esCaptura) return caja.classList.add("is-lista");
-        /* la captura todavía es la imagen de "generando": se vuelve a pedir unas veces */
-        if (vista.naturalWidth && vista.naturalWidth !== ANCHO_CAPTURA) {
-          if (intento < 5) { intento++; setTimeout(function () { if (vista.isConnected) vista.src = captura(web, intento); }, 2500); }
-          else sinImagen();
-        } else caja.classList.add("is-lista");
+        /* la captura automática todavía es la imagen de "generando": se vuelve a pedir unas veces */
+        if (fuentes[cual].captura && vista.naturalWidth && vista.naturalWidth !== ANCHO_CAPTURA && intento < 5) {
+          intento++;
+          setTimeout(function () { if (vista.isConnected) vista.src = captura(webSegura(c.web), intento); }, 2500);
+          return;
+        }
+        vista.parentNode.classList.add("is-lista");
       });
-      vista.addEventListener("error", function () { if (!esCaptura && web) aCaptura(); else sinImagen(); });
-      /* El servicio de capturas no avisa cuando falla: devuelve una imagen de error.
-         Si la web del cliente ni siquiera responde, se muestra el logo en su lugar. */
-      var revisada = false;
-      var revisarWeb = function () {
-        if (revisada || !web) return; revisada = true;
-        fetch(web, { mode: "no-cors", cache: "no-store", referrerPolicy: "no-referrer" })
-          .catch(function () { if (esCaptura && vista.isConnected) sinImagen(); });
-      };
-      if (esCaptura) revisarWeb();
-      else vista.addEventListener("error", revisarWeb);
+      vista.addEventListener("error", function () {
+        if (cual + 1 < fuentes.length) { cual++; vista.src = fuentes[cual].src; }
+        else vista.parentNode.classList.add("is-sin-captura");
+      });
     }
     var foto = n.querySelector(".ficha-mapa__autor-foto");
     if (foto && c.responsable_foto) fotoResponsable(c.responsable_foto).then(function (u) {
