@@ -792,6 +792,7 @@ function hojaNuevo() {
     h('h2', { text: '¿Qué querés cargar?' }),
     h('div', { class: 'hoja' },
       esAdmin() && opcion('trofeo', 'fondo-oro', 'Tarea para Hagamos grande Vectyo', 'Con foto, descripción, cosas a tener en cuenta y puntos', () => formTareaBolsa()),
+      esAdmin() && opcion('descargar', 'fondo-ciruela', 'Importar tareas del Director', 'El archivo tareas-….json que arma /vectyo-director: todas las tareas de la semana de una vez', () => importarTareasDirector()),
       opcion('ingreso', 'fondo-azul', 'Ingreso', 'Plata que entró: un cobro, una seña, un abono', () => formMovimiento({ tipo: 'ingreso' })),
       opcion('gasto', 'fondo-gasto', 'Gasto', 'Plata que salió: publicidad, herramientas, hosting…', () => formMovimiento({ tipo: 'gasto' })),
       iaActiva() && opcion('chispa', 'fondo-ia', 'Cargar con IA', 'Una frase o la foto del ticket, y la IA completa el formulario', () => dialogoGastoIA()),
@@ -3642,6 +3643,62 @@ function tableroHagamosGrande() {
 }
 
 // Cargar o editar una tarea de "Hagamos grande Vectyo" (solo el admin): foto, texto, a tener en cuenta, idea de, puntos.
+// Importar tareas del Director: el JSON que arma la skill /vectyo-director (operacion/director/tareas-AAAA-MM-DD.json).
+// "para": lista de usuarios o nombres del panel → tarea designada; "bolsa" o vacío → Hagamos grande Vectyo.
+async function importarTareasDirector() {
+  const [archivo] = await elegirArchivo('.json,application/json');
+  if (!archivo) return false;
+  let tareas;
+  try {
+    const j = JSON.parse(await archivo.text());
+    tareas = Array.isArray(j) ? j : j.tareas;
+    if (!Array.isArray(tareas) || !tareas.length) throw new Error();
+  } catch { aviso('El archivo no tiene tareas. Usá el tareas-….json que arma /vectyo-director.', true); return false; }
+  let equipo = [];
+  try { equipo = await datos.equipoParaTareas(); } catch (e) { aviso(e.message, true); return false; }
+  const norm = (x) => String(x || '').trim().replace(/^@/, '').toLowerCase();
+  const buscar = (q) => equipo.find((p) => norm(p.usuario) === norm(q) || norm(p.nombre) === norm(q))
+    || equipo.find((p) => norm(p.nombre).startsWith(norm(q)));
+  const filas = tareas.map((t) => {
+    const titulo = String(t.titulo || '').trim().slice(0, 200);
+    const para = t.para === 'bolsa' || !t.para || (Array.isArray(t.para) && !t.para.length) ? null : [].concat(t.para);
+    const ids = para ? para.map(buscar) : [];
+    const faltan = para ? para.filter((q, i) => !ids[i]) : [];
+    return {
+      campos: {
+        titulo,
+        descripcion: String(t.descripcion || '').trim().slice(0, 4000) || null,
+        a_tener_en_cuenta: String(t.a_tener_en_cuenta || '').trim().slice(0, 4000) || null,
+        vence: /^\d{4}-\d{2}-\d{2}$/.test(String(t.vence || '')) ? t.vence : null,
+        prioridad: t.prioridad === 'alta' ? 'alta' : 'normal',
+        puntos: [1, 2, 3, 5].includes(Number(t.puntos)) ? Number(t.puntos) : 1,
+      },
+      para, personas: ids.filter(Boolean), faltan,
+    };
+  }).filter((f) => f.campos.titulo);
+  const lista = h('ul', { class: 'lista-import' }, filas.map((f) => h('li', {},
+    h('b', { text: f.campos.titulo }),
+    h('span', { class: 'suave chico', text: ` · ${f.campos.puntos} ${f.campos.puntos === 1 ? 'pt' : 'pts'} · ` + (f.para ? (f.personas.map((p) => p.nombre).join(', ') || '—') : 'Bolsa: la toma cualquiera') }),
+    f.faltan.length ? h('span', { class: 'error chico', text: ` · No encontré: ${f.faltan.join(', ')}` + (f.personas.length ? '' : ' (va a la bolsa)') } ) : null)));
+  return dialogo({
+    titulo: `Importar ${filas.length} ${filas.length === 1 ? 'tarea' : 'tareas'} del Director`,
+    cuerpo: h('div', {}, h('p', { class: 'suave chico', text: 'Revisá a quién va cada una. Las designadas le llegan a esa persona; las de la bolsa las ve todo el equipo.' }), lista),
+    textoGuardar: 'Publicar tareas',
+    alGuardar: async () => {
+      let ok = 0;
+      for (const f of filas) {
+        try {
+          if (f.para && f.personas.length) await datos.crearTareaDesignada(f.campos, f.personas.map((p) => p.id));
+          else await datos.crearTareaBolsa(f.campos);
+          ok++;
+        } catch (e) { console.error(e); }
+      }
+      aviso(ok === filas.length ? `Listo: ${ok} tareas publicadas.` : `Se publicaron ${ok} de ${filas.length}. Revisá las que faltan.`, ok !== filas.length);
+      return true;
+    },
+  });
+}
+
 async function formTareaBolsa(t = null) {
   const editar = !!t;
   const editor = editorEnlaces(t?.enlaces || []);
@@ -4585,12 +4642,121 @@ function pestanasWork(actual) {
   const p = (id, txt, ic) => h('a', { class: 'work-pestana' + (actual === id ? ' activa' : ''), href: '#/work/' + id, role: 'tab',
     'aria-selected': String(actual === id) }, icono(ic), h('span', { text: txt }));
   return h('nav', { class: 'work-pestanas', role: 'tablist', 'aria-label': 'Work Now' },
+    p('yo', esAdmin() ? 'Rendimiento' : 'Mi Vectyo', 'perfil'),
     p('misiones', 'Misiones', 'trofeo'), p('academia', 'Academia', 'chispa'), p('tareas', 'Tareas y chat', 'agenda'));
+}
+
+// ---------- Mi Vectyo (2026-12-10): el dashboard de cada integrante ----------
+// Rendimiento, logros y tareas pendientes. Sale de las tareas (SQL 19, 26, 27): no hay tablas nuevas.
+// El equipo ve el suyo; el admin elige a quién mirar (#/work/yo/<id>).
+const NIVELES = [[0, 'En entrenamiento'], [10, 'Socio en serio'], [25, 'Motor de Vectyo'], [50, 'Leyenda Vectyo']];
+const LOGROS = [
+  ['primera', 'chispa', 'Primera tarea', 'Te aprobaron tu primera tarea.'],
+  ['tiempo', 'agenda', '3 a tiempo', 'Entregaste 3 tareas antes de que vencieran.'],
+  ['critica', 'trofeo', 'Tarea crítica', 'Te aprobaron una tarea de 5 puntos.'],
+  ['racha', 'check', 'Racha de 3 semanas', 'Tuviste tareas aprobadas 3 semanas seguidas.'],
+  ['mes', 'trofeo', '1.º del mes', 'Sos quien más puntos sumó este mes.'],
+  ['veinticinco', 'chispa', '25 puntos', 'Llegaste a 25 puntos en Vectyo.'],
+];
+const semanaDe = (iso) => { const d = new Date(String(iso).slice(0, 10) + 'T12:00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return Math.round(d.getTime() / 6048e5); };
+
+function rendimientoDe(id, tareas) {
+  const hoy = hoyISO(), mes = hoy.slice(0, 7);
+  const dDe = (t, u) => (t.tarea_destinatarios || []).find((d) => d.usuario_id === u);
+  const mias = tareas.map((t) => ({ t, d: dDe(t, id) })).filter((x) => x.d && !(x.t.cerrada && x.d.estado !== 'terminada'));
+  const hechas = mias.filter((x) => x.d.estado === 'terminada');
+  const bolsaHechas = hechas.filter((x) => x.t.modo === 'bolsa');
+  const pts = (l) => l.reduce((n, x) => n + (x.t.puntos || 1), 0);
+  const conVence = hechas.filter((x) => x.t.vence);
+  const aTiempo = conVence.filter((x) => String(x.d.entregado_en || x.d.terminado_en || '').slice(0, 10) <= x.t.vence).length;
+  const pendientes = mias.filter((x) => x.d.estado !== 'terminada')
+    .sort((a, b) => (a.t.vence || '9999').localeCompare(b.t.vence || '9999') || (b.t.puntos || 1) - (a.t.puntos || 1));
+  // Puntos del mes de todo el equipo, para el logro "1.º del mes".
+  const delMes = new Map();
+  for (const t of tareas) if (t.modo === 'bolsa') for (const d of t.tarea_destinatarios || [])
+    if (d.estado === 'terminada' && String(d.terminado_en || '').startsWith(mes)) delMes.set(d.usuario_id, (delMes.get(d.usuario_id) || 0) + (t.puntos || 1));
+  const puntosMes = delMes.get(id) || 0;
+  const semanas = [...new Set(bolsaHechas.map((x) => semanaDe(x.d.terminado_en)))].sort((a, b) => a - b);
+  let racha = semanas.length ? 1 : 0;
+  for (let i = 1, r = 1; i < semanas.length; i++) { r = semanas[i] === semanas[i - 1] + 1 ? r + 1 : 1; racha = Math.max(racha, r); }
+  const puntos = pts(bolsaHechas);
+  const logros = {
+    primera: hechas.length >= 1, tiempo: aTiempo >= 3, critica: bolsaHechas.some((x) => (x.t.puntos || 1) >= 5), racha: racha >= 3,
+    mes: puntosMes > 0 && [...delMes.values()].every((n) => n <= puntosMes), veinticinco: puntos >= 25,
+  };
+  return { puntos, puntosMes, aprobadas: hechas.length, pendientes, enJuego: pts(pendientes.filter((x) => x.t.modo === 'bolsa')),
+    aTiempo: conVence.length ? Math.round(aTiempo / conVence.length * 100) : null, logros };
+}
+
+async function vistaMiVectyo(idElegido) {
+  let equipo = [], tareas = [], ranking = [];
+  try {
+    [equipo, tareas, ranking] = await Promise.all([esAdmin() ? datos.equipoParaTareas() : [yo], datos.listarTareasDesignadas(), datos.rankingVectyo().catch(() => [])]);
+  } catch (e) { aviso(e.message || 'No se pudieron leer las tareas.', true); }
+  const enc = h('div', { class: 'encabezado' }, h('h1', { text: 'Work Now' }), h('div', { class: 'botones-encabezado' }, botonActivarAvisos()));
+  const quien = equipo.find((p) => p.id === idElegido) || (esAdmin() ? equipo[0] : yo);
+  if (!quien) {
+    poner($main, enc, pestanasWork('yo'), h('p', { class: 'suave', text: 'Todavía no hay nadie en el equipo. Cuando sumes a alguien desde Registro, acá vas a ver su rendimiento.' }));
+    return;
+  }
+  const r = rendimientoDe(quien.id, tareas);
+  const k = NIVELES.reduce((acc, n, i) => (r.puntos >= n[0] ? i : acc), 0);
+  const sig = NIVELES[k + 1];
+  const puesto = ranking.findIndex((x) => x.usuario_id === quien.id);
+  const soyYo = quien.id === yo.id;
+  const tuyo = (a, b) => (soyYo ? a : b);
+
+  const selector = esAdmin() ? h('nav', { class: 'mv-selector', 'aria-label': 'Ver el rendimiento de' },
+    h('span', { class: 'chico suave', text: 'Ver a' }),
+    equipo.map((p) => h('a', { class: 'mv-persona' + (p.id === quien.id ? ' activa' : ''), href: '#/work/yo/' + p.id, 'aria-current': p.id === quien.id ? 'true' : null },
+      avatarPerfil(p, 'micro'), h('span', { text: String(p.nombre || '').split(' ')[0] })))) : null;
+
+  const hero = h('section', { class: 'acad-hero mv-hero' },
+    h('div', { class: 'mv-quien' }, avatarPerfil(quien),
+      h('div', {},
+        h('span', { class: 'acad-eti', text: `Nivel ${k + 1} · ${NIVELES[k][1]}` + (puesto >= 0 ? ` · ${puesto + 1}.º en el ranking` : '') }),
+        h('h2', { text: soyYo ? `Hola, ${String(quien.nombre || '').split(' ')[0]}` : quien.nombre }))),
+    h('div', { class: 'mv-puntos' }, h('strong', { text: String(r.puntos) }), h('span', { text: r.puntos === 1 ? 'punto' : 'puntos' })),
+    barraProgreso(sig ? r.puntos - NIVELES[k][0] : 1, sig ? sig[0] - NIVELES[k][0] : 1, 'Avance al próximo nivel'),
+    h('div', { class: 'acad-hero-pie' },
+      h('span', { class: 'chico', text: sig ? `${tuyo('Te faltan', 'Le faltan')} ${sig[0] - r.puntos} pts para Nivel ${k + 2} · ${sig[1]}` : 'Nivel máximo. Leyenda.' }),
+      r.enJuego ? h('span', { class: 'chico', text: `${r.enJuego} pts en juego` }) : null));
+
+  const dato = (lbl, val, nota) => h('div', { class: 'mv-dato' }, h('span', { class: 'chico suave', text: lbl }), h('strong', { text: val }), nota ? h('small', { class: 'suave', text: nota }) : null);
+  const datosFila = h('div', { class: 'mv-datos' },
+    dato('Aprobadas', String(r.aprobadas)),
+    dato('Pendientes', String(r.pendientes.length)),
+    dato('A tiempo', r.aTiempo === null ? '—' : r.aTiempo + '%', r.aTiempo === null ? tuyo('Cuando entregues con fecha', 'Cuando entregue con fecha') : null),
+    dato('Puntos del mes', String(r.puntosMes)));
+
+  const hoy = hoyISO();
+  const cuando = (v) => {
+    if (!v) return h('span', { class: 'chico suave', text: 'Sin fecha' });
+    const dias = Math.round((new Date(v + 'T12:00:00') - new Date(hoy + 'T12:00:00')) / 864e5);
+    const txt = dias < 0 ? `Venció hace ${-dias} ${dias === -1 ? 'día' : 'días'}` : dias === 0 ? 'Vence hoy' : dias === 1 ? 'Vence mañana' : dias <= 4 ? `Vence en ${dias} días` : 'Vence ' + fechaLinda(v).slice(0, 5);
+    return h('span', { class: 'chico ' + (dias < 0 ? 'bolsa-vencida' : dias <= 4 ? 'mv-pronto' : 'suave'), text: txt });
+  };
+  const pendientes = h('section', { class: 'panel mv-caja' },
+    h('h2', { text: tuyo('Tus tareas pendientes', 'Tareas pendientes') }),
+    r.pendientes.length ? h('ul', { class: 'mv-lista' }, r.pendientes.map(({ t, d }) => h('li', {},
+      h('button', { class: 'mv-tarea', type: 'button', onclick: async () => { await abrirTareaDesignada(t.id); vistaMiVectyo(quien.id); } },
+        h('span', { class: 'mv-tarea-tit', text: t.titulo }),
+        h('span', { class: 'mv-tarea-pie' }, d.estado !== 'pendiente' ? chipEstadoTd(d.estado) : null, cuando(t.vence), t.modo === 'bolsa' ? chipPuntos(t.puntos || 1) : null)))))
+      : h('p', { class: 'chico suave', text: tuyo('No tenés nada pendiente. Mirá en Tareas y chat si hay alguna para tomar.', 'No tiene nada pendiente.') }));
+
+  const logros = h('section', { class: 'panel mv-caja' },
+    h('h2', { text: 'Logros' }),
+    h('ul', { class: 'mv-logros' }, LOGROS.map(([id, ic, tit, desc]) => h('li', { class: r.logros[id] ? 'ok' : '', title: desc },
+      h('span', { class: 'mv-medalla' }, icono(ic)), h('strong', { text: tit }), h('small', { text: r.logros[id] ? '¡Conseguido!' : desc })))),
+    h('p', { class: 'chico suave', text: 'Se encienden solos a medida que se aprueban tareas.' }));
+
+  poner($main, enc, pestanasWork('yo'), selector, hero, datosFila, h('div', { class: 'mv-grid' }, pendientes, logros));
 }
 async function vistaWork(sub, id) {
   if (!puedeCrear()) return vistaWorkNow(); // la comunidad no tiene academia
   const extra = location.hash.split('?')[0].split('/')[4];
-  if (!sub) sub = ['tareas', 'academia', 'misiones'].includes(localStorage.getItem(claveWork())) ? localStorage.getItem(claveWork()) : 'misiones';
+  if (!sub) sub = ['tareas', 'academia', 'misiones', 'yo'].includes(localStorage.getItem(claveWork())) ? localStorage.getItem(claveWork()) : 'misiones';
+  if (sub === 'yo') { localStorage.setItem(claveWork(), 'yo'); return vistaMiVectyo(id); }
   if (sub === 'tareas') { localStorage.setItem(claveWork(), 'tareas'); return vistaWorkNow(); }
   if (sub === 'misiones') { localStorage.setItem(claveWork(), 'misiones'); return vistaMisiones(); }
   if (sub === 'mision' && id) return vistaMision(id, extra);

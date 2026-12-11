@@ -1003,7 +1003,7 @@ function crearDemo() {
     crearTareaDesignada(t, ids) {
       if (yo.rol !== 'admin') return sinPermiso();
       if (!ids.length) return Promise.reject(new Error('Elegí al menos una persona.'));
-      db.tdes ||= []; db.tdest ||= [];
+      if (!db.tdes) this.listarTareasDesignadas(); // arma los datos de ejemplo completos (si no, la bolsa del demo falla)
       const n = { prioridad: 'normal', para_todos: false, cerrada: false, descripcion: null, vence: null, enlaces: [], ...t, id: uid(), autor_id: yo.id, autor_nombre: yo.nombre, creado_en: new Date().toISOString() };
       db.tdes.push(n);
       ids.forEach((u) => db.tdest.push({ tarea_id: n.id, usuario_id: u, nombre: perfilesDemo.find((x) => x.id === u)?.nombre || '', estado: 'pendiente', terminado_en: null, visto_en: null }));
@@ -1036,6 +1036,7 @@ function crearDemo() {
     },
     crearTareaBolsa(t) {
       if (yo.rol !== 'admin') return sinPermiso();
+      if (!db.tdes) this.listarTareasDesignadas();
       const n = { prioridad: 'normal', cerrada: false, descripcion: null, vence: null, enlaces: [], puntos: 1, ...t, modo: 'bolsa', para_todos: true, id: uid(), autor_id: yo.id, autor_nombre: yo.nombre, creado_en: new Date().toISOString() };
       db.tdes.push(n); oyenteTareas?.({ tipo: 'tarea', evento: 'INSERT', fila: structuredClone(n) }); return espera(n);
     },

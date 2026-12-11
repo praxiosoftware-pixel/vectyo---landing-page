@@ -1476,3 +1476,44 @@ body[data-vista="leccion"] .fab { display: none; }
   .mis-pie .btn:last-child { flex-basis: 100%; margin-left: 0; }
   .mis-acciones { width: 100%; }
 }
+
+/* ---------- Mi Vectyo (2026-12-10): dashboard de cada integrante ---------- */
+.mv-selector { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -4px 0 14px; }
+.mv-persona { display: inline-flex; align-items: center; gap: 7px; padding: 4px 12px 4px 4px; border-radius: 999px; text-decoration: none; color: var(--tinta);
+  background: var(--superficie-fuerte); box-shadow: inset 0 0 0 1px var(--linea); font: 600 .86rem var(--f-txt); }
+.mv-persona:hover { background: var(--superficie-max); }
+.mv-persona.activa { background: #0057B8; color: #fff; box-shadow: none; }
+.mv-hero { grid-template-columns: 1fr auto; align-items: center; }
+.mv-hero .acad-progreso, .mv-hero .acad-hero-pie { grid-column: 1 / -1; max-width: none; }
+.mv-quien { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.mv-quien .avatar { width: 64px; height: 64px; font-size: 1.3rem; background: #542F3C; box-shadow: 0 0 0 3px rgb(255 255 255 / .18); }
+.mv-quien h2 { margin-top: 2px; }
+.mv-puntos { text-align: right; color: #fff; }
+.mv-puntos strong { display: block; font: 700 clamp(2rem, 5vw, 2.8rem)/1 var(--f-tit); }
+.mv-puntos span { font-size: .85rem; color: #E4DFE1; }
+.mv-datos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 16px 0; }
+.mv-dato { display: grid; gap: 2px; padding: 14px 16px; border-radius: 18px; background: var(--superficie); box-shadow: inset 0 0 0 1px var(--linea); }
+.mv-dato strong { font: 700 1.6rem var(--f-tit); color: var(--titulo); }
+.mv-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.mv-caja h2 { font: 700 1.1rem var(--f-tit); color: var(--titulo); margin-bottom: 10px; }
+.mv-lista { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.mv-tarea { display: grid; gap: 6px; width: 100%; text-align: left; padding: 12px 14px; border: 0; border-radius: 16px; cursor: pointer; color: var(--tinta);
+  background: var(--superficie-fuerte); box-shadow: inset 0 0 0 1px var(--linea); font: inherit; }
+.mv-tarea:hover { background: var(--superficie-max); }
+.mv-tarea-tit { font-weight: 600; }
+.mv-tarea-pie { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.mv-pronto { color: var(--oro); font-weight: 600; }
+.mv-logros { list-style: none; padding: 0; margin: 0 0 10px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.mv-logros li { display: grid; justify-items: center; gap: 4px; text-align: center; padding: 12px 8px; border-radius: 16px; background: var(--superficie); opacity: .55; }
+.mv-logros li strong { font-size: .82rem; color: var(--tinta); }
+.mv-logros li small { font-size: .7rem; color: var(--pizarra); line-height: 1.3; }
+.mv-medalla { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: rgb(var(--tinta-rgb) / .08); color: var(--pizarra); }
+.mv-medalla .ico { width: 20px; height: 20px; }
+.mv-logros li.ok { opacity: 1; box-shadow: inset 0 0 0 1px var(--oro-borde); }
+.mv-logros li.ok .mv-medalla { background: linear-gradient(135deg, #F6D77A, #C9962B); color: #3a2a05; }
+@media (max-width: 760px) {
+  .mv-datos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mv-grid { grid-template-columns: 1fr; }
+  .mv-hero { grid-template-columns: 1fr; }
+  .mv-puntos { text-align: left; }
+}
