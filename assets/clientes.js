@@ -46,6 +46,9 @@
 
   var movil = window.matchMedia("(max-width: 760px)").matches;
   var tactil = window.matchMedia("(pointer: coarse)").matches;
+  /* En el celular y en pantallas táctiles el mapa es plano, como Google Maps: se mueve
+     con un dedo, se acerca pellizcando y la ficha sale abajo. En la compu sigue el globo. */
+  var PLANO = movil || tactil;
   var quieto = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var demo = /[?&]demo(=|&|$)/.test(location.search);
 
@@ -256,7 +259,7 @@
 
   function armarEstilo(base) {
     var e = JSON.parse(JSON.stringify(base));
-    e.projection = { type: "globe" };
+    e.projection = { type: PLANO ? "mercator" : "globe" };
     e.sky = {
       "sky-color": "#0b0709", "horizon-color": "#1b2740", "fog-color": "#0b0709",
       "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 0, 1, 5, 1, 7, 0]
@@ -302,7 +305,7 @@
   }
   /* MapLibre dibuja igual los pines que quedan del otro lado del globo: se ocultan */
   function ocultarLejanos() {
-    if (!mapa) return;
+    if (!mapa || PLANO) return;
     var c = mapa.getCenter(), centro = { lat: c.lat, lng: c.lng };
     clientes.forEach(function (x) {
       if (x._el) x._el.style.visibility = distanciaKm(centro, x) < 7000 ? "visible" : "hidden";
@@ -356,10 +359,50 @@
     siFallaLogo();
     return n;
   }
+  /* Encuadra todos los pines (mapa plano) */
+  function verTodos(duracion) {
+    if (!mapa || !clientes.length) return;
+    var lngs = clientes.map(function (c) { return c.lng; }), lats = clientes.map(function (c) { return c.lat; });
+    var ancho = contenedor.clientWidth;
+    mapa.fitBounds([[Math.min.apply(null, lngs), Math.min.apply(null, lats)], [Math.max.apply(null, lngs), Math.max.apply(null, lats)]],
+      { padding: { top: 150, bottom: 110, left: Math.min(60, ancho * .12), right: Math.min(70, ancho * .15) }, maxZoom: ZOOM_CIUDAD, duration: quieto ? 0 : duracion });
+  }
+  /* En el mapa plano la ficha es una hoja abajo (como Google Maps); se cierra con la X,
+     tocando el mapa o deslizándola hacia abajo. */
+  var hoja = null;
+  function abrirHoja(c) {
+    if (!hoja) {
+      hoja = document.createElement("div");
+      hoja.className = "ficha-mapa mapa__hoja";
+      hoja.setAttribute("role", "dialog");
+      raiz.appendChild(hoja);
+      var y0 = null, dy = 0;
+      hoja.addEventListener("touchstart", function (e) { y0 = hoja.scrollTop <= 0 ? e.touches[0].clientY : null; dy = 0; }, { passive: true });
+      hoja.addEventListener("touchmove", function (e) {
+        if (y0 == null) return;
+        dy = Math.max(0, e.touches[0].clientY - y0);
+        hoja.style.transform = dy ? "translateY(" + dy + "px)" : "";
+      }, { passive: true });
+      hoja.addEventListener("touchend", function () {
+        if (y0 == null) return;
+        hoja.style.transform = "";
+        if (dy > 70) cerrar();
+        y0 = null;
+      });
+    }
+    var contenido = document.createElement("div");
+    contenido.className = "maplibregl-popup-content";
+    contenido.appendChild(ficha(c));
+    hoja.replaceChildren(contenido);
+    hoja.setAttribute("aria-label", c.negocio);
+    hoja.scrollTop = 0;
+    hoja.classList.remove("is-abierta"); void hoja.offsetWidth; hoja.classList.add("is-abierta");
+  }
   function abrir(c, volar) {
     activo = c;
-    if (popup) popup.remove();
-    popup = new window.maplibregl.Popup({ anchor: "top", offset: [0, 14], closeButton: false, closeOnClick: false, className: "ficha-mapa", maxWidth: "330px" })
+    if (popup) { popup.remove(); popup = null; }
+    if (PLANO) abrirHoja(c);
+    else popup = new window.maplibregl.Popup({ anchor: "top", offset: [0, 14], closeButton: false, closeOnClick: false, className: "ficha-mapa", maxWidth: "330px" })
       .setLngLat([c.lng, c.lat]).setDOMContent(ficha(c)).addTo(mapa);
     raiz.classList.add("is-ficha");
     marcarPines();
@@ -367,12 +410,19 @@
       detenerRecorrido(true);
       trazar(null, null);
       ponerLugar(T.operando, c.ciudad + ", " + pais(c.pais));
-      mapa.flyTo({ center: [c.lng, c.lat], zoom: Math.max(mapa.getZoom(), ZOOM_CIUDAD), duration: quieto ? 0 : 2200, essential: true });
+      /* con la hoja abierta, el pin queda en la parte de arriba que se ve */
+      var arriba = 0;
+      if (PLANO && hoja) {
+        var alto = contenedor.clientHeight, techo = Math.min(160, alto * .22), piso = alto - hoja.offsetHeight - 10;
+        arriba = Math.round((techo + Math.max(techo + 40, piso)) / 2 - alto / 2);
+      }
+      mapa.flyTo({ center: [c.lng, c.lat], zoom: Math.max(mapa.getZoom(), ZOOM_CIUDAD), offset: [0, arriba], duration: quieto ? 0 : (PLANO ? 900 : 2200), essential: true });
     }
   }
   function cerrar() {
     activo = null;
     if (popup) { popup.remove(); popup = null; }
+    if (hoja) hoja.classList.remove("is-abierta");
     raiz.classList.remove("is-ficha");
     marcarPines();
     programarReanudar();
@@ -431,7 +481,7 @@
   actualizarBotonRecorrido();
 
   /* sin recorrido: el globo gira solo, despacio, mientras nadie lo toque */
-  var girando = !quieto && ciudades.length < 2;
+  var girando = !quieto && !PLANO && ciudades.length < 2;
   function girar() {
     if (!girando || !mapa || mapa.getZoom() > 3) return;
     var c = mapa.getCenter();
@@ -444,7 +494,7 @@
       if (!mapa) return;
       var z = Number(b.dataset.zoom);
       detenerRecorrido(true); girando = false;
-      if (z === 0) { if (activo) cerrar(); trazar(null, null); mapa.flyTo({ center: MUNDO.center, zoom: MUNDO.zoom, duration: quieto ? 0 : 2000 }); }
+      if (z === 0) { if (activo) cerrar(); trazar(null, null); if (PLANO) verTodos(900); else mapa.flyTo({ center: MUNDO.center, zoom: MUNDO.zoom, duration: quieto ? 0 : 2000 }); }
       else if (z > 0) mapa.zoomIn(); else mapa.zoomOut();
     });
   });
@@ -472,10 +522,11 @@
       container: contenedor,
       style: estilo,
       center: MUNDO.center, zoom: MUNDO.zoom,
-      minZoom: 0.6, maxZoom: ZOOM_MAX,
+      minZoom: PLANO ? 1.5 : 0.6, maxZoom: ZOOM_MAX,
       pitchWithRotate: false, dragRotate: false, touchPitch: false,   /* mapa plano, sin girar ni inclinar */
       attributionControl: false,
-      cooperativeGestures: tactil,   /* en el celular: dos dedos para mover, uno para bajar la página */
+      cooperativeGestures: false,   /* un dedo mueve el mapa; para bajar la página queda la franja de abajo y "Ver trabajos" */
+      renderWorldCopies: PLANO,
       locale: {
         "CooperativeGesturesHandler.WindowsHelpText": T.win,
         "CooperativeGesturesHandler.MacHelpText": T.mac,
@@ -496,6 +547,7 @@
     mapa.on("load", function () {
       clientes.forEach(crearPin);
       ocultarLejanos();
+      if (PLANO) verTodos(0);
       raiz.classList.add("is-listo");
       actualizarLugar();
       if (recorridoOn) esperar(siguienteParada, 2200);
