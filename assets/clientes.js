@@ -75,7 +75,7 @@
   var SUPABASE = "https://rauekiejjkxgfoyicyhy.supabase.co";
   var PINES = {
     url: SUPABASE + "/rest/v1/mapa_publico?select=negocio,ciudad,pais,lat,lng,servicios,estado",
-    extra: ",web,responsable,responsable_foto",   /* columnas del SQL 29 */
+    extra: [",web,responsable,responsable_foto,imagen", ",web,responsable,responsable_foto"],   /* columnas del SQL 30 y del 29 */
     clave: "sb_publishable_8NV1VqnKM6fKALVgSIyCUw_2zN5BGgx"
   };
   function pedirPines(url) {
@@ -85,7 +85,9 @@
   function pinesDelPanel() {
     var corte = new Promise(function (_, no) { setTimeout(function () { no(new Error("tiempo")); }, 4000); });
     /* si todavía no se corrió el SQL 29, se piden las columnas de antes */
-    var pedido = pedirPines(PINES.url + PINES.extra).catch(function () { return pedirPines(PINES.url); });
+    var pedido = pedirPines(PINES.url + PINES.extra[0])
+      .catch(function () { return pedirPines(PINES.url + PINES.extra[1]); })
+      .catch(function () { return pedirPines(PINES.url); });
     return Promise.race([pedido, corte]);
   }
   /* Foto de perfil del responsable: el depósito es privado, se pide un link temporal
@@ -109,6 +111,11 @@
   var ANCHO_CAPTURA = 800, ALTO_CAPTURA = 500;
   function captura(url, intento) {
     return "https://s.wordpress.com/mshots/v1/" + encodeURIComponent(url) + "?w=" + ANCHO_CAPTURA + "&h=" + ALTO_CAPTURA + (intento ? "&r=" + intento : "");
+  }
+  /* imagen propia subida desde el panel (depósito público "mapa"); reemplaza a la captura */
+  function imagenPropia(c) {
+    var r = String(c.imagen || "");
+    return /^[\w.\/-]+$/.test(r) && r.indexOf("..") < 0 ? SUPABASE + "/storage/v1/object/public/mapa/" + r : "";
   }
   function webSegura(u) { return /^https?:\/\/[^\s"'<>]+$/i.test(String(u || "")) ? u : ""; }
 
@@ -142,18 +149,25 @@
   }
   /* Arriba de la ficha: la vista previa de la web del cliente (y es el botón para
      abrirla). Si no tiene web cargada, queda el logo o las iniciales. */
-  function banner(c) {
-    var web = webSegura(c.web);
-    if (web) {
-      return '<a class="ficha-mapa__vista" href="' + esc(web) + '" target="_blank" rel="noopener noreferrer">' +
-        '<img src="' + esc(captura(web, 0)) + '" alt="' + esc(T.vista + c.negocio) + '" width="' + ANCHO_CAPTURA + '" height="' + ALTO_CAPTURA + '" decoding="async">' +
-        chips(c) + '<span class="ficha-mapa__ir">' + esc(T.verWeb) + ' <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></span></a>';
-    }
+  function logoBanner(c) {
     var src = logoDe(c);
     var logo = src
       ? '<img class="ficha-mapa__logo" src="' + esc(src) + '" alt="' + esc(T.logo + c.negocio) + '" width="76" height="76" decoding="async">'
       : '<span class="ficha-mapa__logo ficha-mapa__logo--letras" aria-hidden="true">' + esc(iniciales(c.negocio)) + "</span>";
-    return '<div class="ficha-mapa__banner">' + logo + "</div>" + chips(c);
+    return '<div class="ficha-mapa__banner">' + logo + "</div>";
+  }
+  /* Arriba de la ficha: la imagen propia (si se subió) o la captura de la web del
+     cliente. Si hay web, toda la imagen es el botón para abrirla. Sin ninguna de
+     las dos, queda el logo o las iniciales. */
+  function banner(c) {
+    var web = webSegura(c.web), propia = imagenPropia(c);
+    if (!web && !propia) return logoBanner(c) + chips(c);
+    var src = propia || captura(web, 0);
+    var dentro = '<img src="' + esc(src) + '" alt="' + esc(T.vista + c.negocio) + '" width="' + ANCHO_CAPTURA + '" height="' + ALTO_CAPTURA + '" decoding="async">' +
+      chips(c) + (web ? '<span class="ficha-mapa__ir">' + esc(T.verWeb) + ' <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></span>' : "");
+    return web
+      ? '<a class="ficha-mapa__vista" href="' + esc(web) + '" target="_blank" rel="noopener noreferrer">' + dentro + "</a>"
+      : '<div class="ficha-mapa__vista">' + dentro + "</div>";
   }
   function creadoPor(c) {
     if (!c.responsable) return "";
@@ -283,7 +297,7 @@
   function ficha(c) {
     var n = document.createElement("div");
     var monto = montoDe(c);
-    n.className = webSegura(c.web) ? "ficha-mapa__cuerpo con-vista" : "ficha-mapa__cuerpo";
+    n.className = webSegura(c.web) || imagenPropia(c) ? "ficha-mapa__cuerpo con-vista" : "ficha-mapa__cuerpo";
     n.innerHTML = banner(c) +
       "<h2>" + esc(c.negocio) + "</h2>" +
       '<p class="ficha-mapa__lugar">' + ICONO_LUGAR + esc(c.ciudad + ", " + pais(c.pais)) + "</p>" +
@@ -293,15 +307,34 @@
     n.querySelector(".ficha-mapa__cerrar").addEventListener("click", cerrar);
     var vista = n.querySelector(".ficha-mapa__vista img");
     if (vista) {
-      var intento = 0;
+      var caja = vista.parentNode, web = webSegura(c.web), esCaptura = !imagenPropia(c), intento = 0;
+      /* si no hay imagen que mostrar, adentro del botón queda el logo o las iniciales */
+      var sinImagen = function () {
+        caja.classList.add("is-sin-captura");
+        vista.insertAdjacentHTML("afterend", logoBanner(c));
+        vista.remove();
+        siFallaLogo();
+      };
+      var aCaptura = function () { esCaptura = true; intento = 0; vista.src = captura(web, 0); };
       vista.addEventListener("load", function () {
-        /* todavía es la imagen de "generando la captura": se vuelve a pedir */
-        if (vista.naturalWidth && vista.naturalWidth !== ANCHO_CAPTURA && intento < 5) {
-          intento++;
-          setTimeout(function () { vista.src = captura(c.web, intento); }, 2500);
-        } else vista.parentNode.classList.add("is-lista");
+        if (!esCaptura) return caja.classList.add("is-lista");
+        /* la captura todavía es la imagen de "generando": se vuelve a pedir unas veces */
+        if (vista.naturalWidth && vista.naturalWidth !== ANCHO_CAPTURA) {
+          if (intento < 5) { intento++; setTimeout(function () { if (vista.isConnected) vista.src = captura(web, intento); }, 2500); }
+          else sinImagen();
+        } else caja.classList.add("is-lista");
       });
-      vista.addEventListener("error", function () { vista.parentNode.classList.add("is-sin-captura"); });
+      vista.addEventListener("error", function () { if (!esCaptura && web) aCaptura(); else sinImagen(); });
+      /* El servicio de capturas no avisa cuando falla: devuelve una imagen de error.
+         Si la web del cliente ni siquiera responde, se muestra el logo en su lugar. */
+      var revisada = false;
+      var revisarWeb = function () {
+        if (revisada || !web) return; revisada = true;
+        fetch(web, { mode: "no-cors", cache: "no-store", referrerPolicy: "no-referrer" })
+          .catch(function () { if (esCaptura && vista.isConnected) sinImagen(); });
+      };
+      if (esCaptura) revisarWeb();
+      else vista.addEventListener("error", revisarWeb);
     }
     var foto = n.querySelector(".ficha-mapa__autor-foto");
     if (foto && c.responsable_foto) fotoResponsable(c.responsable_foto).then(function (u) {
@@ -310,12 +343,15 @@
       img.onload = function () { foto.textContent = ""; foto.appendChild(img); };
       img.src = u;
     }, function () {});
-    var img = n.querySelector("img.ficha-mapa__logo");   /* si el archivo no está, quedan las iniciales */
-    if (img) img.addEventListener("error", function () {
-      var s = document.createElement("span");
-      s.className = "ficha-mapa__logo ficha-mapa__logo--letras"; s.textContent = iniciales(c.negocio);
-      img.replaceWith(s);
-    });
+    var siFallaLogo = function () {   /* si el archivo del logo no está, quedan las iniciales */
+      var img = n.querySelector("img.ficha-mapa__logo");
+      if (img) img.addEventListener("error", function () {
+        var s = document.createElement("span");
+        s.className = "ficha-mapa__logo ficha-mapa__logo--letras"; s.textContent = iniciales(c.negocio);
+        img.replaceWith(s);
+      });
+    };
+    siFallaLogo();
     return n;
   }
   function abrir(c, volar) {
@@ -498,7 +534,7 @@
       var reales = (filas || []).filter(function (c) { return c && c.negocio && isFinite(c.lat) && isFinite(c.lng); })
         .map(function (c) {
           return { negocio: c.negocio, ciudad: c.ciudad, pais: c.pais || "", lat: c.lat, lng: c.lng, servicios: c.servicios || [], estado: c.estado || "en marcha",
-                   web: c.web || "", responsable: c.responsable || "", responsable_foto: c.responsable_foto || "", ejemplo: false };
+                   web: c.web || "", responsable: c.responsable || "", responsable_foto: c.responsable_foto || "", imagen: c.imagen || "", ejemplo: false };
         });
       /* los de ejemplo del archivo siguen disponibles con ?demo */
       prepararDatos(reales.concat(deArchivo.filter(function (c) { return c.ejemplo; })));

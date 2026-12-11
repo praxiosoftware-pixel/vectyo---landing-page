@@ -28,6 +28,7 @@ export function traducirError(m) {
   if (t.includes('menu_pos')) return 'No se pudo guardar la posición del menú en tu cuenta (falta correr 11-menu.sql). En este dispositivo igual queda aplicada.';
   if (t.includes('perfiles_tema_check') || (t.includes('tema') && t.includes('column'))) return 'No se pudo guardar el estilo en tu cuenta (falta correr 09-estilos.sql). En este dispositivo igual queda aplicado.';
   if (/foto_path|idea_de|a_tener_en_cuenta|gifs_vectyo|ranking_vectyo/.test(t) && (t.includes('does not exist') || t.includes('schema cache') || t.includes('could not find'))) return 'Falta correr 27-hagamos-grande-y-chat.sql en Supabase.';
+  if (/mapa_imagen/.test(t) && (t.includes('does not exist') || t.includes('schema cache') || t.includes('could not find'))) return 'Falta correr 30-mapa-imagen.sql en Supabase.';
   if (/mapa_web|mapa_responsable/.test(t) && (t.includes('does not exist') || t.includes('schema cache') || t.includes('could not find'))) return 'Falta correr 29-mapa-vista-previa.sql en Supabase.';
   if (t.includes('clientes_mapa_web_check')) return 'El link de la web no es válido (tiene que empezar con https://).';
   if (t.includes('agenda') && (t.includes('does not exist') || t.includes('schema cache') || t.includes('could not find'))) return 'Falta activar Work Now: hay que correr 18-work-now.sql en Supabase.';
@@ -51,6 +52,21 @@ export function traducirError(m) {
 // Supabase
 // ===================================================================
 // Deja en cada cliente la lista de ids de sus integrantes (miembros_ids).
+// Achica una imagen a 1200 px de ancho como máximo y la pasa a WebP (para la ficha del mapa).
+async function achicarImagen(archivo) {
+  if (!/^image\/(jpeg|png|webp)$/.test(archivo?.type || '')) throw new Error('Subí una imagen JPG, PNG o WebP.');
+  if (archivo.size > 15 * 1024 * 1024) throw new Error('La imagen pesa demasiado (máximo 15 MB).');
+  const bmp = await createImageBitmap(archivo);
+  const escala = Math.min(1, 1200 / bmp.width);
+  const lienzo = document.createElement('canvas');
+  lienzo.width = Math.round(bmp.width * escala); lienzo.height = Math.round(bmp.height * escala);
+  lienzo.getContext('2d').drawImage(bmp, 0, 0, lienzo.width, lienzo.height);
+  bmp.close?.();
+  const blob = await new Promise((ok) => lienzo.toBlob(ok, 'image/webp', 0.85));
+  if (!blob) throw new Error('No se pudo preparar la imagen.');
+  return blob;
+}
+
 function conMiembros(c) {
   const { cliente_miembros, ...resto } = c;
   return { ...resto, miembros_ids: (cliente_miembros || []).map((m) => m.usuario_id) };
@@ -419,6 +435,16 @@ function crearSupabase() {
     },
     async borrarGif(g) { await sel(sb.from('gifs_vectyo').delete().eq('id', g.id)); await sb.storage.from('gifs').remove([g.ruta]).catch(() => {}); },
     urlGif: (ruta) => sb.storage.from('gifs').getPublicUrl(ruta).data.publicUrl,
+    // Imagen propia de la ficha del mapa (SQL 30): se achica a 1200 px y se sube como WebP al depósito público "mapa".
+    async subirImagenMapa(archivo) {
+      const blob = await achicarImagen(archivo);
+      const ruta = `${crypto.randomUUID()}.webp`;
+      const { error } = await sb.storage.from('mapa').upload(ruta, blob, { contentType: 'image/webp', upsert: false });
+      if (error && /bucket|not found/i.test(error.message || '')) throw new Error('Falta correr 30-mapa-imagen.sql en Supabase.');
+      falla(error);
+      return ruta;
+    },
+    urlImagenMapa: (ruta) => (ruta ? sb.storage.from('mapa').getPublicUrl(ruta).data.publicUrl : ''),
 
     // Portal de clientes (SQL 20): "Mi empresa", estado del proyecto y chat con Vectyo.
     portalDeCliente: (cid) => sel(sb.from('cliente_portal').select('*').eq('cliente_id', cid).maybeSingle()),
@@ -1103,6 +1129,8 @@ function crearDemo() {
     },
     borrarGif(g) { db.gifs = (db.gifs || []).filter((x) => x.id !== g.id); return espera(null); },
     urlGif: (ruta) => fotos.get(ruta) || '',
+    async subirImagenMapa(archivo) { const blob = await achicarImagen(archivo); const p = uid() + '.webp'; fotos.set(p, URL.createObjectURL(blob)); return espera(p); },
+    urlImagenMapa: (ruta) => fotos.get(ruta) || '',
 
     // Portal de clientes (demo): ?rol=cliente se ve como el cliente del primer cliente cargado.
     portalDeCliente(cid) { db.portal ||= {}; return espera(db.portal[cid] || null); },

@@ -165,7 +165,8 @@
   opacity: 0; transition: opacity .5s ease, scale .6s cubic-bezier(.2, .8, .2, 1);
 }
 .ficha-mapa__vista.is-lista img { opacity: 1; }
-.ficha-mapa__vista.is-sin-captura img { display: none; }
+.ficha-mapa__vista.is-sin-captura { aspect-ratio: auto; }
+.ficha-mapa__vista .ficha-mapa__banner { margin: 0; padding: 48px 22px 58px; border-radius: 0; }
 .ficha-mapa__vista::after {   /* oscurece abajo para que se lea el botón */
   content: ""; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(180deg, rgb(20 14 17 / .45) 0%, transparent 32%, transparent 58%, rgb(20 14 17 / .85) 100%);

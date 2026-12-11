@@ -3886,24 +3886,51 @@ async function equipoParaMapa() {
 }
 function camposFichaWeb(c, equipo) {
   const web = inp('mapa_web', c.mapa_web || '', { type: 'url', inputmode: 'url', placeholder: 'https://landing-del-cliente.com', maxlength: 500 });
-  const vista = h('a', { class: 'vista-web', target: '_blank', rel: 'noopener noreferrer', hidden: true }, h('img', { alt: 'Vista previa de la web', loading: 'lazy' }));
+  // Imagen propia (SQL 30): si está, reemplaza a la captura automática.
+  const imagen = h('input', { type: 'hidden', name: 'mapa_imagen', value: c.mapa_imagen || '', 'data-antes': c.mapa_imagen || '' });
+  const archivo = h('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', hidden: true });
+  const vista = h('a', { class: 'vista-web', target: '_blank', rel: 'noopener noreferrer', hidden: true }, h('img', { alt: 'Vista previa de la ficha', loading: 'lazy' }));
+  const etiqueta = h('p', { class: 'chico suave vista-web-origen' });
+  const btnSubir = h('button', { type: 'button', class: 'btn sec mini', onclick: () => archivo.click() }, icono('imagen'), 'Subir imagen');
+  const btnQuitar = h('button', { type: 'button', class: 'btn sec mini', onclick: () => { imagen.value = ''; pintar(); } }, 'Quitar imagen');
   const pintar = () => {
     let u = null; try { u = normalizarWeb(web.value); } catch { /* todavía escribiendo */ }
-    vista.hidden = !u;
-    if (u) { vista.href = u; vista.firstChild.src = capturaDeWeb(u, 600); }
+    const propia = imagen.value ? datos.urlImagenMapa(imagen.value) : '';
+    vista.hidden = !propia && !u;
+    if (u) vista.href = u; else vista.removeAttribute('href');
+    if (propia) vista.firstChild.src = propia;
+    else if (u) vista.firstChild.src = capturaDeWeb(u, 600);
+    etiqueta.textContent = propia ? 'Se muestra tu imagen.' : u ? 'Se muestra la captura automática de la web.' : '';
+    btnSubir.lastChild.textContent = propia ? 'Cambiar imagen' : 'Subir imagen';
+    btnQuitar.hidden = !propia;
   };
+  archivo.addEventListener('change', async () => {
+    const f = archivo.files[0]; archivo.value = '';
+    if (!f) return;
+    btnSubir.disabled = true; btnSubir.lastChild.textContent = 'Subiendo…';
+    try { imagen.value = await datos.subirImagenMapa(f); aviso('Imagen lista: se guarda al guardar el pin'); }
+    catch (e) { aviso(e.message, true); }
+    finally { btnSubir.disabled = false; pintar(); }
+  });
   web.addEventListener('change', pintar); pintar();
   const yoId = yo?.id;
   const responsable = sel('mapa_responsable', [['', 'Nadie (no se muestra)'], ...equipo.map((p) => [p.id, p.nombre || p.usuario || 'Cuenta'])],
     c.mapa_responsable ?? (c.mapa_publicar ? '' : (equipo.some((p) => p.id === yoId) ? yoId : '')));
   return [
-    h('div', { class: 'campo entera' }, h('span', { text: 'Link de la web (vista previa en la ficha)' }), web, vista,
-      h('small', { class: 'chico suave', text: 'Se saca una captura de la página y en la web funciona como botón para abrirla. La primera vez tarda unos segundos en aparecer.' })),
+    h('div', { class: 'campo entera' }, h('span', { text: 'Link de la web (botón de la ficha)' }), web,
+      h('small', { class: 'chico suave', text: 'En la web, la imagen de la ficha funciona como botón para abrir este link.' })),
+    h('div', { class: 'campo entera' }, h('span', { text: 'Imagen de la ficha' }), imagen, archivo, vista, etiqueta,
+      h('div', { class: 'vista-web-botones' }, btnSubir, btnQuitar),
+      h('small', { class: 'chico suave', text: 'Si no subís una, se usa una captura automática de la web (a veces falla o tarda). Mejor horizontal, por ejemplo 1200 × 750.' })),
     campo('Creado por', responsable, 'entera'),
   ];
 }
-function datosFichaWeb(fd) {
-  return { mapa_web: normalizarWeb(fd.get('mapa_web')), mapa_responsable: String(fd.get('mapa_responsable') || '') || null };
+function datosFichaWeb(fd, form) {
+  const d = { mapa_web: normalizarWeb(fd.get('mapa_web')), mapa_responsable: String(fd.get('mapa_responsable') || '') || null };
+  // la imagen se manda solo si cambió (así los pines se guardan aunque falte el SQL 30)
+  const img = form?.querySelector('input[name="mapa_imagen"]');
+  if (img && img.value !== img.dataset.antes) d.mapa_imagen = img.value || null;
+  return d;
 }
 let cargaMapLibre = null;
 function cargarMapLibre() {
@@ -3963,7 +3990,7 @@ async function formPin({ cliente, lat, lng, clientes, sugerencia }) {
     titulo: nuevo ? 'Nuevo pin' : 'Pin de ' + (c.nombre || ''),
     cuerpo,
     textoGuardar: nuevo ? 'Poner el pin' : 'Guardar',
-    alGuardar: async (fd) => {
+    alGuardar: async (fd, formPinEl) => {
       const ciudad = String(fd.get('mapa_ciudad') || '').trim();
       if (!ciudad) throw new Error('Escribí la ciudad.');
       const datosPin = {
@@ -3971,7 +3998,7 @@ async function formPin({ cliente, lat, lng, clientes, sugerencia }) {
         mapa_pais: String(fd.get('mapa_pais') || '').trim() || null,
         mapa_nombre: String(fd.get('mapa_nombre') || '').trim() || null,
         mapa_servicios: fd.getAll('mapa_servicios'), mapa_estado: fd.get('mapa_estado') || 'en marcha',
-        ...datosFichaWeb(fd),
+        ...datosFichaWeb(fd, formPinEl),
       };
       if (nuevo && fd.get('cliente_id') === '__nuevo') {
         const nombre = String(fd.get('nombre_nuevo') || '').trim();
@@ -4117,7 +4144,7 @@ async function vistaMapa() {
       if (!ciudad) return aviso('Escribí la ciudad.', true);
       const p = temporal.getLngLat();
       let ficha;
-      try { ficha = datosFichaWeb(fd); } catch (e) { return aviso(e.message, true); }
+      try { ficha = datosFichaWeb(fd, form); } catch (e) { return aviso(e.message, true); }
       try { await intentar(() => datos.guardarCliente({
         id: c.id, mapa_publicar: true, mapa_lat: Number(p.lat.toFixed(5)), mapa_lng: Number(p.lng.toFixed(5)), mapa_ciudad: ciudad,
         mapa_pais: String(fd.get('mapa_pais') || '').trim() || null,
