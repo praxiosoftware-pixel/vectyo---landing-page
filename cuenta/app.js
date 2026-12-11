@@ -3864,6 +3864,47 @@ async function vistaFinanzas() {
 // en esta pantalla, con verificación de integridad. Los mapas son de OpenFreeMap.
 const SERV_MAPA = [['webs', 'Webs'], ['ia', 'IA y bots'], ['redes', 'Redes'], ['marca', 'Marca']];
 const ESTILO_MAPA = 'https://tiles.openfreemap.org/styles/positron';
+
+// Ficha del pin en la web: captura de la landing del cliente (sale del link, con el
+// servicio gratis de capturas de WordPress) y quién de Vectyo lo hizo.
+function capturaDeWeb(url, ancho = 800) {
+  return 'https://s.wordpress.com/mshots/v1/' + encodeURIComponent(url) + '?w=' + ancho + '&h=' + Math.round(ancho * 0.625);
+}
+function normalizarWeb(t) {
+  let u = String(t || '').trim();
+  if (!u) return null;
+  if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+  try { const x = new URL(u); if (!x.hostname.includes('.')) throw 0; return x.href; }
+  catch { throw new Error('El link de la web no es válido.'); }
+}
+let equipoMapa = null;
+async function equipoParaMapa() {
+  equipoMapa ||= datos.listarPerfiles().then((ps) => ps.filter((p) => p.rol === 'admin' || p.rol === 'equipo')
+    .sort((a, b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es')))
+    .catch(() => { equipoMapa = null; return []; });
+  return equipoMapa;
+}
+function camposFichaWeb(c, equipo) {
+  const web = inp('mapa_web', c.mapa_web || '', { type: 'url', inputmode: 'url', placeholder: 'https://landing-del-cliente.com', maxlength: 500 });
+  const vista = h('a', { class: 'vista-web', target: '_blank', rel: 'noopener noreferrer', hidden: true }, h('img', { alt: 'Vista previa de la web', loading: 'lazy' }));
+  const pintar = () => {
+    let u = null; try { u = normalizarWeb(web.value); } catch { /* todavía escribiendo */ }
+    vista.hidden = !u;
+    if (u) { vista.href = u; vista.firstChild.src = capturaDeWeb(u, 600); }
+  };
+  web.addEventListener('change', pintar); pintar();
+  const yoId = yo?.id;
+  const responsable = sel('mapa_responsable', [['', 'Nadie (no se muestra)'], ...equipo.map((p) => [p.id, p.nombre || p.usuario || 'Cuenta'])],
+    c.mapa_responsable ?? (c.mapa_publicar ? '' : (equipo.some((p) => p.id === yoId) ? yoId : '')));
+  return [
+    h('div', { class: 'campo entera' }, h('span', { text: 'Link de la web (vista previa en la ficha)' }), web, vista,
+      h('small', { class: 'chico suave', text: 'Se saca una captura de la página y en la web funciona como botón para abrirla. La primera vez tarda unos segundos en aparecer.' })),
+    campo('Creado por', responsable, 'entera'),
+  ];
+}
+function datosFichaWeb(fd) {
+  return { mapa_web: normalizarWeb(fd.get('mapa_web')), mapa_responsable: String(fd.get('mapa_responsable') || '') || null };
+}
 let cargaMapLibre = null;
 function cargarMapLibre() {
   if (window.maplibregl) return Promise.resolve(window.maplibregl);
@@ -3899,6 +3940,7 @@ function pinElemento(c) {
 // Cuadro para cargar o editar un pin
 async function formPin({ cliente, lat, lng, clientes, sugerencia }) {
   const nuevo = !cliente;
+  const equipo = await equipoParaMapa();
   const sinPin = clientes.filter((c) => !c.mapa_publicar);
   const elegir = nuevo ? sel('cliente_id', [['__nuevo', '+ Cliente nuevo'], ...sinPin.map((c) => [c.id, c.nombre])], sinPin.length ? sinPin[0].id : '__nuevo') : null;
   const nombreNuevo = inp('nombre_nuevo', '', { placeholder: 'Nombre del negocio', maxlength: 200 });
@@ -3913,7 +3955,8 @@ async function formPin({ cliente, lat, lng, clientes, sugerencia }) {
     h('div', { class: 'campo entera' }, h('span', { text: 'Servicios que se muestran' }),
       h('div', { class: 'chips' }, SERV_MAPA.map(([v, t]) => h('label', {}, h('input', { type: 'checkbox', name: 'mapa_servicios', value: v, checked: (c.mapa_servicios || []).includes(v) }), h('span', { text: t }))))),
     h('div', { class: 'campo entera' }, h('span', { text: 'Estado' }), segmento('mapa_estado', [['en marcha', 'En marcha'], ['entregado', 'Entregado']], c.mapa_estado || 'en marcha')),
-    h('p', { class: 'chico suave entera', text: `Ubicación: ${Number(lat).toFixed(4)}, ${Number(lng).toFixed(4)}. En la web solo se ve el nombre, la ciudad, el país, los servicios y el estado.` }));
+    camposFichaWeb(c, equipo),
+    h('p', { class: 'chico suave entera', text: `Ubicación: ${Number(lat).toFixed(4)}, ${Number(lng).toFixed(4)}. En la web solo se ve el nombre, la ciudad, el país, los servicios, la vista previa de su web y quién lo hizo (nombre y foto de perfil).` }));
   const syncNuevo = () => { campoNuevo.hidden = !elegir || elegir.value !== '__nuevo'; };
   if (elegir) { elegir.addEventListener('change', syncNuevo); syncNuevo(); }
   return dialogo({
@@ -3928,6 +3971,7 @@ async function formPin({ cliente, lat, lng, clientes, sugerencia }) {
         mapa_pais: String(fd.get('mapa_pais') || '').trim() || null,
         mapa_nombre: String(fd.get('mapa_nombre') || '').trim() || null,
         mapa_servicios: fd.getAll('mapa_servicios'), mapa_estado: fd.get('mapa_estado') || 'en marcha',
+        ...datosFichaWeb(fd),
       };
       if (nuevo && fd.get('cliente_id') === '__nuevo') {
         const nombre = String(fd.get('nombre_nuevo') || '').trim();
@@ -4048,6 +4092,8 @@ async function vistaMapa() {
   // ---------- paso 2 y 3: ubicar un cliente ----------
   async function ubicar(c) {
     actual = c;
+    const equipo = await equipoParaMapa();
+    if (actual !== c) return;
     ayuda.lastChild.textContent = 'Arrastrá el pin verde o tocá el lugar exacto';
     const ciudadFicha = c.mapa_ciudad || (c.ciudad || '').replace(/\s*\(.*\)\s*/g, ' ').trim();
     const form = h('form', { class: 'ubicar grilla-form', novalidate: true },
@@ -4059,6 +4105,7 @@ async function vistaMapa() {
       h('div', { class: 'campo entera' }, h('span', { text: 'Servicios que se ven' }),
         h('div', { class: 'chips' }, SERV_MAPA.map(([v, t]) => h('label', {}, h('input', { type: 'checkbox', name: 'mapa_servicios', value: v, checked: (c.mapa_servicios || []).includes(v) }), h('span', { text: t }))))),
       h('div', { class: 'campo entera' }, h('span', { text: 'Estado' }), segmento('mapa_estado', [['en marcha', 'En marcha'], ['entregado', 'Entregado']], c.mapa_estado || 'en marcha')),
+      camposFichaWeb(c, equipo),
       h('div', { class: 'acciones entera' },
         h('button', { class: 'btn sec', type: 'button', onclick: () => { actual = null; sacarTemporal(); pintarLado(); } }, 'Cancelar'),
         h('button', { class: 'btn', type: 'submit' }, icono('pin'), 'Publicar en la web')));
@@ -4069,11 +4116,13 @@ async function vistaMapa() {
       const ciudad = String(fd.get('mapa_ciudad') || '').trim();
       if (!ciudad) return aviso('Escribí la ciudad.', true);
       const p = temporal.getLngLat();
+      let ficha;
+      try { ficha = datosFichaWeb(fd); } catch (e) { return aviso(e.message, true); }
       try { await intentar(() => datos.guardarCliente({
         id: c.id, mapa_publicar: true, mapa_lat: Number(p.lat.toFixed(5)), mapa_lng: Number(p.lng.toFixed(5)), mapa_ciudad: ciudad,
         mapa_pais: String(fd.get('mapa_pais') || '').trim() || null,
         mapa_nombre: String(fd.get('mapa_nombre') || '').trim() || null,
-        mapa_servicios: fd.getAll('mapa_servicios'), mapa_estado: fd.get('mapa_estado') || 'en marcha',
+        mapa_servicios: fd.getAll('mapa_servicios'), mapa_estado: fd.get('mapa_estado') || 'en marcha', ...ficha,
       }), c.nombre + ' ya está en el mapa'); } catch { return; } // el aviso de error ya se mostró
       if (paraCliente) location.hash = '#/mapa'; else ruta();
     });

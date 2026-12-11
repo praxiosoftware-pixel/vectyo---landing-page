@@ -28,6 +28,8 @@ export function traducirError(m) {
   if (t.includes('menu_pos')) return 'No se pudo guardar la posición del menú en tu cuenta (falta correr 11-menu.sql). En este dispositivo igual queda aplicada.';
   if (t.includes('perfiles_tema_check') || (t.includes('tema') && t.includes('column'))) return 'No se pudo guardar el estilo en tu cuenta (falta correr 09-estilos.sql). En este dispositivo igual queda aplicado.';
   if (/foto_path|idea_de|a_tener_en_cuenta|gifs_vectyo|ranking_vectyo/.test(t) && (t.includes('does not exist') || t.includes('schema cache') || t.includes('could not find'))) return 'Falta correr 27-hagamos-grande-y-chat.sql en Supabase.';
+  if (/mapa_web|mapa_responsable/.test(t) && (t.includes('does not exist') || t.includes('schema cache') || t.includes('could not find'))) return 'Falta correr 29-mapa-vista-previa.sql en Supabase.';
+  if (t.includes('clientes_mapa_web_check')) return 'El link de la web no es válido (tiene que empezar con https://).';
   if (t.includes('agenda') && (t.includes('does not exist') || t.includes('schema cache') || t.includes('could not find'))) return 'Falta activar Work Now: hay que correr 18-work-now.sql en Supabase.';
   if (t.includes('perfiles_descripcion_largo')) return 'La descripción puede tener hasta 160 caracteres.';
   if (t.includes('fecha de nacimiento')) return 'La fecha de nacimiento no es válida (hay que tener al menos 13 años).';

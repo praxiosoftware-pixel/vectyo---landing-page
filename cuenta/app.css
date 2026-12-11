@@ -304,6 +304,8 @@ section.panel + .kpis, .kpis + section.panel { margin-top: 16px; }
 .mapa-lado { display: grid; gap: 16px; min-width: 0; }
 .mapa-lado .panel { margin: 0; }
 .mapa-lado .lista li { padding: 10px 12px; gap: 10px; }
+.vista-web { display: block; margin-top: 8px; border-radius: 12px; overflow: hidden; aspect-ratio: 16 / 10; background: var(--superficie-2, rgba(0,0,0,.05)); box-shadow: inset 0 0 0 1px var(--linea, rgba(0,0,0,.1)); }
+.vista-web img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
 .mapa-lado .avatar, .ubicar-cab .avatar { width: 38px; height: 38px; font-size: .8rem; box-shadow: none; }
 .mapa-lado .lista .cuerpo p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fila-buscar { display: flex; gap: 8px; }
