@@ -19,6 +19,16 @@
       "source": "/mesa-bb81d8k2/:ruta*",
       "destination": "/cuenta/",
       "permanent": true
+    },
+    {
+      "source": "/sector-propuestas",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/sector-propuestas/",
+      "destination": "/",
+      "permanent": false
     }
   ],
   "headers": [
@@ -127,6 +137,23 @@
         {
           "key": "Content-Type",
           "value": "application/zip"
+        }
+      ]
+    },
+    {
+      "source": "/sector-propuestas/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
         }
       ]
     }
