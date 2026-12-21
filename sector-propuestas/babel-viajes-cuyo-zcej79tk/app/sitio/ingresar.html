@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#2340C8">
+<title>Mi viaje · Babel Viajes Cuyo</title><meta name="description" content="Entrá a Mi viaje para ver tus pagos, vouchers y documentos, o creá tu cuenta.">
+<!-- vista previa al compartir: al publicar, cambiar las rutas por la dirección completa (https://dominio/...) -->
+<meta property="og:type" content="website"><meta property="og:locale" content="es_AR"><meta property="og:site_name" content="Babel Viajes Cuyo"><meta property="og:title" content="Mi viaje · Babel Viajes Cuyo"><meta property="og:description" content="Entrá a Mi viaje para ver tus pagos, vouchers y documentos, o creá tu cuenta."><meta property="og:image" content="../img/fotos/hero-avion.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../img/marca/globo-azul.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Serif:ital@0;1&family=Manrope:wght@400..800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@1,800&text=Cuyo&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="web.css">
+</head><body>
+<main class="ingreso">
+  <div class="lado-foto"><img src="../img/fotos/hero-avion.webp" alt="">
+    <div class="tx"><span class="antetitulo" style="color:#C9D4FF">Mi viaje</span>
+      <h2 data-partir style="margin-top:14px">Todo su viaje, <span class="ser">en un solo lugar.</span></h2>
+      <ul><li data-aparece><svg class="ic" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Sus pagos y lo que falta pagar</li>
+        <li data-aparece style="--d:80ms"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Vouchers, pasajes y documentos</li>
+        <li data-aparece style="--d:160ms"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Chat con su asesora</li></ul></div></div>
+  <div class="lado-form"><div class="caja-in">
+    <h1 id="tit">Hola de nuevo</h1><p id="sub">Entrá para ver tu viaje.</p>
+    <div class="pestanas-in" id="pest"><span class="marca"></span><button class="on" data-p="entrar">Ingresar</button><button data-p="crear">Crear cuenta</button></div>
+    <button class="btn-g" id="g"></button>
+    <div class="sep">o con tu mail</div>
+    <form class="panel-solo on" id="f-entrar">
+      <label class="campo"><span>Mail</span><input type="email" name="m" required placeholder="nombre@mail.com" autocomplete="email"></label>
+      <label class="campo"><span>Contraseña</span><input type="password" name="c" required placeholder="••••••••" autocomplete="current-password"></label>
+      <button class="btn pri">Ingresar</button>
+      <p class="chico-tx">¿Todavía no tenés cuenta? <a href="#" data-ir="crear">Creala en un minuto</a></p>
+    </form>
+    <form class="panel-solo" id="f-crear">
+      <label class="campo"><span>Nombre y apellido</span><input name="n" required placeholder="Ej.: Lucía Gómez" autocomplete="name"></label>
+      <label class="campo"><span>Mail</span><input type="email" name="m" required placeholder="nombre@mail.com" autocomplete="email"></label>
+      <label class="campo"><span>¿Qué viaje te interesa?</span><select name="v"><option value="">Todavía no sé</option></select></label>
+      <label class="campo"><span>Sucursal</span><select name="s"><option>San Luis</option><option>Mendoza</option></select></label>
+      <button class="btn pri">Crear mi cuenta</button>
+      <p class="chico-tx">Al crear la cuenta aceptás los <a href="legales.html#terminos">términos</a> y la <a href="legales.html#privacidad">política de privacidad</a>.</p>
+    </form>
+    <p class="nota-prot">Prototipo: el ingreso es simulado y la cuenta queda solo en este navegador. Cuando alguien se registra, entra como consulta nueva en la bandeja del panel.</p>
+  </div></div>
+</main>
+<div class="velo" id="velo"></div>
+<script type="module" src="ingresar.js"></script>
+</body></html>

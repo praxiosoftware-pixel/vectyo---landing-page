@@ -1,0 +1,7 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Babel Viajes Cuyo</title>
+<script>
+  // el sitio pasó a sitio/ (varias páginas): se respetan los enlaces viejos
+  const h = location.hash.slice(1);
+  location.replace(h.startsWith('salida/') ? 'sitio/salidas.html#' + h.slice(7) : h === 'mi-viaje' ? 'sitio/ingresar.html' : 'sitio/index.html');
+</script></head><body><a href="sitio/index.html">Ir al sitio</a></body></html>

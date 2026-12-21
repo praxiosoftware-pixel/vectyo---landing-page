@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#2340C8">
+<title>Sucursales · Babel Viajes Cuyo</title><meta name="description" content="Casa en San Luis y casa en Mendoza: horarios, WhatsApp y cómo llegar.">
+<!-- vista previa al compartir: al publicar, cambiar las rutas por la dirección completa (https://dominio/...) -->
+<meta property="og:type" content="website"><meta property="og:locale" content="es_AR"><meta property="og:site_name" content="Babel Viajes Cuyo"><meta property="og:title" content="Sucursales · Babel Viajes Cuyo"><meta property="og:description" content="Casa en San Luis y casa en Mendoza: horarios, WhatsApp y cómo llegar."><meta property="og:image" content="../img/fotos/cuyo-vinedo.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../img/marca/globo-azul.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Serif:ital@0;1&family=Manrope:wght@400..800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@1,800&text=Cuyo&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="web.css">
+</head><body>
+<main>
+  <header class="cab-pag"><div class="envase">
+    <nav class="migas"><a href="index.html">Inicio</a><span>/</span><span>Sucursales</span></nav>
+    <span class="antetitulo">Sucursales</span>
+    <h1 class="titulo" data-partir>Dos casas <span class="ser">en Cuyo.</span></h1>
+    <p class="bajada" data-aparece>Escribinos por WhatsApp o pasá por la oficina. Te atiende una asesora de Babel Viajes.</p>
+  </div></header>
+  <section class="sec" style="padding-top:10px"><div class="envase">
+    <div class="sucs" id="sucs"></div>
+  </div></section>
+</main>
+<script type="module">
+  import { armar, $, wa, D, ico, iconos, esc, aparecer } from './web.js';
+  armar('sucursales');
+  const c = D.cfg();
+  const CASAS = [
+    { s: 'San Luis', id: 'san-luis', escudo: 'escudo-san-luis', tel: '0266 431-5538' },
+    { s: 'Mendoza', id: 'mendoza', escudo: 'escudo-mendoza', tel: '' },
+  ];
+  $('#sucs').innerHTML = CASAS.map((k, i) => `<article class="suc" id="${k.id}" data-aparece style="--d:${i * 120}ms">
+    <div class="mapa"><iframe loading="lazy" title="Mapa de ${k.s}" src="https://www.google.com/maps?q=${encodeURIComponent('Babel Viajes ' + k.s)}&output=embed"></iframe></div>
+    <div class="in"><div class="cab-s"><img src="../img/simbolos/${k.escudo}.png" alt="Escudo de ${k.s}"><div><small>Casa en</small><h3>${k.s}</h3></div></div>
+      <p class="dato">${ico('mapa')}Dirección: a confirmar</p>
+      <p class="dato">${ico('reloj')}${esc(c.horario[k.s] || 'Lunes a viernes de 9:30 a 19')}</p>
+      <p class="dato">${ico('wa')}${k.tel || 'WhatsApp de Mendoza: a confirmar'}</p>
+      <div class="acc"><a class="btn wa chico" href="${wa('¡Hola! Quiero consultar por un viaje 🙌', k.s)}" target="_blank" rel="noopener">${ico('wa')}Escribir a ${k.s}</a>
+        <a class="btn vid chico" href="https://www.google.com/maps/search/${encodeURIComponent('Babel Viajes ' + k.s)}" target="_blank" rel="noopener">${ico('mapa')}Cómo llegar</a></div></div></article>`).join('');
+  iconos(); aparecer(document);
+  if (location.hash) setTimeout(() => document.querySelector(location.hash)?.scrollIntoView({ behavior: 'smooth' }), 300);
+</script>
+</body></html>

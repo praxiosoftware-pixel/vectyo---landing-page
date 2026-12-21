@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#2340C8">
+<title>Babel Viajes · Panel empleado</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/crm.css">
+<link rel="stylesheet" href="assets/paneles.css">
+<link rel="stylesheet" href="assets/sitio.css">
+<script>try { if (localStorage.getItem('babel-tema') === 'osc') document.documentElement.classList.add('osc'); } catch (e) {}</script>
+</head>
+<body data-rol="empleado">
+<canvas class="fondo"></canvas>
+
+<div class="app">
+  <aside class="lateral glass">
+    <a href="index.html" class="logo" title="Todas las pantallas del proyecto"><img src="img/logo-babel-azul.png" class="l-az" alt="Babel Viajes"><img src="img/logo-babel-blanco.png" class="l-bl" alt=""></a>
+    <button class="suc"></button>
+    <nav class="menu"></nav>
+    <a class="yo"></a>
+  </aside>
+  <main class="principal">
+    <header class="top glass">
+      <a href="index.html" class="logo-m"><img src="img/logo-babel-azul.png" class="l-az" alt="Babel Viajes"><img src="img/logo-babel-blanco.png" class="l-bl" alt=""></a>
+      <div class="miga"><b id="miga">Inicio</b></div>
+      <button class="suc suc-top"></button>
+      <button class="buscar"><i data-i="lupa"></i><span>Buscar cliente, salida o destino</span><kbd>Ctrl K</kbd></button>
+      <button class="ib tema" title="Modo claro u oscuro"><i data-i="luna" class="m-luna"></i><i data-i="sol" class="m-sol"></i></button>
+      <button class="ib campana" title="Avisos"><i data-i="campana"></i><span class="punto"></span></button>
+      <span class="yo-top"></span>
+    </header>
+    <div class="vista" id="vista"></div>
+  </main>
+</div>
+<nav class="abajo glass"></nav>
+
+<div class="paleta"><div class="pal-caja glass"><div class="pal-in"><i data-i="lupa"></i><input placeholder="Buscar cliente, salida o destino…" autocomplete="off"><kbd>Esc</kbd></div><div class="pal-res"></div></div></div>
+<div class="velo"></div>
+<aside class="ficha glass"></aside>
+<canvas class="confeti"></canvas>
+<p class="ejemplo">Prototipo · datos y nombres de ejemplo · <img src="img/vectyo-logo-horizontal-tinta.svg" alt="Vectyo" class="vy-az"><img src="img/vectyo-logo-horizontal-blanco.svg" alt="" class="vy-bl"></p>
+
+<script type="module">import { iconos } from './assets/iconos.js'; iconos();</script>
+<script type="module" src="assets/crm.js"></script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#2340C8">
+<title>Europa paso a paso · Babel Viajes Cuyo</title><meta name="description" content="Un circuito con guía por las ciudades más lindas de Europa. Salidas desde San Luis y Mendoza.">
+<!-- vista previa al compartir (la arma herramientas/armar-salidas.mjs) -->
+<meta property="og:type" content="website"><meta property="og:locale" content="es_AR"><meta property="og:site_name" content="Babel Viajes Cuyo"><meta property="og:title" content="Europa paso a paso · Babel Viajes Cuyo"><meta property="og:description" content="Un circuito con guía por las ciudades más lindas de Europa. Salidas desde San Luis y Mendoza."><meta property="og:image" content="../img/fotos/europa.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../img/marca/globo-azul.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Serif:ital@0;1&family=Manrope:wght@400..800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@1,800&text=Cuyo&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="web.css">
+<link rel="preload" as="image" href="../img/fotos/europa.webp">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TouristTrip","name":"Europa paso a paso","description":"Un circuito con guía por las ciudades más lindas de Europa.","image":"../img/fotos/europa.jpg","provider":{"@type":"TravelAgency","name":"Babel Viajes Cuyo","telephone":"+542664315538","areaServed":["San Luis","Mendoza"]}}</script>
+</head><body data-salida="europa">
+<main>
+  <noscript><article class="envase" style="padding:120px 0 40px"><h1>Europa paso a paso</h1><p>Un circuito con guía por las ciudades más lindas de Europa.</p><p>Circuito con guía</p></article></noscript>
+  <header class="cab-pag foto"><img src="../img/fotos/hero-playa.webp" alt=""><div class="envase">
+    <nav class="migas"><a href="index.html">Inicio</a><span>/</span><span>Salidas</span></nav>
+    <span class="antetitulo">La vidriera</span>
+    <h1 class="titulo" data-partir>¿A dónde <span class="ser">vamos</span> esta vez?</h1>
+    <p class="bajada" data-aparece>Cada salida con su precio desde, sus fechas y lo que incluye. Si no ves tu destino, escribinos: te lo armamos a medida.</p>
+  </div></header>
+  <section class="sec" style="padding-top:44px"><div class="envase">
+    <div class="filtros"><div class="segmentos" id="regiones"></div>
+      <label class="busca-v"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="Buscar destino" aria-label="Buscar destino"></label>
+      <select class="orden-v" id="orden" aria-label="Ordenar"><option value="dest">Destacadas primero</option><option value="bar">Precio: menor a mayor</option><option value="car">Precio: mayor a menor</option></select></div>
+    <div class="grilla-v" id="grilla"></div>
+  </div></section>
+  <section class="sec" style="padding-top:0"><div class="envase">
+    <div class="llamado" data-aparece="zoom"><img src="../img/fotos/planear.webp" alt="">
+      <span class="antetitulo" style="color:#fff">A medida</span>
+      <h2 class="titulo" data-partir>¿No está tu destino? <span class="ser">Lo armamos.</span></h2>
+      <p class="bajada">Contanos quiénes viajan, cuándo y qué tienen ganas de hacer. Una asesora les manda opciones.</p>
+      <div class="acc"><a class="btn wa" id="wa-medida" target="_blank" rel="noopener">Escribir por WhatsApp <svg class="ic ir" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+    </div>
+  </div></section>
+</main>
+<script type="module" src="salidas.js"></script>
+</body></html>

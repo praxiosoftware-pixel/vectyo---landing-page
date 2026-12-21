@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#2340C8">
+<title>Legales · Babel Viajes Cuyo</title><meta name="description" content="Política de privacidad, términos y condiciones, cookies y botón de arrepentimiento de Babel Viajes Cuyo.">
+<!-- vista previa al compartir: al publicar, cambiar las rutas por la dirección completa (https://dominio/...) -->
+<meta property="og:type" content="website"><meta property="og:locale" content="es_AR"><meta property="og:site_name" content="Babel Viajes Cuyo"><meta property="og:title" content="Legales · Babel Viajes Cuyo"><meta property="og:description" content="Política de privacidad, términos y condiciones, cookies y botón de arrepentimiento de Babel Viajes Cuyo."><meta property="og:image" content="../img/fotos/hero-avion.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../img/marca/globo-azul.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Serif:ital@0;1&family=Manrope:wght@400..800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@1,800&text=Cuyo&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="web.css">
+</head><body>
+<main>
+  <header class="cab-pag"><div class="envase">
+    <nav class="migas"><a href="index.html">Inicio</a><span>/</span><span>Legales</span></nav>
+    <span class="antetitulo">Legales</span>
+    <h1 class="titulo" data-partir>Todo <span class="ser">en regla.</span></h1>
+  </div></header>
+  <section class="sec" style="padding-top:0"><div class="envase legal">
+    <p class="aviso-legal">Borrador para el prototipo. Los textos finales, la razón social y el CUIT los revisa Babel Viajes con su asesor legal antes de publicar.</p>
+
+    <h2 id="agencia">La agencia</h2>
+    <p>Babel Viajes Cuyo es una franquicia de la red Babel Viajes, agencia de viajes y turismo habilitada con legajo EVT 17290. Razón social y CUIT: a completar.</p>
+
+    <h2 id="privacidad">Política de privacidad</h2>
+    <p>Usamos los datos que nos das (nombre, mail, teléfono y datos del viaje) solo para cotizar, reservar y acompañarte en tu viaje. No los vendemos ni los compartimos con terceros, salvo con los prestadores necesarios para tu viaje (aerolíneas, hoteles, operadores). Podés pedir ver, corregir o borrar tus datos cuando quieras escribiéndonos por WhatsApp, como establece la Ley 25.326 de Protección de Datos Personales.</p>
+
+    <h2 id="terminos">Términos y condiciones</h2>
+    <p>Los precios publicados son "desde", por persona y en la base que indica cada salida, y están sujetos a disponibilidad y a cambios de los prestadores hasta el momento de la reserva. La reserva se confirma con el pago de la seña. Las condiciones de cambio y cancelación dependen de cada servicio y se informan antes de reservar.</p>
+
+    <h2 id="cookies">Cookies</h2>
+    <p>Este sitio usa almacenamiento del navegador para recordar tu sesión en Mi viaje. Si sumamos herramientas de medición, lo vamos a avisar acá.</p>
+
+    <h2 id="arrepentimiento">Botón de arrepentimiento</h2>
+    <p>Si contrataste un servicio a distancia, tenés 10 días corridos para revocar la aceptación, según el artículo 34 de la Ley 24.240 de Defensa del Consumidor y la Resolución 424/2020. Escribinos y te confirmamos el pedido con un código.</p>
+    <form class="arrep" id="arr" novalidate>
+      <p class="arrep-nota">No hace falta tener cuenta. Completá estos datos y te damos un código de identificación del pedido al instante.</p>
+      <div class="arrep-dos"><label class="campo"><span>Nombre y apellido</span><input name="nombre" required autocomplete="name"></label>
+        <label class="campo"><span>DNI</span><input name="dni" required inputmode="numeric" pattern="[0-9.]{7,10}" placeholder="Sin puntos"></label></div>
+      <div class="arrep-dos"><label class="campo"><span>Mail</span><input name="mail" type="email" required autocomplete="email"></label>
+        <label class="campo"><span>Celular</span><input name="tel" type="tel" required autocomplete="tel" placeholder="Ej.: 266 4123456"></label></div>
+      <div class="arrep-dos"><label class="campo"><span>¿Qué contrataste?</span><input name="servicio" required placeholder="Ej.: Porto de Galinhas, salida 16/01"></label>
+        <label class="campo"><span>Fecha de la compra</span><input name="fecha" type="date" required></label></div>
+      <div class="arrep-dos"><label class="campo"><span>Número de reserva o factura (opcional)</span><input name="reserva"></label>
+        <label class="campo"><span>Casa</span><select name="suc"><option>San Luis</option><option>Mendoza</option></select></label></div>
+      <label class="campo"><span>Comentario (opcional)</span><textarea name="coment" rows="2"></textarea></label>
+      <p class="arrep-error" role="alert"></p>
+      <button class="btn pri" type="submit">Enviar pedido de arrepentimiento</button>
+    </form>
+    <div class="arrep-ok" id="arr-ok" hidden tabindex="-1">
+      <span class="antetitulo">Pedido recibido</span>
+      <p>Tu código de identificación es</p><b class="arrep-cod"></b>
+      <p class="arrep-plazo"></p>
+      <a class="btn wa" id="arr-wa" target="_blank" rel="noopener">Mandar el código por WhatsApp</a>
+      <small>Prototipo: en la versión final el pedido le llega al panel de Babel y te enviamos el código por mail.</small>
+    </div>
+
+    <h2 id="consumidor">Defensa del consumidor</h2>
+    <p>Para reclamos podés ingresar a <a href="https://www.argentina.gob.ar/produccion/defensadelconsumidor/formulario" target="_blank" rel="noopener" style="color:var(--az);font-weight:700">Defensa de las y los consumidores</a>.</p>
+
+    <h2 id="fotos">Créditos de las fotos</h2>
+    <p>Las fotos de destinos y familias son ilustrativas, de Unsplash (licencia libre). Los flyers son de nuestro Instagram.</p>
+    <ul id="creditos" style="columns:2;font-size:14px"></ul>
+  </div></section>
+</main>
+<script type="module">
+  import { armar, $, wa, esc, S } from './web.js';
+  armar('legales');
+  // botón de arrepentimiento: valida, arma el código y lo guarda para el panel
+  const form = $('#arr');
+  form.addEventListener('input', () => { $('.arrep-error').textContent = ''; });
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const malo = [...form.elements].find(x => x.willValidate && !x.checkValidity());
+    if (malo) { $('.arrep-error').textContent = 'Revisá este dato: ' + malo.closest('.campo').querySelector('span').textContent + '.'; malo.focus(); return; }
+    const d = Object.fromEntries(new FormData(form)), hoy = new Date();
+    const fc = new Date(d.fecha + 'T12:00'), dias = Math.floor((hoy - fc) / 864e5);
+    const cod = 'ARR-' + hoy.toISOString().slice(0, 10).replace(/-/g, '') + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+    S.set('arrepentimientos', [{ cod, ...d, creado: hoy.toISOString() }, ...S.get('arrepentimientos', [])]);
+    form.hidden = true; const ok = $('#arr-ok'); ok.hidden = false;
+    $('.arrep-cod').textContent = cod;
+    $('.arrep-plazo').textContent = dias > 10 ? `La compra fue hace ${dias} días: una asesora revisa tu caso y te responde en 24 horas hábiles.` : 'Estás dentro de los 10 días corridos. Una asesora te contacta en 24 horas hábiles para coordinar la devolución.';
+    $('#arr-wa').href = wa(`Hola, hice un pedido de arrepentimiento en la web. Código ${cod} · ${d.nombre} · ${d.servicio}.`, d.suc);
+    ok.focus();
+  });
+  fetch('../img/fotos/creditos.json').then(r => r.json()).then(d => {
+    $('#creditos').innerHTML = Object.values(d).map(c => `<li><a href="${esc(c.link)}" target="_blank" rel="noopener">${esc(c.autor)}</a></li>`).join('');
+  });
+  if (location.hash) setTimeout(() => document.querySelector(location.hash)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
+</script>
+</body></html>

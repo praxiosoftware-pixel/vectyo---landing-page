@@ -1,0 +1,4 @@
+_viejo/
+*.log
+.DS_Store
+Thumbs.db

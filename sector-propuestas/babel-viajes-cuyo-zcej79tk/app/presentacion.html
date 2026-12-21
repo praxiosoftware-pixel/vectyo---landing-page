@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>El CRM de Babel Viajes · Prototipo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,500;0,700;0,800;0,900;1,700;1,800;1,900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/intro.css">
+</head>
+<body>
+<div class="telon"><img src="img/logo-babel-blanco.png" alt=""></div>
+
+<!-- barra -->
+<header class="barra">
+  <img src="img/logo-babel-azul.png" alt="Babel Viajes" class="lg">
+  <nav><a href="#recorrido" data-scroll>El recorrido</a><a href="#antes" data-scroll>Antes y ahora</a><a href="#modulos" data-scroll>Módulos</a></nav>
+  <a href="admin.html" class="btn pri chico entrar" data-magnetic=".4"><span class="mg-in">Entrar al CRM</span><i data-i="ir"></i></a>
+</header>
+<div class="progreso"><i></i></div>
+
+<!-- 1 · portada -->
+<section class="hero">
+  <canvas class="gl-malla"></canvas>
+  <canvas class="hero-part"></canvas>
+  <div class="hero-txt">
+    <div class="ojo" data-scr>El CRM de Babel Viajes · San Luis y Mendoza</div>
+    <h1 class="k1">Cada consulta,<br><em>un viaje vendido.</em></h1>
+    <p class="bajada" data-reveal style="--d:900">El asistente que responde a toda hora, la cola que dice a quién atender primero, la cotización, el viaje, los cobros, las redes y la caja. Todo en un solo lugar.</p>
+    <div class="acc" data-reveal style="--d:1100">
+      <a href="admin.html" class="btn pri entrar" data-magnetic=".45"><span class="mg-in">Entrar al CRM</span><i data-i="ir"></i></a>
+      <a href="#recorrido" class="btn sec" data-scroll data-magnetic=".3"><span class="mg-in">Ver el recorrido</span></a>
+    </div>
+  </div>
+  <div class="hero-foto" data-cursor="ver" data-cursor-txt="Mové">
+    <canvas class="gl-liquido"></canvas>
+    <img src="img/buzios.jpg" alt="" class="respaldo">
+    <div class="hf-chip glass"><span class="pt"></span>Búzios · desde USD 999</div>
+    <div class="hf-chip b glass"><i data-i="chispa"></i>Respondido en 8 s</div>
+  </div>
+  <div class="bajar"><span></span>Deslizá</div>
+</section>
+
+<!-- 2 · marquee de destinos -->
+<section class="cinta">
+  <div class="marquee m1"><div class="pista">
+    <span>Búzios</span><b>✦</b><span>Porto de Galinhas</span><b>✦</b><span>Maceió</span><b>✦</b><span>Natal</span><b>✦</b><span>Praia do Forte</span><b>✦</b><span>Turquía</span><b>✦</b><span>Europa</span><b>✦</b>
+  </div></div>
+  <div class="marquee m2"><div class="pista">
+    <span>Caribe</span><i>●</i><span>Perú</span><i>●</i><span>México</span><i>●</i><span>China y Japón</span><i>●</i><span>República Dominicana</span><i>●</i><span>Cruceros</span><i>●</i>
+  </div></div>
+</section>
+
+<!-- 3 · recorrido con scroll (sticky) -->
+<section class="recorrido" id="recorrido">
+  <div class="escena">
+    <div class="rc-izq">
+      <div class="ojo">El recorrido de una consulta</div>
+      <h2 class="k2">Del primer «Info»<br><em>al aeropuerto.</em></h2>
+      <ol class="pasos">
+        <li><b>01</b><div><h4>Llega un «Info»</h4><p>Un sábado a la noche, desde un reel de Brasil.</p></div></li>
+        <li><b>02</b><div><h4>El asistente responde</h4><p>En segundos, con la salida y el precio, y junta los datos del viaje.</p></div></li>
+        <li><b>03</b><div><h4>La asesora cotiza</h4><p>Con el margen a la vista y una propuesta que se acepta desde el celular.</p></div></li>
+        <li><b>04</b><div><h4>Seña y cuotas</h4><p>Link de pago, recordatorios solos y la caja al día.</p></div></li>
+        <li><b>05</b><div><h4>Buen viaje</h4><p>Vouchers, documentos y su asesora en el portal del viajero.</p></div></li>
+      </ol>
+    </div>
+    <div class="rc-der">
+      <svg class="blob" viewBox="0 0 600 600"><defs><linearGradient id="bg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2340C8"/><stop offset="1" stop-color="#C2185B"/></linearGradient></defs><path fill="url(#bg1)"/></svg>
+      <svg class="ruta" viewBox="0 0 600 600"><path id="rutaP" d="M60 520 C 160 300, 330 520, 420 320 S 520 90, 560 60" fill="none" stroke="rgba(35,64,200,.4)" stroke-width="3" stroke-dasharray="1 10" stroke-linecap="round"/><path class="rt-lleno" d="M60 520 C 160 300, 330 520, 420 320 S 520 90, 560 60" fill="none" stroke="#C2185B" stroke-width="3" stroke-linecap="round"/><g class="avion"><circle r="17" fill="#fff" opacity=".95"/><path d="M12 0 L-7 -7 L-4 0 L-7 7 Z" fill="#C2185B"/></g></svg>
+      <div class="tel glass">
+        <div class="capa c0">
+          <div class="tel-h"><div class="av mg">MR</div><div><b>Micaela R.</b><small>Instagram · sábado 22:41</small></div></div>
+          <div class="msj el">Info 🙏 ¿Cuánto sale Porto de Galinhas?</div>
+          <div class="reel"><img src="img/ig-DfXqlNeIxB2-brasil.png" alt=""><span>Reel · Brasil al mejor precio</span></div>
+        </div>
+        <div class="capa c1">
+          <div class="tel-h"><div class="av az"><i data-i="chispa"></i></div><div><b>Asistente Babel</b><small>respondió en 8 s</small></div></div>
+          <div class="msj bo">¡Hola Micaela! Porto de Galinhas sale desde USD 1.220 por persona, 7 noches con aéreo y hotel. ¿Para cuándo y cuántos viajan?</div>
+          <div class="datos"><span>Destino <b>Porto de Galinhas</b></span><span>Cuándo <b>Marzo · 7 noches</b></span><span>Viajan <b>2 adultos + 1 menor</b></span><span>Intención <b class="vd">Alta</b></span></div>
+        </div>
+        <div class="capa c2">
+          <div class="cot-img"><img src="img/buzios.jpg" alt=""><div><small>Propuesta para Micaela</small><b>Porto de Galinhas</b></div></div>
+          <div class="fila"><span>Aéreo + hotel 7 noches</span><b>USD 3.660</b></div>
+          <div class="fila"><span>Traslados y asistencia</span><b>USD 290</b></div>
+          <div class="fila tot"><span>Total · 3 personas</span><b>USD 3.950</b></div>
+          <div class="btn pri" style="width:100%">Aceptar y pagar la seña</div>
+        </div>
+        <div class="capa c3">
+          <div class="anillo"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" fill="none" stroke="rgba(20,35,122,.1)" stroke-width="10"/><circle class="an" cx="60" cy="60" r="50" fill="none" stroke="url(#bg1)" stroke-width="10" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="314" transform="rotate(-90 60 60)"/></svg><div><b>2 de 4</b><small>cuotas pagas</small></div></div>
+          <div class="fila"><span>Seña · 8/11</span><b class="vd">Pagada</b></div>
+          <div class="fila"><span>Cuota 2 · 15/12</span><b class="vd">Pagada</b></div>
+          <div class="fila"><span>Cuota 3 · hoy</span><b class="am">Link enviado</b></div>
+        </div>
+        <div class="capa c4">
+          <div class="pase"><div class="ps-a"><small>Salida</small><b>SLA</b></div><svg viewBox="0 0 24 24" class="ic"><path d="M21 15 13 10V4.5a1.5 1.5 0 0 0-3 0V10l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-4.5l8 2.5z"/></svg><div class="ps-a"><small>Destino</small><b>REC</b></div></div>
+          <div class="fila"><span>Vouchers de hotel y vuelos</span><b class="vd">Listos</b></div>
+          <div class="fila"><span>Documentos</span><b class="vd">Completos</b></div>
+          <div class="fila"><span>Su asesora</span><b>Camila S.</b></div>
+          <div class="buen">¡Buen viaje! ✈</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 · antes y ahora (tipografía cinética) -->
+<section class="antes" id="antes">
+  <div class="kin"><div class="kl k-a">Antes · Antes · Antes · Antes ·</div><div class="kl k-b"><em>Ahora · Ahora · Ahora · Ahora ·</em></div></div>
+  <div class="comp">
+    <div class="cp-c glass" data-reveal>
+      <div class="ojo">Lo que ya usaban</div>
+      <h3>Lo principal, igual o mejor</h3>
+      <ul data-stagger="80"><li data-reveal>Asistente las 24 h en WhatsApp, Instagram, Facebook y la web</li><li data-reveal>Junta destino, fechas, pasajeros y edades</li><li data-reveal>Detecta quién quiere comprar y hace el seguimiento</li><li data-reveal>Embudo y rendimiento del equipo</li><li data-reveal>Medición de anuncios</li></ul>
+    </div>
+    <div class="cp-c glass gborde" data-reveal style="--d:150"><i class="gb"></i>
+      <div class="ojo mg">Lo que suma el CRM de Babel</div>
+      <h3>Todo lo que pasa antes y después del chat</h3>
+      <ul data-stagger="80"><li data-reveal>Cola de prioridades que dice por qué</li><li data-reveal>Cotizador con márgenes y propuesta online</li><li data-reveal>Expediente del viaje con documentos y vouchers</li><li data-reveal>Cuotas con recordatorio y link de pago</li><li data-reveal>Portal del viajero en el celular</li><li data-reveal>Redes medidas en consultas y ventas</li><li data-reveal>Vidriera de salidas conectada con la web</li><li data-reveal>Finanzas y caja de cada sucursal</li></ul>
+    </div>
+  </div>
+  <p class="nota">Según la web pública del sistema que usaban (ikigai.com.ec), consultada el 17/12/2026.</p>
+</section>
+
+<!-- 5 · galería con máscara y parallax -->
+<section class="galeria">
+  <div class="g-txt"><div class="ojo" data-scr>Un mundo por descubrir</div><h2 class="k2">Cada salida,<br><em>en todos lados a la vez.</em></h2><p>Una salida se carga una vez en la vidriera y aparece en la web, en la ficha que manda la asesora y en la respuesta del asistente. Si cambia el precio, cambia en todos lados.</p></div>
+  <div class="g-fotos">
+    <figure data-reveal="mascara" class="gf1" data-cursor="ver"><img src="img/buzios.jpg" alt="" data-par="-.12"><figcaption>Brasil · desde USD 999</figcaption></figure>
+    <figure data-reveal="mascara" class="gf2" style="--d:150" data-cursor="ver"><img src="img/paris.jpg" alt="" data-par=".1"><figcaption>Europa</figcaption></figure>
+    <figure data-reveal="mascara" class="gf3" style="--d:300" data-cursor="ver"><img src="img/palmeras.jpg" alt="" data-par="-.08"><figcaption>Caribe</figcaption></figure>
+    <figure data-reveal="mascara" class="gf4" style="--d:450" data-cursor="ver"><img src="img/roma.jpg" alt="" data-par=".14"><figcaption>Italia</figcaption></figure>
+  </div>
+</section>
+
+<!-- 6 · números reales -->
+<section class="numeros">
+  <div class="nm" data-reveal><b data-contar>4,8</b><span>en Google, con 55 reseñas</span></div>
+  <div class="nm" data-reveal style="--d:100"><b data-contar>11 mil</b><span>seguidores en Instagram</span></div>
+  <div class="nm" data-reveal style="--d:200"><b data-contar>2</b><span>sucursales: San Luis y Mendoza</span></div>
+  <div class="nm" data-reveal style="--d:300"><b data-contar>15</b><span>secciones en el CRM</span></div>
+  <p class="nota">Datos públicos relevados el 12/12/2026.</p>
+</section>
+
+<!-- 7 · módulos (tilt 3D) -->
+<section class="modulos" id="modulos">
+  <div class="ojo" data-scr>Adentro del CRM</div>
+  <h2 class="k2">Quince secciones,<br><em>una sola mesa de trabajo.</em></h2>
+  <div class="grilla" data-stagger="45"></div>
+</section>
+
+<!-- 8 · cierre con partículas -->
+<section class="cierre">
+  <canvas class="cierre-part"></canvas>
+  <div class="cz">
+    <h2 class="k3">¿Lo recorremos?</h2>
+    <a href="admin.html" class="btn pri grande entrar" data-magnetic=".5"><span class="mg-in">Entrar al CRM</span><i data-i="ir"></i></a>
+    <p class="nota">Prototipo · datos y nombres de ejemplo</p>
+  </div>
+  <footer><img src="img/logo-babel-azul.png" alt="" style="height:26px"><span>Una propuesta de <img src="img/vectyo-logo-horizontal-tinta.svg" alt="Vectyo" style="height:13px;display:inline-block;vertical-align:-2px"> · vectyo.com · @vectyo.software</span></footer>
+</section>
+
+<script type="module" src="assets/intro.js"></script>
+</body>
+</html>

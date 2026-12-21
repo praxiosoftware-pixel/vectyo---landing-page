@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#2340C8">
+<title>Babel Viajes Cuyo · Tu próximo viaje empieza acá</title>
+<meta name="description" content="Agencia de viajes en San Luis y Mendoza. Salidas a Brasil, el Caribe, Europa y grupales, armadas por asesoras que te acompañan de principio a fin.">
+<!-- vista previa al compartir: al publicar, cambiar las rutas por la dirección completa (https://dominio/...) -->
+<meta property="og:type" content="website"><meta property="og:locale" content="es_AR"><meta property="og:site_name" content="Babel Viajes Cuyo"><meta property="og:title" content="Babel Viajes Cuyo · Tu próximo viaje empieza acá"><meta property="og:description" content="Agencia de viajes en San Luis y Mendoza. Salidas a Brasil, el Caribe, Europa y grupales, armadas por asesoras que te acompañan de principio a fin."><meta property="og:image" content="../img/fotos/hero-avion.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../img/marca/globo-azul.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Serif:ital@0;1&family=Manrope:wght@400..800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@1,800&text=Cuyo&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="web.css">
+<!-- datos para Google; la dirección de cada casa se suma cuando Babel la confirme -->
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TravelAgency", "name": "Babel Viajes Cuyo", "description": "Agencia de viajes en San Luis y Mendoza, de la red Babel Viajes. Legajo EVT 17290.", "telephone": "+542664315538", "areaServed": ["San Luis", "Mendoza"], "sameAs": ["https://www.instagram.com/babelviajes.sanluis/"], "logo": "../img/marca/globo-azul.png"}</script>
+<script>if (!sessionStorage.getItem('babel-intro') && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('con-intro');</script>
+</head>
+<body>
+<div class="intro" id="intro" aria-hidden="true">
+  <div class="rayos"></div><span class="anillo"></span><span class="anillo dos"></span><span class="anillo tres"></span><div class="chispas"></div>
+  <div class="lockup">
+    <div class="globo-env">
+      <img class="globo" src="../img/marca/globo-blanco.png" alt="">
+      <svg class="orbita" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40"/></svg>
+      <svg class="avioncito" viewBox="0 0 24 24" fill="currentColor"><path d="M21 15.5v-1.7l-8-5V3.5c0-.8-.7-1.5-1.5-1.5S10 2.7 10 3.5v5.3l-8 5v1.7l8-2.5v5.2l-2 1.5V21l3.5-1 3.5 1v-1.3l-2-1.5V13z"/></svg>
+    </div>
+    <img class="palabra" src="../img/marca/palabra-blanco.png" alt="Babel Viajes">
+    <span class="cuyo-t">Cuyo</span>
+  </div>
+  <div class="flash"></div>
+  <span class="saltar">Tocá para entrar</span>
+</div>
+
+<main>
+  <section class="heroe" id="heroe">
+    <div class="fotos" id="fotos"></div>
+    <div class="cont"><div class="envase">
+      <span class="antetitulo" style="color:#C9D4FF">Agencia de viajes · San Luis y Mendoza</span>
+      <h1 data-partir style="margin-top:16px">Tu próximo viaje <span class="ser">empieza acá.</span></h1>
+      <p class="bajada" data-aparece style="--d:500ms">Elegí el destino y nosotros nos ocupamos del resto: vuelos, hoteles, traslados y una asesora que te acompaña hasta que volvés.</p>
+      <form class="buscador" id="buscar" data-aparece style="--d:650ms"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input name="q" placeholder="¿A dónde quieren ir?" autocomplete="off" aria-label="Buscar destino"><button class="btn pri chico">Buscar</button></form>
+      <div class="sugeridos" id="sugeridos" data-aparece style="--d:800ms"></div>
+    </div></div>
+    <div class="lugar"><small>Estás viendo</small><b id="lugar">Búzios</b><div class="puntos" id="puntos"></div></div>
+    <a class="bajar" href="#destacadas" aria-label="Bajar"></a>
+  </section>
+
+  <div class="cinta" aria-hidden="true"><div class="pista" id="cinta"></div></div>
+
+  <section class="sec" id="destacadas"><div class="envase">
+    <div class="cab-sec"><div><span class="antetitulo">Salidas destacadas</span><h2 class="titulo" data-partir>Los viajes que <span class="ser">más</span> se piden</h2><p class="bajada" data-aparece>Tocá uno para ver el itinerario, las fechas y qué incluye.</p></div>
+      <div class="flechas" data-aparece><button data-mover="-1" aria-label="Anterior"><svg class="ic" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><button data-mover="1" aria-label="Siguiente"><svg class="ic" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div></div>
+    <div class="carril" id="carril"></div>
+    <a class="btn vid" href="salidas.html" data-aparece style="margin-top:6px">Ver todas las salidas <svg class="ic ir" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+  </div></section>
+
+  <section class="sec" style="background:#fff"><div class="envase duo">
+    <div class="collage" data-aparece="zoom">
+      <img src="../img/fotos/fam-hombros.webp" alt="Papá con su hijo en los hombros frente al mar">
+      <img src="../img/fotos/fam-mar.webp" alt="Familia jugando en la orilla">
+      <img src="../img/fotos/fam-valijas.webp" alt="Familia con valijas lista para viajar">
+      <svg class="sello" viewBox="0 0 200 200"><defs><path id="circ" d="M100,100 m-78,0 a78,78 0 1,1 156,0 a78,78 0 1,1 -156,0"/></defs><circle cx="100" cy="100" r="98" fill="#fff"/><text font-family="Manrope" font-weight="800" font-size="15" letter-spacing="4.2" fill="currentColor"><textPath href="#circ">VIAJAR EN FAMILIA · SIN PREOCUPARSE · </textPath></text><g transform="translate(72 70)" fill="none" stroke="#C2185B" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M28 54S4 40 4 22A12 12 0 0 1 28 14a12 12 0 0 1 24 8c0 18-24 32-24 32z"/></g></svg>
+    </div>
+    <div>
+      <span class="antetitulo">Viajar en familia</span>
+      <h2 class="titulo" data-partir>Ustedes disfrutan. <span class="ser">Nosotros</span> estamos atentos.</h2>
+      <p class="bajada" data-aparece>Viajar con chicos, con los abuelos o con todo el grupo tiene sus detalles. Por eso cada viaje tiene una asesora que lo arma con ustedes y responde antes, durante y después.</p>
+      <ul class="lista-conf">
+        <li data-aparece style="--d:0ms"><span class="ico"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><div><b>Una asesora que conoce su viaje</b><p>Siempre la misma persona, por WhatsApp o en la oficina.</p></div></li>
+        <li data-aparece style="--d:80ms"><span class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><div><b>Agencia habilitada</b><p>Legajo EVT 17290, parte de la red Babel Viajes.</p></div></li>
+        <li data-aparece style="--d:160ms"><span class="ico"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg></span><div><b>Pagos claros</b><p>Reservás con una seña y seguís cada pago desde Mi viaje.</p></div></li>
+      </ul>
+      <a class="btn pri" href="familias.html" data-aparece style="margin-top:28px">Cómo viajamos en familia <svg class="ic ir" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    </div>
+  </div></section>
+
+  <section class="sec"><div class="envase">
+    <div class="cab-sec"><div><span class="antetitulo">Paso a paso</span><h2 class="titulo" data-partir>Así se arma <span class="ser">su viaje</span></h2></div></div>
+    <div class="pasos">
+      <div class="paso" data-aparece style="--d:0ms"><b>Nos escriben</b><p>Por WhatsApp, Instagram o desde esta web. Contanos quiénes viajan y qué tienen en mente.</p></div>
+      <div class="paso" data-aparece style="--d:90ms"><b>Les cotizamos</b><p>Una asesora les arma opciones con precio final, fechas y qué incluye cada una.</p></div>
+      <div class="paso" data-aparece style="--d:180ms"><b>Reservan con seña</b><p>El resto se paga en cuotas o como les quede cómodo, y lo siguen desde Mi viaje.</p></div>
+      <div class="paso" data-aparece style="--d:270ms"><b>Viajan tranquilos</b><p>Vouchers, documentos y recordatorios en el celular, y alguien atento si algo cambia.</p></div>
+    </div>
+  </div></section>
+
+  <section class="sec" style="padding-top:0"><div class="envase">
+    <div class="cab-sec"><div><span class="antetitulo">Flyers de la semana</span><h2 class="titulo" data-partir>Lo que estamos <span class="ser">publicando</span></h2></div>
+      <a class="btn vid" href="https://www.instagram.com/babelviajes.sanluis/" target="_blank" rel="noopener" data-aparece>Seguinos en Instagram</a></div>
+  </div>
+  <div class="flyers-env"><div class="flyers" id="flyers"></div></div></section>
+
+  <section class="sec cuyo"><div class="fondo"><img src="../img/fotos/cuyo-vinedo.webp" alt=""></div><div class="envase">
+    <span class="antetitulo" style="color:#C9D4FF">Babel Viajes Cuyo</span>
+    <h2 class="titulo" data-partir>Dos casas, <span class="ser">un mismo</span> equipo.</h2>
+    <p class="bajada" data-aparece>Estamos en San Luis y en Mendoza. Vení a tomar un café a la oficina o escribinos: te atiende alguien de acá.</p>
+    <div class="casas">
+      <a class="casa" href="sucursales.html#san-luis" data-aparece style="--d:0ms"><img src="../img/simbolos/escudo-san-luis.png" alt="Escudo de San Luis"><div><small>Casa en</small><b>San Luis</b><span>Oficina, horarios y cómo llegar</span></div><i class="ir-casa">→</i></a>
+      <a class="casa" href="sucursales.html#mendoza" data-aparece style="--d:100ms"><img src="../img/simbolos/escudo-mendoza.png" alt="Escudo de Mendoza"><div><small>Casa en</small><b>Mendoza</b><span>Oficina, horarios y cómo llegar</span></div><i class="ir-casa">→</i></a>
+    </div>
+  </div></section>
+
+  <section class="sec"><div class="envase">
+    <div class="cita-env"><div class="cita-lado" data-aparece><span class="antetitulo">Lo que dicen las familias</span><p class="bajada">Reseñas reales de quienes ya viajaron con Babel.</p><a class="btn vid chico" href="https://www.google.com/maps/search/Babel+Viajes+San+Luis" target="_blank" rel="noopener">Ver reseñas en Google</a></div>
+    <figure class="cita" data-aparece>
+      <svg viewBox="0 0 48 48" class="comillas"><path d="M10 34c-3 0-5-2-5-6 0-7 4-13 11-16l2 3c-4 2-6 5-6 8h2c3 0 5 2 5 5s-3 6-9 6zm22 0c-3 0-5-2-5-6 0-7 4-13 11-16l2 3c-4 2-6 5-6 8h2c3 0 5 2 5 5s-3 6-9 6z" fill="currentColor"/></svg>
+      <blockquote>Queremos agradecerte de corazón por habernos acompañado en esta experiencia <span class="ser">tan hermosa.</span></blockquote>
+      <figcaption>Reseña de una familia en Google · Babel Viajes San Luis</figcaption>
+    </figure></div>
+  </div></section>
+
+  <section class="sec" style="padding-top:0"><div class="envase">
+    <div class="llamado" data-aparece="zoom"><img src="../img/fotos/hero-avion.webp" alt="">
+      <span class="antetitulo" style="color:#fff">Mi viaje</span>
+      <h2 class="titulo" data-partir>Todo su viaje, <span class="ser">en el celular.</span></h2>
+      <p class="bajada">Creá tu cuenta con Google y seguí tus pagos, vouchers y documentos desde un solo lugar.</p>
+      <div class="acc"><a class="btn-g" href="ingresar.html" id="g-cta"></a><a class="btn vid-osc" href="sucursales.html">Hablar con una asesora</a></div>
+    </div>
+  </div></section>
+</main>
+<script type="module" src="inicio.js"></script>
+</body>
+</html>
