@@ -7,7 +7,7 @@
     : '<img src="assets/img/chrome.webp" alt="">';
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const RW = window.RW = { star, motion, scenes: {}, scene(name, fn) { this.scenes[name] = fn; } };
-  const PAGES = [['index', 'inicio'], ['musica', 'música'], ['fechas', 'fechas'], ['tienda', 'tienda'], ['club', 'enterate primero'], ['contacto', 'contacto']];
+  const PAGES = [['index', 'inicio'], ['musica', 'música'], ['fechas', 'fechas'], ['zelly-world', 'zelly world'], ['tienda', 'tienda'], ['club', 'enterate primero'], ['contacto', 'contacto']];
   const here = (location.pathname.split('/').pop() || 'index.html').replace('.html', '') || 'index';
   const SOC = [['instagram', 'https://www.instagram.com/zellwow/', 'Instagram'], ['youtube', 'https://www.youtube.com/@zellwow', 'YouTube'], ['spotify', 'https://open.spotify.com/artist/0bslv0fksKPyIH3LQqHagi', 'Spotify'], ['applemusic', 'https://music.apple.com/ar/artist/zell/1566401986', 'Apple Music'], ['soundcloud', 'https://soundcloud.com/zellwow', 'SoundCloud'], ['x', 'https://twitter.com/zellwow', 'X']];
   RW.SOC = SOC;
@@ -17,7 +17,7 @@
       <a class="skip" href="#main">saltar al contenido</a>
       <header class="nav">
         <a class="brand" href="index.html" aria-label="Zell, inicio">${star()}<b>ZELL</b></a>
-        <nav aria-label="Principal">${PAGES.slice(1,6).map(([h,t]) => `<a href="${h}.html" ${h==='tienda'?'data-cartlink':''} ${h===here?'aria-current="page"':''}>${h==='club'?'club':t}</a>`).join('')}</nav>
+        <nav aria-label="Principal">${PAGES.slice(1,7).map(([h,t]) => `<a href="${h}.html" ${h==='tienda'?'data-cartlink':''} ${h===here?'aria-current="page"':''}>${h==='club'?'club':t}</a>`).join('')}</nav>
         <button class="lab" id="menuBtn" aria-expanded="false" aria-controls="menu">menú <i></i></button>
       </header>
       <nav class="menu" id="menu" aria-label="Menú" inert>
@@ -84,16 +84,18 @@
     const title = $('.wow-title',gate);
     title.addEventListener('blur', () => title.removeAttribute('data-initial-focus'), {once:true});
     const enter = () => {
-      if (gate.hasAttribute('data-leaving')) return;
+      const fin = () => { if (layers.at(-1)?.el === gate) RW.close(); };
+      if (gate.hasAttribute('data-leaving')) return fin();   // segundo toque: entra ya
       gate.setAttribute('data-leaving', '');
       if (motion.matches || !gate.animate) return RW.close();
+      if (gate.salir) return gate.salir(fin);   // Zelly corta la luz (zelly-intro.js)
       const exit = gate.animate([
         {clipPath:'inset(0 0 0 0)'},
         {clipPath:'inset(0 0 100% 0)'}
       ], {duration:480, easing:'cubic-bezier(.76,0,.24,1)', fill:'forwards'});
-      exit.onfinish = () => { if (layers.at(-1)?.el === gate) RW.close(); };
+      exit.onfinish = fin;
     };
-    $$('button',gate).forEach(button => button.onclick = enter);
+    $$('button:not([data-luz])',gate).forEach(button => button.onclick = enter);
     RW.open(gate, () => {
       window.scrollTo({top:0, behavior:'instant'});
       $('meta[name="theme-color"]').content = '#000000';

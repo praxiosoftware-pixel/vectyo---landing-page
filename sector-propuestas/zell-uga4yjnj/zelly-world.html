@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Zelly World · ZELL</title>
+<meta name="description" content="El mundo de Zelly. De día, un juguete. De noche, otra cosa.">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#000000">
+<link rel="preload" href="assets/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/pirataone.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/rw.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23000'/%3E%3Cpolygon points='50,8 60,36 90,37 66,55 75,85 50,68 25,85 34,55 10,37 40,36' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+/* Entrada: Zelly en vivo (assets/js/zelly-intro.js) */
+.wow-intro{position:fixed;inset:0;z-index:150;overflow:hidden;color:#000;background:#ffc400;touch-action:none;transition:color .25s,background-color .25s}
+.wow-intro canvas{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .35s}
+.wow-intro.viva canvas{opacity:1}
+.wow-intro.foto{background:#ffc400 url("assets/img/zelly/portada.jpg") left center / cover no-repeat}
+.wow-intro.foto.noche{background-image:url("assets/img/zelly/portada-noche.jpg")}
+.wow-intro.noche{color:#fff;background-color:#0c0203}
+.wow-cuernos{display:none}
+.wow-center{
+  position:absolute;left:79%;top:60%;transform:translate(-50%,-50%);
+  display:grid;justify-items:center;gap:clamp(22px,2.6vw,48px);transition:opacity .3s;
+}
+.wow-title{position:relative;font:400 min(9.6vw,19dvh)/.9 var(--dd);letter-spacing:-.035em;text-align:left;text-transform:uppercase}
+.wow-title span{display:block;transform:skewX(-10deg) rotate(-3deg)}
+.wow-title[data-initial-focus]{outline:none}
+.wow-title b{font-weight:400;display:block;margin-left:.34em}
+.wow-actions{display:flex;gap:10px}
+.wow-actions .btn{min-width:clamp(136px,11vw,180px);gap:18px;min-height:50px;background:#000;color:#fff;border-color:#000}
+.wow-actions .btn[data-luz]{background:none;color:inherit;border-color:currentColor}
+.wow-intro.noche .btn:not([data-luz]){background:#fff;color:#000;border-color:#fff}
+.wow-actions svg{width:17px;flex:none;fill:none;stroke:currentColor;stroke-width:2}
+@media(hover:hover){.wow-intro .wow-actions .btn:hover{background:var(--r);border-color:var(--r);color:#000}}
+@media(hover:none){.wow-intro .btn[data-luz]:hover{background:none;color:inherit}}
+.wow-intro.chau{background:#000}
+.wow-intro.chau .wow-center,.wow-intro.chau .wow-cuernos{opacity:0}
+.wow-intro.chau canvas{transition:none}
+/* Vertical: la cara arriba, entera, y la sombra con cuernos detrás del título */
+@media(max-aspect-ratio:7/5){
+  .wow-intro canvas{height:min(60dvh,112vw)}
+  .wow-intro.foto{background-size:auto min(60dvh,112vw);background-position:left top}
+  .wow-center{left:50%;top:calc(min(60dvh,112vw) + (100dvh - min(60dvh,112vw))*.56)}
+  .wow-title{font-size:min(23vw,11dvh)}
+  .wow-cuernos{
+    display:block;position:absolute;left:50%;top:calc(min(60dvh,112vw) + 2dvh);width:min(108vw,70dvh);aspect-ratio:1/.95;transform:translateX(-50%);
+    background:#b06a00;opacity:.55;transition:opacity .3s,background-color .3s;-webkit-mask:url("assets/img/zelly/cuernos.webp") top/100% auto no-repeat;mask:url("assets/img/zelly/cuernos.webp") top/100% auto no-repeat;
+  }
+  .wow-intro.noche{background-color:#7a0d0a}
+  .wow-intro.noche .wow-cuernos{background:#0c0203;opacity:1}
+  .wow-intro.chau{background-color:#000}
+  .wow-intro.chau .wow-cuernos{opacity:0}
+}
+/* Tablet acostada: más cara y menos panel */
+@media(min-aspect-ratio:1/1) and (max-aspect-ratio:7/5){
+  .wow-intro canvas{height:70dvh}
+  .wow-center{top:85.5dvh;gap:14px}
+  .wow-title{font-size:9dvh}
+  .wow-cuernos{top:70dvh}
+}
+@media(min-aspect-ratio:7/5) and (max-aspect-ratio:8/5){
+  .wow-center{left:84.5%}
+  .wow-title{font-size:8.6vw}
+  .wow-actions{flex-direction:column}
+}
+@media(max-height:480px) and (min-aspect-ratio:8/5){.wow-actions .btn{min-height:44px;min-width:118px;padding:10px 14px}}
+
+/* Escenas con dos fotos iguales: de día y de noche. Cambia solo la luz. */
+.dn{height:290svh;background:#000}
+.dn picture,.dn img{position:absolute;inset:0;width:100%;height:100%}
+.dn img{object-fit:cover}
+.dn .n{opacity:0}
+.dn .t{position:absolute;left:var(--pad);right:var(--pad);margin:0;transition:opacity .25s}
+.dn .t2{opacity:0;text-wrap:balance}
+/* A · la góndola: la luz se corta de golpe */
+.gondola .t{top:clamp(96px,15svh,170px);text-align:center;font-size:clamp(46px,7.4vw,132px)}
+.gondola .t1{color:#000}
+.gondola .t2{top:clamp(96px,17svh,190px);left:auto;width:min-content;min-width:24vw;text-align:left;font-size:clamp(38px,5vw,92px);color:var(--w)}
+.nav:not(.solid){color:#000}
+.gondola.off .n{opacity:1;animation:corte .55s steps(1)}
+@keyframes corte{0%{opacity:0}12%{opacity:1}22%{opacity:0}40%{opacity:1}52%{opacity:.25}62%{opacity:1}}
+.gondola.off .t1{opacity:0}.gondola.off .t2{opacity:1;transition-delay:.7s}
+/* B · el local: anochece de a poco */
+.local picture{top:64px;height:calc(100% - 64px)}
+.local img{object-position:50% 0}
+.local .stage::after{content:"";position:absolute;inset:auto 0 0;height:46%;background:linear-gradient(transparent,#000d)}
+.local .t{z-index:1;bottom:clamp(34px,7svh,80px);font-size:clamp(46px,8vw,140px);color:var(--w)}
+@media(min-aspect-ratio:1/1){.local .t2{left:auto;right:8vw;width:27vw;font-size:clamp(28px,4.9vw,90px);text-wrap:wrap}}
+/* C · lo que ya pasó */
+.mundo{padding:clamp(80px,11vw,170px) var(--pad);background:var(--r);color:#000}
+.mundo h2{font-size:clamp(64px,12vw,210px);letter-spacing:-.035em}
+.mundo .fila{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.86fr) minmax(0,1fr);gap:clamp(24px,4vw,70px);align-items:start;margin-top:clamp(40px,6vw,90px)}
+.mundo .frame{border-color:#000;background:#000}
+.mundo .frame img{height:auto}
+.mundo ol{list-style:none;margin:0;padding:0}
+.mundo li{border-top:2px solid #000;padding:16px 0 24px}
+.mundo li b{display:block;font:400 clamp(26px,2.3vw,40px)/1 var(--dd);text-transform:uppercase;margin:6px 0 8px}
+.mundo li p{margin:0;font-size:17px;line-height:1.35}
+.mundo .btn{border-color:#000;color:#000}
+.mundo .btn.k{background:#000;color:var(--w)}
+.mundo .btn:hover{background:var(--w);border-color:var(--w);color:#000}
+.mundo .row{margin-top:clamp(34px,4vw,60px)}
+.mundo .btn img{filter:none}
+@media(max-width:860px){
+  .mundo .fila{grid-template-columns:minmax(0,1fr)}
+  .mundo ol{order:-1}
+}
+@media(max-aspect-ratio:1/1){
+  .gondola .t2{top:auto;bottom:clamp(20px,3.4svh,44px);left:var(--pad);width:auto;text-align:center;font-size:clamp(40px,8vw,90px)}
+  .local picture{height:66svh}
+  .local img{object-position:51.5% 0}
+}
+</style>
+</head>
+<body>
+<section class="wow-intro" role="dialog" aria-modal="true" aria-label="Zelly World" hidden>
+  <canvas aria-hidden="true"></canvas>
+  <i class="wow-cuernos" aria-hidden="true"></i>
+  <div class="wow-center">
+    <button class="wow-title" data-initial-focus type="button" aria-label="Zelly World · Entrar"><span>zelly<b>world</b></span></button>
+    <div class="wow-actions">
+      <button class="btn" type="button">Entrar <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h19m-8-8 8 8-8 8"/></svg></button>
+      <button class="btn" type="button" data-luz>Apagar la luz</button>
+    </div>
+  </div>
+</section>
+<script>
+  // La introducción aparece cada vez que se entra a Zelly World, salvo al volver con "atrás" o con un enlace a una parte.
+  try { sessionStorage.removeItem('rw-nav'); } catch {}
+  if (!location.hash && performance.getEntriesByType('navigation')[0]?.type !== 'back_forward') {
+    document.querySelector('.wow-intro').hidden = false;
+    document.querySelector('meta[name="theme-color"]').content = '#ffc400';
+    import('./assets/js/zelly-intro.js');
+  }
+</script>
+
+<main id="main">
+<h1 class="sr">Zelly World</h1>
+
+<section class="scene dn gondola" data-scene="gondola" aria-label="La góndola">
+  <div class="stage">
+    <picture class="dia"><source media="(max-aspect-ratio:1/1)" srcset="assets/img/zelly/gondola-dia-v.jpg"><img src="assets/img/zelly/gondola-dia.jpg" alt="Una fila de cajas de juguete amarillas, todas con Zelly adentro"></picture>
+    <picture class="n"><source media="(max-aspect-ratio:1/1)" srcset="assets/img/zelly/gondola-noche-v.jpg"><img src="assets/img/zelly/gondola-noche.jpg" alt="De noche las cajas están vacías: en la del medio está Zell y atrás miran los ojos gigantes de Zelly"></picture>
+    <p class="t t1 d">acá no pasó nada.</p>
+    <p class="t t2 g">¿y ahora quién está en la caja?</p>
+  </div>
+</section>
+
+<section class="scene dn local" data-scene="local" aria-label="El local">
+  <div class="stage">
+    <picture class="dia"><img src="assets/img/zelly/local-dia.jpg" alt="El local ZELLY con la persiana baja" loading="lazy"></picture>
+    <picture class="n"><img src="assets/img/zelly/local-noche.jpg" alt="La persiana arriba y la cara gigante de Zelly llenando el local" loading="lazy"></picture>
+    <p class="t t1 d">cerrado.</p>
+    <p class="t t2 g">pasá, estoy adentro.</p>
+  </div>
+</section>
+
+<section class="mundo" aria-labelledby="t-mundo">
+  <h2 class="d" id="t-mundo" data-in>zelly<br>anda suelto.</h2>
+  <div class="fila">
+    <div class="frame" data-in><img src="assets/img/afiche-tour.jpg" alt="Afiche del Zelly Tour" loading="lazy" width="1536" height="1920"></div>
+    <ol>
+      <li data-in><span class="px">2026</span><b>su propio disco</b><p>El EP «zelly», donde el alter ego toma el control.</p></li>
+      <li data-in><span class="px">marzo 2026</span><b>gigante en el lolla</b><p>Aparece en Lollapalooza Argentina como un inflable enorme.</p></li>
+      <li data-in><span class="px">marzo y abril 2026</span><b>de gira</b><p>Zelly Tour por España: Murcia, Madrid, Valencia y Barcelona.</p></li>
+      <li data-in><span class="px">12.09.2026</span><b>el malvinas</b><p>En el afiche del primer estadio, el que está en la caja es Zell.</p></li>
+    </ol>
+    <div class="frame" data-in><img src="assets/img/afiche-malvinas.jpg" alt="Afiche del Estadio Malvinas Argentinas: Zelly sostiene una caja con Zell adentro" loading="lazy" width="1218" height="1134"></div>
+  </div>
+  <div class="row">
+    <button class="btn k" data-yt="sip_Ha5naQs">ver «cooL»</button>
+    <button class="btn k" data-yt="fuY6fQbxibc">ver «el infierno en persona»</button>
+    <a class="btn" href="https://music.apple.com/ar/album/zelly-ep/1885881754" target="_blank" rel="noopener"><img width="17" height="17" src="assets/logos/applemusic.svg" alt="">escuchar el EP</a>
+  </div>
+</section>
+</main>
+
+<script src="assets/js/rw.js"></script>
+<script>
+(() => {
+  const $ = (s, r) => r.querySelector(s), quieto = RW.motion;
+  // De día hasta la mitad; después se corta la luz.
+  RW.scene('gondola', (el, p) => el.classList.toggle('off', p > .42));
+  RW.scene('local', (el, p) => {
+    const k = quieto.matches ? +(p > .42) : Math.min(1, Math.max(0, (p - .15) / .45));
+    $('.n', el).style.opacity = k;
+    $('.t1', el).style.opacity = k < .3 ? 1 : 0;
+    $('.t2', el).style.opacity = k > .85 ? 1 : 0;
+  });
+})();
+</script>
+</body>
+</html>

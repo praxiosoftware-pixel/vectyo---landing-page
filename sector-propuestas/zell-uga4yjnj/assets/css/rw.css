@@ -50,6 +50,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .brand img{width:36px;transform:rotate(-13deg)}
 .nav nav{position:absolute;left:50%;transform:translateX(-50%);gap:clamp(26px,3.2vw,66px)}
 .nav nav a,#menuBtn,.menu .close{font:600 12px/1 var(--d);letter-spacing:.09em;text-transform:uppercase;padding:16px 0}
+.nav nav a{white-space:nowrap}
+@media(max-width:1100px){.nav nav{gap:22px}}
 .nav nav a:hover,.nav nav a[aria-current],#menuBtn:hover,.mfoot a:hover{color:var(--r)}
 .nav [data-count]::after{content:attr(data-count)}
 #menuBtn{gap:13px}
