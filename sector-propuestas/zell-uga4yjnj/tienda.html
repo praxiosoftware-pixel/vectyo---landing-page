@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tienda · ZELL</title>
+<meta name="description" content="Tienda de muestra del universo realwowstar.">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#000000">
+<link rel="preload" href="assets/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/rw.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23000'/%3E%3Cpolygon points='50,8 60,36 90,37 66,55 75,85 50,68 25,85 34,55 10,37 40,36' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+/* Catálogo */
+.drop{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px var(--pad);background:var(--r);color:#000}
+.drop .lab{display:flex;align-items:center;gap:10px}
+.drop .lab::before{content:"";width:8px;height:8px;border-radius:50%;background:#000}
+.drop b{font:400 clamp(24px,2.3vw,40px)/1 var(--dd);letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.drop a{font-size:12px;letter-spacing:.06em;text-transform:uppercase;font-weight:600}
+.drop a:hover{text-decoration:underline}
+.shop{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border-bottom:1px solid var(--line)}
+.it{position:relative;text-align:left;background:#141414;display:flex;flex-direction:column;min-width:0}
+.it .art{position:relative;width:100%;aspect-ratio:1/1.13;background:#171717;overflow:hidden}
+.it .art>div{position:absolute;inset:7% 3% 1%;display:grid;place-items:center;transition:opacity .28s,transform .54s var(--ease)}
+.it .art .bk{opacity:0;transform:scale(.96)}
+@media(hover:hover){
+ .it:hover .art .bk{opacity:1;transform:none}
+ .it:hover .art .fr.hb{opacity:0;transform:scale(1.04)}
+ .it:hover .art .fr:not(.hb){transform:scale(1.06)}
+}
+.it .tag{position:absolute;left:6%;top:4%;z-index:1;font-size:10px;letter-spacing:.1em}
+.it .tag::before{content:"";display:inline-block;width:6px;height:6px;margin-right:7px;background:var(--r);vertical-align:1px}
+.it .meta{width:100%;padding:18px 6% 22px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:7px}
+.it .meta b{font:400 clamp(21px,1.75vw,36px)/1.12 var(--dd);letter-spacing:-.015em;text-transform:uppercase;overflow-wrap:anywhere}
+.it .meta span{font-size:16px;color:#aaa}
+.it .meta::after{content:"↗";font:24px Arial;grid-column:2;grid-row:1/3;transition:transform .3s var(--ease)}
+.it:is(:hover,:focus-visible) .meta::after{transform:translate(2px,-2px);color:var(--r)}
+.it:focus-visible{z-index:1}
+/* Un solo archivo para las seis vistas. La tinta conserva la textura de la tela. */
+.garment{display:block;width:100%;aspect-ratio:1;position:relative;isolation:isolate;background:url(assets/img/prendas.webp) var(--col) var(--side)/300% 200% no-repeat;mask-image:linear-gradient(to bottom,transparent,#000 4%,#000 95%,transparent)}
+.garment svg{position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:screen;opacity:.96}
+.garment.ivory svg{mix-blend-mode:multiply}
+.garment::after{content:"";position:absolute;inset:0;background:inherit;mix-blend-mode:multiply;filter:brightness(7);opacity:.29}
+.garment.ivory::after{filter:none;opacity:.2}
+.doll{position:relative;width:54%;aspect-ratio:3/4.3;padding:5% 4% 2%;background:linear-gradient(118deg,#1e1e1e,#050505);transform:perspective(750px) rotateY(-15deg) rotateZ(3deg);border:1px solid #fff3;box-shadow:4px 15px 26px #0009}
+.doll::before{content:"";position:absolute;inset:-1px 100% -1px -10%;background:linear-gradient(90deg,#650000,var(--r));transform-origin:right;transform:skewY(-25deg)}
+.doll .win{position:absolute;inset:6% 8% 19%;overflow:hidden;border:1px solid #aaa6}
+.doll .win img{width:100%;height:100%;object-fit:cover;object-position:77% center}
+.doll .win::after,.poster::after,.vinyl::after{content:"";position:absolute;inset:0;background:linear-gradient(123deg,#fff2,transparent 27%,#fff3 30%,transparent 42%,#fff1 77%,transparent)}
+.doll b{position:absolute;inset:auto 0 4%;color:var(--r);text-align:center;font:400 clamp(20px,2.4vw,54px)/1 var(--goth)}
+.vinyl{position:relative;width:90%;aspect-ratio:1.35;transform:rotate(-7deg);filter:drop-shadow(3px 12px 12px #0008)}
+.vinyl .rec{position:absolute;right:0;top:1%;height:98%;aspect-ratio:1;border-radius:50%;background:repeating-radial-gradient(#0005 0 1px,#fff1 1px 1.8px),conic-gradient(#000,#444,#000 25%,#171717 35%,#000,#555,#000 72%,#222,#000);box-shadow:0 0 0 1px #000}
+.vinyl .rec::after{content:"";position:absolute;inset:34%;border-radius:50%;background:var(--r)}
+.vinyl img,.vinyl::after{position:absolute;left:0;width:74%;height:100%;object-fit:cover;box-shadow:2px 0 6px #0008}
+.poster{position:relative;width:66%;aspect-ratio:4/5;transform:perspective(750px) rotateY(10deg) rotate(-5deg);box-shadow:1px 2px 1px #bbb,4px 12px 16px #000a}
+.poster img{width:100%;height:100%;object-fit:cover}
+@media(max-width:950px){.shop{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){
+ .drop{flex-wrap:wrap;gap:8px 14px;padding-block:14px}
+ .drop .lab,.drop a{font-size:10px}.drop b{font-size:22px}.drop a{width:100%}
+ .it .art{aspect-ratio:1/1.23}.it .art>div{inset:12% 2% 0}
+ .it .meta{padding:12px;gap:6px}.it .meta b{font-size:clamp(16px,4.5vw,22px)}.it .meta span{font-size:15px}
+ .it .meta::after{font-size:17px;grid-row:2}.it .meta b{grid-column:1/-1}.it .tag{font-size:9px}
+}
+/* detalle */
+.det{position:fixed;inset:0;z-index:80;background:#000;display:none;grid-template-columns:1.2fr 1fr;overflow:auto}
+.det.open{display:grid}
+.det .pic{position:relative;min-height:100svh;display:grid;place-items:center;border-right:1px solid var(--line);background:#171717}
+.det #dpic{aspect-ratio:1;display:grid;place-items:center}
+.det .pic svg{width:100%;height:100%}
+.det .tabs{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);display:flex;gap:8px}
+.det .info{padding:90px clamp(20px,4vw,60px) 50px;display:flex;flex-direction:column;gap:22px}
+.det h2{font-size:clamp(54px,6vw,100px)}
+.det p{font-size:18px;line-height:1.4;margin:0;max-width:38ch}
+.sz{display:flex;gap:8px}
+.sz button,.det .tabs button{min-width:48px;padding:10px 12px;border:1px solid var(--line);background:none;color:var(--w);font:400 18px var(--px);text-transform:uppercase;cursor:pointer}
+.sz button[aria-pressed="true"],.det .tabs button[aria-pressed="true"]{background:var(--w);color:#000;border-color:var(--w)}
+.det .x{position:fixed;top:18px;right:clamp(20px,3vw,40px);z-index:2}
+.det .price{font:400 20px var(--px);color:var(--mute);text-transform:uppercase}
+@media (max-width:900px){.shop{grid-template-columns:repeat(2,1fr)}.det{grid-template-columns:1fr;grid-template-rows:max-content max-content}.det .pic{border-right:0;border-bottom:1px solid var(--line)}.det .info{padding-top:30px}}
+
+.det h2{font-size:min(5.3vw,85px);overflow-wrap:anywhere}
+.det #dpic{width:min(94%,720px,74svh);min-width:0;min-height:0;grid-template:100% / 100%}
+.det #dpic>div{animation:entrada .32s var(--ease)}
+.det .doll b{font-size:clamp(26px,4.5vw,64px)}
+.det .info{animation:entrada .36s var(--ease)}
+.det .tabs{z-index:1}.det .tabs button{background:#000}
+.det .tabs button[aria-pressed="true"]{background:var(--w)}
+.det .x{background:#000;color:var(--w)}
+.det .pic{padding:70px 0 96px}
+.det .info{justify-content:center}
+@media(max-width:900px){.det h2{font-size:10vw}.det .pic{min-height:0}.det #dpic{width:min(94vw,420px)}}
+
+</style>
+</head>
+<body>
+<main id="main">
+  <header class="head tienda-head">
+    <h1 class="d">tienda</h1>
+    <span class="px mute">colección realwowstar · muestra</span>
+  </header>
+  <div class="drop"><span class="lab">próximo drop · demo</span><b id="cd">--:--:--:--</b><a href="club.html">el club compra primero ↗</a></div>
+  <div class="shop" id="shop"></div>
+</main>
+
+<div class="det" id="det" role="dialog" aria-modal="true" aria-label="Producto">
+  <button class="btn x" id="detx">cerrar</button>
+  <div class="pic"><div id="dpic"></div><div class="tabs" id="dtabs"></div></div>
+  <div class="info" id="dinfo"></div>
+</div>
+
+<script src="assets/js/rw.js"></script>
+<script>
+(() => {
+  const W = '#f3f1ee', R = '#ff1f1f';
+  // Columnas de la lámina de algodón. Las coordenadas de la estampa usan el molde original.
+  function garment(fabric, side, print) {
+    const col = {black:0,hood:50,ivory:100}[fabric];
+    const transform = fabric === 'hood'
+      ? 'translate(74 20) scale(.91)'
+      : 'translate(' + (fabric==='ivory' ? 61 : 76) + (side==='front'?' 39)':' 2)')+' scale(.94)';
+    return `<div class="garment ${fabric}" aria-hidden="true" style="--col:${col}%;--side:${side==='front'?0:100}%">
+      <svg viewBox="0 0 512 512"><g transform="${transform}">${print}</g></svg>
+    </div>`;
+  }
+  const star = (cx, cy, r, attrs) => { const p = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .42 : r; p.push((cx + rr * Math.cos(a)).toFixed(1) + ',' + (cy + rr * Math.sin(a)).toFixed(1)); } return `<polygon points="${p.join(' ')}" ${attrs}/>`; };
+  const T = (x, y, s, f, txt, extra = '') => `<text x="${x}" y="${y}" text-anchor="middle" font-family="${f}" font-size="${s}" ${extra}>${txt}</text>`;
+  const P = [
+    {n:'remera «realwowstar»', d:'Algodón pesado negro. La estrella cromada al frente y la gira 2026 en la espalda.', tag:'drop 01',
+      f: garment('black', 'front', '<image href="assets/img/chrome.webp" x="112" y="90" width="176" height="176" transform="rotate(12 200 178)"/><image href="assets/img/sign.svg" x="73" y="226" width="254" height="72" transform="rotate(-10 200 262)"/>'),
+      b: garment('black', 'back', T(200, 150, 70, 'Anton', 'ZELL', `fill="${W}"`) + T(200, 182, 18, 'VT323', 'ZELLY TOUR 2026', `fill="${R}" letter-spacing="2"`) + ['27.03 MURCIA','28.03 MADRID','29.03 VALENCIA','01.04 BARCELONA','12.09 MALVINAS','06.11 SANTIAGO','14.11 CDMX','19.11 MONTEVIDEO','28.11 CORDOBA'].map((t, i) => T(200, 214 + i * 22, 18, 'VT323', t, `fill="${W}" opacity=".85" letter-spacing="1"`)).join(''))},
+    {n:'buzo «zelly»', d:'Buzo con capucha, negro. Zelly en gótica al frente, los ojos del muñeco en la espalda.', tag:'edición limitada',
+      f: garment('hood', 'front', T(200, 252, 100, 'Pirata One', 'zelly', `fill="${R}"`) + T(200, 284, 18, 'VT323', 'NO FUI YO', `fill="${W}" letter-spacing="4"`)),
+      b: garment('hood', 'back', `<circle cx="160" cy="220" r="44" fill="${W}"/><circle cx="240" cy="220" r="44" fill="${W}"/><circle cx="170" cy="226" r="18" fill="#0b0b0b"/><circle cx="250" cy="226" r="18" fill="#0b0b0b"/><circle cx="164" cy="220" r="5" fill="#fff"/><circle cx="244" cy="220" r="5" fill="#fff"/>` + T(200, 320, 56, 'Pirata One', 'fue zelly.', `fill="${R}"`))},
+    {n:'remera «wowstar»', d:'Blanco hueso. La estrella roja de WOWSTAR, bordada.', tag:'drop 01',
+      f: garment('ivory', 'front', star(200, 180, 62, `fill="none" stroke="${R}" stroke-width="6"`) + T(200, 296, 42, 'Anton', 'WOWSTAR', `fill="#0b0b0b" letter-spacing="2"`)),
+      b: garment('ivory', 'back', T(200, 150, 18, 'VT323', 'REAL WOWSTAR · 2023', `fill="#0b0b0b" letter-spacing="2"`))},
+    {n:'remera «12.09»', d:'Negra. La noche del Malvinas, para el que estuvo.', tag:'recuerdo',
+      f: garment('black', 'front', `<image href="assets/img/malvinas-multitud.jpg" x="118" y="106" width="164" height="160" preserveAspectRatio="xMidYMid slice" style="filter:grayscale(1)"/>` + T(200, 318, 62, 'Anton', '12.09', `fill="${W}"`) + T(200, 344, 16, 'VT323', 'ESTADIO MALVINAS ARGENTINAS', `fill="${R}" letter-spacing="1"`)),
+      b: garment('black', 'back', T(200, 170, 110, 'Anton', '+50', `fill="${W}"`) + T(200, 200, 18, 'VT323', 'CANCIONES · UNA NOCHE', `fill="${W}" opacity=".8" letter-spacing="2"`))},
+    {n:'remera «una semana en un día»', d:'Negra. Un celular grabando, al frente. La frase, en la espalda.', tag:'drop 02',
+      f: garment('black', 'front', `<rect x="160" y="110" width="80" height="160" rx="14" fill="none" stroke="${W}" stroke-width="4"/>` + T(200, 142, 16, 'VT323', '● REC', `fill="${R}"`) + `<image href="assets/img/multitud-calle.jpg" x="166" y="150" width="68" height="112" preserveAspectRatio="xMidYMid slice"/>`),
+      b: garment('black', 'back', T(200, 170, 52, 'Anton', 'UNA SEMANA', `fill="${W}"`) + T(200, 222, 52, 'Anton', 'EN UN DÍA.', `fill="${R}"`))},
+    {n:'muñeco zelly', d:'Figura de colección en su caja. Edición numerada.', tag:'solo club',
+      f: `<div class="doll"><div class="win"><img src="assets/img/zelly-muneco.jpg" alt=""></div><b>zelly</b></div>`},
+    {n:'vinilo «zelly»', d:'El EP en vinilo, con la tapa en gran formato.', tag:'preventa',
+      f: `<div class="vinyl"><div class="rec"></div><img src="assets/img/tapas/zelly.jpg" alt=""></div>`},
+    {n:'afiche del tour', d:'El afiche oficial del Zelly Tour, firmado.', tag:'últimos',
+      f: `<div class="poster"><img src="assets/img/afiche-tour.jpg" alt=""></div>`},
+  ];
+  const shop = document.getElementById('shop');
+  shop.innerHTML = P.map((p, i) => `<button class="it" data-i="${i}" aria-label="${p.n}"><div class="art"><span class="tag lab">${p.tag}</span><div class="fr${p.b ? ' hb' : ''}">${p.f}</div>${p.b ? `<div class="bk">${p.b}</div>` : ''}</div><div class="meta"><b>${p.n}</b><span class="px">precio a definir</span></div></button>`).join('');
+
+  const det = document.getElementById('det'), dpic = document.getElementById('dpic'), dtabs = document.getElementById('dtabs'), dinfo = document.getElementById('dinfo');
+  const show = (p, side) => { dpic.innerHTML = side === 'b' ? p.b : p.f; dtabs.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === side)); };
+  const open = p => {
+    dtabs.innerHTML = p.b ? `<button data-s="f">frente</button><button data-s="b">espalda</button>` : '';
+    dtabs.onclick = e => { const b = e.target.closest('button'); if (b) show(p, b.dataset.s); };
+    show(p, 'f');
+    const wear = p.b;
+    dinfo.innerHTML = `<span class="px red">${p.tag}</span><h2 class="d">${p.n}</h2><p>${p.d}</p>
+      ${wear ? `<div class="sz" role="group" aria-label="Talle">${['s','m','l','xl'].map((s, i) => `<button aria-pressed="${i === 1}">${s}</button>`).join('')}</div>` : '<span class="px mute">talle único</span>'}
+      <span class="price">precio a definir con el equipo</span>
+      <div class="row"><button class="btn r" data-add="${p.n}">agregar</button></div>
+      <p style="font-size:13px;color:var(--mute)">Tienda de muestra: no cobra ni guarda nada. Los diseños son una propuesta de Vectyo, no merch oficial.</p>`;
+    dinfo.querySelectorAll('.sz').forEach(g => g.onclick = e => { const b = e.target.closest('button'); if (b) g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+    RW.open(det);
+  };
+  shop.addEventListener('click', e => { const b = e.target.closest('.it'); if (b) open(P[+b.dataset.i]); });
+  document.getElementById('detx').onclick = RW.close;
+
+  // Simulación sin persistencia.
+  const end = Date.now() + 6 * 864e5 + 7 * 36e5;
+  const pad = x => String(x).padStart(2, '0'), cd = document.getElementById('cd');
+  const tick = () => { const t = Math.max(0, end - Date.now()) / 1000; cd.textContent = `${pad(t / 86400 | 0)}:${pad(t % 86400 / 3600 | 0)}:${pad(t % 3600 / 60 | 0)}:${pad(t % 60 | 0)}`; };
+  tick(); setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>

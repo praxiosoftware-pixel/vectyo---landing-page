@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fechas · ZELL</title>
+<meta name="description" content="Las fechas de Zell en 2026 y lo que viene.">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#000000">
+<link rel="preload" href="assets/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/rw.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23000'/%3E%3Cpolygon points='50,8 60,36 90,37 66,55 75,85 50,68 25,85 34,55 10,37 40,36' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+.year{display:flex;align-items:center;gap:14px;padding:26px var(--pad) 10px}
+.year .d{font-size:clamp(34px,4vw,60px)}
+.year::after{content:"";flex:1;height:1px;background:var(--line)}
+.list{list-style:none;margin:0;padding:0}
+.ev{display:grid;grid-template-columns:minmax(150px,1.05fr) 1.4fr 1.2fr auto;align-items:center;gap:18px;padding:14px var(--pad);border-bottom:1px solid var(--line);position:relative;transition:background .25s,color .25s}
+.ev .dt{font:400 clamp(56px,7.4vw,120px)/.9 var(--dd)}
+.ev .city{font:400 clamp(30px,3.4vw,54px)/.95 var(--dd);text-transform:uppercase}
+.ev .venue{font-size:16px;line-height:1.3}
+.ev .venue small{display:block;color:var(--mute);font-size:13px;margin-top:4px}
+.ev .st{font:400 18px var(--px);text-transform:uppercase;color:var(--mute);text-align:right;white-space:nowrap}
+.ev.past .dt,.ev.past .city{color:transparent;-webkit-text-stroke:1px #6d6a68}
+.ev:hover{background:var(--r);color:#000}
+.ev:hover .dt,.ev:hover .city{color:#000;-webkit-text-stroke:0}
+.ev:hover .st,.ev:hover .venue small{color:#000}
+.ev.big .st{color:var(--r)}
+.peek{position:fixed;z-index:70;width:min(240px,28vw);aspect-ratio:4/5;pointer-events:none;opacity:0;transform:translate(-50%,-50%) rotate(-4deg) scale(.9);transition:opacity .2s,transform .3s var(--ease);border:2px solid #000;background:#000}
+.peek img{width:100%;height:100%;object-fit:cover}
+.peek.on{opacity:1;transform:translate(-50%,-50%) rotate(-4deg) scale(1)}
+.next{padding:clamp(70px,10vw,140px) var(--pad);text-align:center;border-bottom:1px solid var(--line);position:relative;overflow:hidden}
+.next .ghost{display:grid;gap:8px;margin:0 auto 40px;max-width:900px;filter:blur(9px);opacity:.3;user-select:none}
+.next .ghost span{font:400 clamp(40px,6vw,90px)/1 var(--dd);text-transform:uppercase}
+.next .msg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:0 var(--pad)}
+.next .msg .d{font-size:clamp(60px,10vw,170px)}
+.note{padding:22px var(--pad);color:var(--mute);font-size:13px;max-width:80ch}
+@media (max-width:760px){
+  .ev{grid-template-columns:auto 1fr;gap:4px 14px}
+  .ev .dt{font-size:52px;grid-row:span 2}
+  .ev .venue{grid-column:2}
+  .ev .st{grid-column:1/-1;text-align:left;font-size:16px}
+  .peek{display:none}
+}
+
+.ev{grid-template-columns:1.1fr 1.35fr 1fr auto;padding-block:22px}
+.ev.past .city{color:var(--w);-webkit-text-stroke:0}
+.ev .dt{font-size:5.8vw}.ev.past .dt{-webkit-text-stroke-color:var(--mute)}
+.ev .city{line-height:1.03}
+.ev:hover .city,.ev.big:hover .st,.ev:hover .st{color:black}
+.ev button{padding:14px 0}
+.ev button::after{content:"";position:absolute;inset:0}
+.ev button:focus-visible::after{outline:2px solid var(--r);outline-offset:-2px}
+.peek{left:0;top:0;transition:opacity .18s;transform:translate(-50%,-50%) rotate(-4deg)}
+dialog{background:#000;color:var(--w);padding:0;border:0;max-width:90vw}
+dialog::backdrop{background:#000d}
+dialog img{max-height:70svh;max-width:90vw;object-fit:contain}
+dialog .lab{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:4px}
+dialog button{padding:12px}
+@media(max-width:760px){
+ .ev{grid-template-columns:28% 1fr;gap:6px 16px}
+ .ev .dt{font-size:8.1vw}.ev .city{font-size:7vw}
+ .ev .st{grid-column:2;padding:4px 0}.ev .venue{font-size:15px}
+ .next .msg .d{font-size:15vw}.next{min-height:360px}
+}
+@media(hover:none),(prefers-reduced-motion:reduce){.peek{display:none}}
+</style>
+</head>
+<body>
+<main id="main">
+  <header class="head fechas-head">
+    <h1 class="d">fechas</h1>
+    <span class="px mute" id="hoy"></span>
+  </header>
+
+  <div class="year"><span class="d">2026</span><span class="px mute">zelly tour</span></div>
+  <ol class="list" id="list"></ol>
+
+  <section class="next" aria-labelledby="t-next">
+    <div class="ghost" aria-hidden="true"><span>03.2027 · ███████</span><span>04.2027 · ████ ██████</span><span>05.2027 · ███████████</span></div>
+    <div class="msg">
+      <span class="px red">próximas fechas</span>
+      <h2 class="d" id="t-next">todavía<br>en secreto.</h2>
+      <a class="btn r" href="club.html">enterate primero</a>
+    </div>
+  </section>
+  <p class="note">Fechas tomadas de notas de prensa y afiches oficiales de 2026. En el sitio real, cada show lleva su botón de entradas y lo actualiza el equipo.</p>
+</main>
+<dialog id="poster"><div class="lab"><span></span><button class="lab">cerrar ×</button></div><img alt=""></dialog>
+<div class="peek" id="peek" aria-hidden="true"><img alt=""></div>
+
+<script src="assets/js/rw.js"></script>
+<script>
+(() => {
+  const E = [
+    ['03.2026','Buenos Aires','Lollapalooza Argentina','el muñeco Zelly como inflable gigante','envivo-verde'],
+    ['27.03','Murcia','Garage Club','zelly tour · España','afiche-tour'],
+    ['28.03','Madrid','Riverland Fabrik','zelly tour · España','afiche-tour'],
+    ['29.03','Valencia','Sala Jerusalem','zelly tour · España','afiche-tour'],
+    ['01.04','Barcelona','Razzmatazz 2','zelly tour · España','afiche-tour'],
+    ['23.08','Asturias','Riverland Festival','zelly tour · España','festival-espalda'],
+    ['12.09','Buenos Aires','Estadio Malvinas Argentinas','su primer estadio · más de 50 canciones','afiche-malvinas', 1],
+    ['06.11','Santiago','Sala Metrónomo','Chile','iceberg-escenario'],
+    ['14.11','Ciudad de México','House of Vans','México','afiche-mexico'],
+    ['19.11','Montevideo','Sala del Museo','Uruguay','envivo-rojo'],
+    ['28.11','Córdoba','Club Paraguay','Argentina','afiche-cordoba'],
+    ['12.2026','Tigre','Parque de diversiones','500 fans · estreno en vivo de higher','higher-neon'],
+  ];
+  document.getElementById('list').innerHTML = E.map(([dt, c, v, s, img, big]) => `
+    <li class="ev past${big ? ' big' : ''}" data-img="${img}">
+      <span class="dt">${dt}</span><span class="city">${c}</span>
+      <span class="venue">${v}<small>${s}</small></span>
+      <button class="st" aria-label="Ver imagen de ${c}, ${dt}">${big ? '★ ' : ''}ver ${img.startsWith('afiche')?'afiche':'foto'} ↗</button>
+    </li>`).join('');
+  document.getElementById('hoy').textContent = 'hoy · ' + RW.baTime().str.split(' ')[0];
+  const peek = document.getElementById('peek'), im = peek.querySelector('img');
+  const dialog = document.getElementById('poster');
+  dialog.oncancel = () => document.documentElement.classList.remove('locked');
+  dialog.querySelector('button').onclick = () => dialog.close();
+  dialog.onclose = () => { dialog.inert = true; document.documentElement.classList.remove('locked'); };
+  document.querySelectorAll('.ev').forEach(li => {
+    const src = 'assets/img/'+li.dataset.img+'.jpg';
+    li.querySelector('button').onclick = () => {
+      dialog.querySelector('span').textContent = li.querySelector('.city').textContent+' · '+li.querySelector('.dt').textContent;
+      dialog.querySelector('img').src = src;
+      dialog.querySelector('img').alt = li.querySelector('.venue').firstChild.textContent;
+      peek.classList.remove('on');
+      dialog.inert = false;
+      document.documentElement.classList.add('locked');
+      dialog.showModal();
+    };
+    li.onpointermove = e => {
+      if(e.pointerType!=='mouse' || RW.motion.matches) return;
+      if(im.getAttribute('src')!==src) im.src = src;
+      peek.style.translate = Math.min(innerWidth-140,Math.max(140,e.clientX))+'px '+Math.min(innerHeight-160,Math.max(160,e.clientY))+'px';
+      peek.classList.add('on');
+    };
+    li.onpointerleave = () => peek.classList.remove('on');
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Música · ZELL</title>
+<meta name="description" content="Toda la música de Zell, de Synthetic a zelly.">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#000000">
+<link rel="preload" href="assets/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/rw.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23000'/%3E%3Cpolygon points='50,8 60,36 90,37 66,55 75,85 50,68 25,85 34,55 10,37 40,36' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+.now{display:grid;grid-template-columns:1.1fr 1fr;gap:clamp(20px,4vw,60px);align-items:end;padding:clamp(40px,6vw,80px) var(--pad);border-bottom:1px solid var(--line)}
+.now .frame{aspect-ratio:1}
+.now h2{font-size:clamp(90px,16vw,260px);text-transform:lowercase;padding-top:.1em}
+.now .txt{margin:18px 0 26px}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:1px;background:var(--line);border-bottom:1px solid var(--line)}
+.cv{position:relative;display:block;aspect-ratio:1;background:#000;overflow:hidden;cursor:pointer;border:0;padding:0;color:inherit;text-align:left;font:inherit}
+.cv img{width:100%;height:100%;object-fit:cover;transition:transform .7s var(--ease),filter .4s}
+.cv .info{position:absolute;inset:auto 0 0 0;padding:12px;display:flex;justify-content:space-between;align-items:flex-end;gap:8px;background:linear-gradient(transparent,rgba(0,0,0,.85));opacity:0;transform:translateY(8px);transition:.35s var(--ease)}
+.cv .info b{font:400 clamp(22px,2.2vw,34px)/.9 var(--dd);text-transform:uppercase;font-weight:400}
+.cv .info .px{font-size:16px;color:var(--r)}
+.cv:hover img,.cv:focus-visible img{transform:scale(1.06);filter:brightness(.7)}
+.cv:hover .info,.cv:focus-visible .info{opacity:1;transform:none}
+.cv.single::after{content:"single";position:absolute;top:10px;left:10px;font:400 15px var(--px);text-transform:uppercase;background:var(--r);color:#000;padding:1px 6px}
+.legend{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:16px var(--pad)}
+.cols{padding:clamp(60px,8vw,110px) 0;overflow:hidden;border-bottom:1px solid var(--line)}
+.cols .lab{padding:0 var(--pad);display:block;margin-bottom:22px}
+.mq{display:flex;width:max-content;animation:mq 40s linear infinite}
+.mq span{font:400 clamp(60px,9vw,150px)/1 var(--dd);text-transform:uppercase;padding-right:.5em;white-space:nowrap}
+.mq span i{font:400 .32em var(--px);color:var(--r);font-style:normal;vertical-align:middle;margin-left:.2em}
+.mq span:nth-child(even){-webkit-text-stroke:1.5px var(--w);color:transparent}
+@keyframes mq{to{transform:translateX(-50%)}}
+.plat{display:flex;gap:10px;flex-wrap:wrap;padding:clamp(50px,7vw,90px) var(--pad)}
+.plat img{width:18px;height:18px}
+/* ficha */
+.sheet{position:fixed;inset:0;z-index:80;display:grid;grid-template-columns:1fr minmax(320px,560px);pointer-events:none}
+.sheet .bg{background:rgba(0,0,0,.7);opacity:0;transition:opacity .4s}
+.sheet .pn{position:relative;background:#000;border-left:2px solid var(--r);transform:translateX(100%);transition:transform .55s var(--ease);overflow:auto;padding:70px clamp(20px,3vw,40px) 40px}
+.sheet.open{pointer-events:auto}.sheet.open .bg{opacity:1}.sheet.open .pn{transform:none}
+.sheet .x{position:absolute;top:18px;right:clamp(20px,3vw,40px)}
+.pn .top{display:grid;grid-template-columns:130px 1fr;gap:18px;align-items:end}
+.pn .top img{aspect-ratio:1;object-fit:cover;width:130px}
+.pn h2{font-size:clamp(54px,6vw,90px);overflow-wrap:anywhere}
+.pn .facts{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}
+.pn .facts span{border:1px solid var(--line);padding:4px 8px;font:400 16px var(--px);text-transform:uppercase}
+.pn p.about{font-size:18px;line-height:1.35;margin:0 0 22px;max-width:40ch}
+.pn ol{list-style:none;margin:0 0 26px;padding:0;border-top:1px solid var(--line)}
+.pn li{display:flex;gap:14px;padding:10px 0;border-bottom:1px solid var(--line);font-size:17px}
+.pn li .px{color:var(--mute);font-size:18px;width:2ch}
+@media (max-width:860px){
+  .now{grid-template-columns:1fr}
+  .grid{grid-template-columns:repeat(2,1fr)}
+  .cv .info{opacity:1;transform:none}
+  .sheet{grid-template-columns:0 1fr}
+  .sheet .pn{border-left:0}
+}
+
+.now{padding-block:clamp(26px,4vw,56px);grid-template-columns:1fr 1.22fr;align-items:center;gap:6vw}
+.now .frame{width:min(100%,58svh);justify-self:center}
+.now h2{font-size:min(14vw,23svh);letter-spacing:-.035em;margin-bottom:.22em}
+.grid{grid-template-columns:repeat(4,minmax(0,1fr));background:#000}
+.grid .all{grid-column:1/-1;padding:24px;aspect-ratio:auto;display:flex;justify-content:center;align-items:center;gap:16px;background:var(--r);color:black;font-size:clamp(34px,5vw,80px)}
+.grid .all:hover{background:var(--w)}
+.cv .info{padding:20% 14px 14px;background:linear-gradient(transparent,#000d);flex-wrap:wrap}
+.cv .info b{line-height:1.04}.cv .info .px{color:var(--w)}
+.cv[role=img]{cursor:default}
+.pn h2{font-size:clamp(35px,4vw,60px)}
+.sheet .pn{overscroll-behavior:contain}
+.sheet .x{background:black;color:var(--w)}
+@media(max-width:860px){
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .now{grid-template-columns:1fr;gap:24px}.now h2{font-size:25vw}
+ .now .frame{width:min(100%,380px)}.cv .info{gap:5px;padding-inline:10px}
+ .pn .top{grid-template-columns:1fr;gap:12px}.pn .top img{width:110px}
+ .pn h2{font-size:12vw}.sheet .pn{padding-top:24px}
+}
+@media(prefers-reduced-motion:reduce){.mq{width:100%;flex-wrap:wrap;gap:8px;padding:0 var(--pad)}.mq span{font-size:26px;white-space:normal}.mq span:nth-child(n+9){display:none}}
+
+</style>
+</head>
+<body>
+<main id="main">
+  <header class="head musica-head">
+    <h1 class="d">música</h1>
+    <span class="px mute">9 proyectos · 2021 → 2026</span>
+  </header>
+
+  <section class="now" aria-labelledby="t-now">
+    <figure class="frame" style="margin:0"><img src="assets/img/tapas/higher.jpg" alt="Tapa de higher"></figure>
+    <div>
+      <span class="lab red">lo último · 01.12.2026</span>
+      <h2 class="d" id="t-now">higher</h2>
+      <p class="txt">El single nuevo. Lo estrenó en vivo frente a 500 fans en un parque de diversiones de Tigre.</p>
+      <div class="row"><a class="btn r" href="#" data-yt="bpD6RUkKkZA">ver el video</a><a class="btn" href="https://open.spotify.com/artist/0bslv0fksKPyIH3LQqHagi" target="_blank" rel="noopener">escuchar</a></div>
+    </div>
+  </section>
+
+  <div class="legend"><span class="lab mute">tocá una tapa</span><span class="lab mute">discos y singles</span></div>
+  <div class="grid" id="grid"></div>
+
+  <section class="cols" aria-label="Colaboraciones">
+    <span class="lab mute">con</span>
+    <div class="mq" id="mq"></div>
+  </section>
+
+  <div class="plat" id="plat"></div>
+</main>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Detalle del disco">
+  <div class="bg" data-close></div>
+  <div class="pn"><button class="btn x" data-close>cerrar</button><div id="pnc"></div></div>
+</div>
+
+<script src="assets/js/rw.js"></script>
+<script>
+(() => {
+  const DP = 'Dale Play Records', FR = 'Frisbi Records / Dale Play Records';
+  const ERAS = [
+    {id:'zelly',t:'zelly',y:'2026',tipo:'ep',sello:DP,yt:'R1VrwXKLEbo',apple:'https://music.apple.com/ar/album/zelly-ep/1885881754',about:'El EP donde el alter ego toma el control. Acá está «vos, yo y tu Ego», su canción favorita de toda su música.',tr:['vos, yo y tu Ego','el infierno en persona','los hombres no lloran','tan fría','jenner','cooL']},
+    {id:'pilf',t:'P.I.L.F',y:'2025',tipo:'álbum · grupo',sello:DP,yt:'Ai5g7d5VFYk',apple:'https://music.apple.com/ar/album/p-i-l-f-feat-p-i-l-f/1842877007',about:'El disco del grupo que comparte con TurroBaby, Agus y Stiffy. Él es el tranquilo.',tr:['P.I.L.F','MALVIAJAR','FUMO UNO FUMO DOS','ENTRO A LA CANCHA','YO SOY ASI','ROMANCE TE PUEDO DAR','HIT','NABO','NI ME ACUERDO','TANTA GIRA']},
+    {id:'ballin-de-verdad',t:'ballin de verdad',y:'2025',tipo:'álbum',sello:DP,yt:'SudhRKWcr8M',apple:'https://music.apple.com/ar/album/ballin-de-verdad/1825920439',about:'Quince canciones, con Tiago PZK, Bhavi, Polimá Westcoast y Salastkbron.',tr:['ballin de verdad','calvin klein','g wagon','diva :(','diamante','nanana','humo','qué pasó ayer?','rainbow','webcam','luna','vámonos','xq te enamoraste','stripper','piso 3']},
+    {id:'goat-talk',t:'GOAT TALK',y:'2024',tipo:'álbum',sello:FR,yt:'AoxwwLEqHyc',apple:'https://music.apple.com/ar/album/goat-talk/1779109693',about:'Se llama como el grupo de sus amigos. Adentro está «Starboy», que hizo en una hora en su pieza.',tr:['Zzz','iPhone','Starboy','Aura','Uber',"What's Up",'Me Da Igual','Where U At','Keep It Quiet','Bye Bye','Otra Chance','Joven Ballin','Cero Cero','Kendall']},
+    {id:'wowstar',t:'WOWSTAR',y:'2023',tipo:'álbum',sello:FR,yt:'diWhovlFzW8',apple:'https://music.apple.com/ar/album/wowstar/1798781168',about:'El más largo: dieciocho canciones. Una se llama «Real Wowstar».',tr:['Creador','Samurai','Can U Feel','Young Boy','Chrome','Recibo','Crazy','P***y Killer','Zona','Wow','París','Beyblade','Zelly 2','Lil Wayne','Real Wowstar','Super Up','Ballin','Misfits']},
+    {id:'b4wow',t:'#B4Wow',y:'2022',tipo:'mixtape',sello:FR,yt:'NWcgtRQt-vw',apple:'https://music.apple.com/ar/album/b4wow/1798779727',about:'Antes del wow. Acá están «Dahmer» y «Uzi».',tr:['All Day','Uzi','Dahmer','Bae','Cristales','247','Up']},
+    {id:'evil-season',t:'Evil Season',y:'2022',tipo:'mixtape',sello:FR,yt:'XFRz7xeab6w',apple:'https://music.apple.com/ar/album/evil-season/1798779647',about:'Siete canciones de la temporada oscura.',tr:['Eazy','Fancy','Fame','Estrés','Dont Call','Come On','Why U Sad']},
+    {id:'esoteric-world',t:'Esoteric World',y:'2021',tipo:'ep',sello:FR,yt:'8GRzOjUHJsE',apple:'https://music.apple.com/ar/album/esoteric-world-ep/1808080457',about:'La primera vez que aparece una canción llamada «Zelly».',tr:['Demora','Fast','Acido','Rackz','Zelly']},
+    {id:'synthetic',t:'Synthetic',y:'2021',tipo:'ep',sello:FR,yt:'2QFAq_q2G24',apple:'https://music.apple.com/ar/album/synthetic-ep/1833261802',about:'El primer EP después de sacarse el "Kid". Donde empieza todo.',tr:['Vlone','Fino','No Drama','Flyers','Damn','Mareado']},
+  ];
+  const SINGLES = [['wake up','wake-up','Gfy2uy8r1J8','27.08.2026'],['L.A','la','YndlsDUj3gY','03.06.2026'],['natural','natural','agw6pMnAd34','28.01.2026'],['"sos el mejor"','sos-el-mejor','4V6MbX-kiN0','17.12.2025'],['<3','corazon','92m4DEIWkxg','10.12.2025'],['starboy remix','starboy-remix','','2025'],['xq te enamoraste','xq','','2025']];
+  const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+  const g = document.getElementById('grid');
+  g.innerHTML = ERAS.map((e, i) => `<button class="cv" data-i="${i}" aria-label="${esc(e.t)}, ${e.y}"><img src="assets/img/tapas/${e.id}.jpg" alt="" loading="lazy"><span class="info"><b>${esc(e.t)}</b><span class="px">${e.y}</span></span></button>`).join('')
+    + SINGLES.map(([t, img, yt, d]) => yt
+      ? `<a href="#" data-yt="${yt}" class="cv single" aria-label="${esc(t)}, ${d}, ver video"><img src="assets/img/tapas/${img}.jpg" alt="" loading="lazy"><span class="info"><b>${esc(t)}</b><span class="px">${d}</span></span></a>`
+      : `<div class="cv single" role="img" aria-label="${esc(t)}, ${d}"><img src="assets/img/tapas/${img}.jpg" alt="" loading="lazy"><span class="info"><b>${esc(t)}</b><span class="px">${d}</span></span></div>`).join('')
+    + `<a class="cv all d" href="https://open.spotify.com/artist/0bslv0fksKPyIH3LQqHagi" target="_blank" rel="noopener">todo en spotify ↗</a>`;
+
+  const sheet = document.getElementById('sheet'), pnc = document.getElementById('pnc');
+  const open = e => {
+    pnc.innerHTML = `<div class="top"><img src="assets/img/tapas/${e.id}.jpg" alt="Tapa de ${esc(e.t)}"><div><span class="px red">${e.y}</span><h2 class="d">${esc(e.t)}</h2></div></div>
+      <div class="facts"><span>${e.tipo}</span><span>${e.tr.length} canciones</span><span>℗ ${e.sello}</span></div>
+      <p class="about">${esc(e.about)}</p>
+      <ol>${e.tr.map((t, i) => `<li><span class="px">${String(i + 1).padStart(2, '0')}</span><span>${esc(t)}</span></li>`).join('')}</ol>
+      <div class="row"><a class="btn r" href="#" data-yt="${e.yt}">ver video</a><a class="btn" href="${e.apple}" target="_blank" rel="noopener">escuchar</a></div>`;
+    sheet.querySelector('.pn').scrollTop = 0;
+    RW.open(sheet);
+  };
+  g.addEventListener('click', ev => { const b = ev.target.closest('button.cv'); if (b) open(ERAS[+b.dataset.i]); });
+  sheet.addEventListener('click', ev => { if (ev.target.closest('[data-close]')) RW.close(); });
+
+  const C = [['Duki & Neo Pistea','starboy remix'],['Tiago PZK','xq te enamoraste'],['BNYX®','L.A'],['Saramalacara','aura talk'],['Bhavi','nanana'],['Knak','me da igual'],['Polimá Westcoast','g wagon'],['Rojuu','bye bye']];
+  const row = C.map(([n, s]) => `<span>${esc(n)}<i>${esc(s)}</i></span>`).join('');
+  document.getElementById('mq').innerHTML = row + row;
+  document.getElementById('plat').innerHTML = RW.SOC.filter(s => s[0] !== 'x' && s[0] !== 'instagram').map(([k, u, n]) => `<a class="btn" href="${u}" target="_blank" rel="noopener"><img src="assets/logos/${k}.svg" alt="">${n}</a>`).join('');
+})();
+</script>
+</body>
+</html>

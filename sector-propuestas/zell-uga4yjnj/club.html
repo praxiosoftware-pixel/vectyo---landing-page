@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Enterate primero · ZELL</title>
+<meta name="description" content="Las fechas, los drops y lo nuevo de Zell, antes que nadie.">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#000000">
+<link rel="preload" href="assets/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/rw.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23000'/%3E%3Cpolygon points='50,8 60,36 90,37 66,55 75,85 50,68 25,85 34,55 10,37 40,36' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+.club{min-height:100svh;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:clamp(30px,5vw,80px);padding:110px var(--pad) 70px}
+.club h1{font-size:clamp(80px,12vw,200px)}
+.club .txt{margin:20px 0 30px}
+.perks{list-style:none;margin:0 0 34px;padding:0;display:grid;gap:8px}
+.perks li{font:400 22px var(--px);text-transform:uppercase}
+.perks li::before{content:"★ ";color:var(--r)}
+form{display:grid;gap:12px;max-width:460px}
+label{display:grid;gap:6px}
+input{background:none;border:0;border-bottom:1px solid var(--line);color:var(--w);font:400 22px var(--d);padding:8px 0;outline:none;border-radius:0}
+input:focus{border-color:var(--r)}
+.club .fine{font-size:12px;color:var(--mute);max-width:46ch;margin-top:6px}
+.side{display:grid;place-items:center;perspective:1200px;min-height:420px}
+.side .star3d{width:min(30vw,300px);aspect-ratio:1}
+.pass{display:none;width:min(100%,400px);aspect-ratio:5/8;border-radius:22px;padding:26px;position:relative;overflow:hidden;color:#000;transform-style:preserve-3d;transition:transform .15s;
+  background:linear-gradient(135deg,#fff 0%,#c9cdd1 22%,#5d636a 42%,#f7f8f9 55%,#8e959b 78%,#fff 100%);box-shadow:0 40px 90px rgba(255,31,31,.18),0 0 0 2px var(--r)}
+.pass::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.75) 48%,transparent 62%);transform:translateX(var(--sh,-60%));pointer-events:none;mix-blend-mode:overlay}
+.pass.on{display:flex;flex-direction:column;justify-content:space-between;animation:in .9s var(--ease)}
+@keyframes in{from{transform:rotateY(-90deg) scale(.8);opacity:0}}
+.pass .top{display:flex;justify-content:space-between;align-items:flex-start}
+.pass .top svg{width:58px;height:58px}
+.pass .nm{font:400 clamp(44px,5vw,64px)/.88 var(--dd);text-transform:uppercase;overflow-wrap:anywhere}
+.pass .px{font-size:20px}
+.pass .qr{width:92px;height:92px;background:#000;padding:6px;display:grid;grid-template-columns:repeat(11,1fr)}
+.pass .qr i{background:#fff}.pass .qr i.k{background:#000}
+.pass .bot{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+@media (max-width:860px){.club{grid-template-columns:1fr}.side{min-height:0;order:-1}.side .star3d{width:150px}}
+
+.club{padding-top:100px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.club h1{margin-top:14px;font-size:min(11.2vw,17svh);letter-spacing:-.035em}
+.club .fine{max-width:100%}
+.club .side{position:relative;isolation:isolate;background:#000;min-height:75svh;overflow:hidden}
+.side::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#0001,#0008),url('assets/img/iceberg-celulares.jpg') 46% 50%/cover;filter:grayscale(1) contrast(1.2)}
+.side .star3d{width:min(18vw,240px)}
+.side:has(.pass.on){padding:32px}
+.pass{overflow-wrap:anywhere;scroll-margin-block:88px}
+input,label{min-width:0;width:100%}
+@media(max-width:860px){.club{grid-template-columns:minmax(0,1fr);padding-top:72px}.club .side{min-height:24svh}.club h1{font-size:21vw}.side .star3d{width:110px}.side:has(.pass.on){padding:12px}.pass{padding:18px;gap:26px}.pass .qr{flex-shrink:0}.pass .nm{font-size:36px}}
+
+</style>
+</head>
+<body>
+<main id="main">
+  <section class="club">
+    <div>
+      <span class="px red">realwowstar · club</span>
+      <h1 class="d">enterate<br>primero.</h1>
+      <p class="txt">Antes de que salga en prensa, antes de que se agoten.</p>
+      <ul class="perks">
+        <li>las fechas nuevas antes que nadie</li>
+        <li>preventa de entradas y drops</li>
+        <li>un pase con tu número</li>
+      </ul>
+      <form id="f" novalidate>
+        <label><span class="lab mute">nombre</span><input name="n" autocomplete="given-name" required maxlength="24"></label>
+        <label><span class="lab mute">ciudad</span><input name="c" autocomplete="address-level2" required maxlength="24"></label>
+        <label><span class="lab mute">mail o whatsapp</span><input name="m" autocomplete="email" required></label>
+        <div class="row" style="margin-top:14px"><button class="btn r" type="submit">quiero mi pase</button></div>
+        <p class="fine">Es una muestra: este formulario no guarda ni manda ningún dato. En el sitio real, la lista es de Zell y del equipo.</p>
+      </form>
+    </div>
+    <div class="side">
+      <div class="star3d" data-star id="bigstar"></div>
+      <div class="pass" id="pass" aria-live="polite"></div>
+    </div>
+  </section>
+</main>
+
+<script src="assets/js/rw.js"></script>
+<script>
+(() => {
+  const f = document.getElementById('f'), pass = document.getElementById('pass'), side = document.querySelector('.side');
+  const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  f.addEventListener('submit', e => {
+    e.preventDefault();
+    const n = f.n.value.trim(), c = f.c.value.trim(), m = f.m.value.trim();
+    if (!n || !c || !m) { RW.toast('falta algo', 'Completá nombre, ciudad y un contacto.'); return; }
+    let h = 0; for (const ch of n + c) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    const num = String(h % 99999).padStart(5, '0');
+    const qr = Array.from({length: 121}, (_, i) => { const x = i % 11, y = i / 11 | 0;
+      const fin = (x < 3 && y < 3) || (x > 7 && y < 3) || (x < 3 && y > 7);
+      return `<i class="${fin || ((h >> (i % 29)) ^ i) & 1 ? 'k' : ''}"></i>`; }).join('');
+    pass.innerHTML = `<div class="top"><span class="px">realwowstar<br>club</span>${RW.star(true)}</div>
+      <div><span class="px">miembro nº ${num}</span><div class="nm">${esc(n)}</div><span class="px">${esc(c)}</span></div>
+      <div class="bot"><span class="px">pase de muestra<br>sin registro</span><div class="qr" aria-hidden="true">${qr}</div></div>`;
+    document.getElementById('bigstar').style.display = 'none';
+    pass.classList.remove('on'); void pass.offsetWidth; pass.classList.add('on');
+    pass.scrollIntoView({behavior:RW.motion.matches?'instant':'smooth',block:'center'});
+    pass.tabIndex = -1;
+    pass.focus({preventScroll:true});
+  });
+  side.addEventListener('pointermove', e => { if (RW.motion.matches || e.pointerType==='touch' || !pass.classList.contains('on')) return;
+    const r = side.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+    pass.style.transform = `rotateY(${x * 22}deg) rotateX(${-y * 22}deg)`; pass.style.setProperty('--sh', (x * 160) + '%'); });
+  side.addEventListener('pointerleave', () => { pass.style.transform = ''; });
+})();
+</script>
+</body>
+</html>
