@@ -4,6 +4,7 @@
 import * as D from './datos.js';
 import { ico } from './iconos.js';
 import { $, $$, can, usd, av, esc, vacio, espera } from './util.js';
+import { mov } from './fx.js';
 
 const puntaje = p => !p.conv ? 0 : Math.min(100, Math.round(p.conv.esp / 1.4 + (p.conv.nl ? 12 : 0) + p.valor / 250 + (p.prox?.est === 'ro' ? 30 : 0)));
 const motivo = p => p.conv.esp >= 60 ? [`${espera(p.conv.esp)} sin respuesta`, 'mg'] : p.conv.esp >= 25 ? [`${espera(p.conv.esp)} esperando`, 'al'] : p.conv.lista ? ['Lista para cotizar', 'ok'] : null;
@@ -14,6 +15,36 @@ export function burbuja([q, t, h], p) {
   if (q === 'ficha') { const s = D.salidas()[p?.sal] || D.salidas()[0]; return `<div class="tarj-s"><img src="${s.img}"><div><b>${s.nombre} · ${s.dias}</b><small>${D.precioTxt(s)}</small><span>Ver ficha de la salida →</span></div></div>`; }
   if (q === 'nota') return `<div class="nota-int">${ico('candado')}<span><b>Nota interna</b>${esc(t)}</span></div>`;
   return `<div class="m ${q}">${q === 'bo' ? `<span class="et">${ico('chispa')}Respuesta automática</span>` : ''}${esc(t)}<small>${h || ''}</small></div>`;
+}
+
+// ---------- abrir una conversación: los globos se despliegan de a uno, de arriba hacia abajo
+const SUAVE = 'cubic-bezier(.22,1,.36,1)';
+let ultimoAbierto = null; // para no repetir la animación si el mismo chat se vuelve a dibujar
+const separador = n => `<div class="bj-nuevos"><span>${n === 1 ? '1 mensaje nuevo' : `${n} mensajes nuevos`}</span></div>`;
+// posición del primer mensaje sin leer (se cuentan solo los del cliente)
+function primerNuevo(msjs, nl) { let i = msjs.length; while (nl > 0 && i > 0) if (msjs[--i][0] === 'el') nl--; return i; }
+
+function desplegar(chat, ficha) {
+  if (!mov) return;
+  const cont = $('.msjs', chat), alto = cont.getBoundingClientRect();
+  $('.chh', chat).animate([{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: SUAVE });
+  $('.chh .av-can', chat).animate([{ transform: 'scale(.6)' }, { transform: 'scale(1.1)', offset: .6 }, { transform: 'none' }], { duration: 460, easing: 'ease-out' });
+  [...ficha.children].forEach((e, i) => e.animate([{ opacity: 0, transform: 'translateX(16px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 120 + i * 45, easing: SUAVE, fill: 'backwards' }));
+  // solo los que se ven: en un chat largo, los de más arriba ya están abiertos
+  const vis = [...cont.children].filter(e => { const b = e.getBoundingClientRect(); return b.bottom > alto.top && b.top < alto.bottom; });
+  const paso = Math.min(130, 1000 / Math.max(1, vis.length));
+  vis.forEach((e, i) => {
+    const delay = 90 + i * paso, op = { duration: 520, delay, easing: SUAVE, fill: 'backwards' };
+    if (!e.matches('.m, .tarj-s')) { e.animate([{ opacity: 0, transform: 'scale(.9)' }, { opacity: 1, transform: 'none' }], op); return; }
+    // arranca como una pastilla en su esquina y se abre hasta el tamaño del mensaje
+    const der = getComputedStyle(e).alignSelf === 'flex-end', b = e.getBoundingClientRect();
+    const x = Math.max(0, b.width - 54), y = Math.max(0, b.height - 34);
+    const cerrado = `inset(${y}px ${der ? 0 : x}px 0px ${der ? x : 0}px round 17px)`, abierto = 'inset(-24px -24px -24px -24px round 17px)';
+    e.animate([{ opacity: 0, clipPath: cerrado, transform: 'translateY(16px)' }, { opacity: 1, clipPath: cerrado, transform: 'none', offset: .25 }, { opacity: 1, clipPath: 'inset(0px 0px 0px 0px round 17px)', transform: 'none', offset: .9 }, { opacity: 1, clipPath: abierto, transform: 'none' }], op);
+    if (e.matches('.m')) e.animate([{ color: 'transparent' }, { color: 'transparent', offset: .35 }, { color: getComputedStyle(e).color }], { ...op, easing: 'ease-out' });
+    [...e.children].forEach(h => h.animate([{ opacity: 0 }, { opacity: 0, offset: .35 }, { opacity: getComputedStyle(h).opacity }], { ...op, easing: 'ease-out' }));
+    if (e.classList.contains('bj-nuevo')) e.animate([{ boxShadow: '0 0 0 0 rgba(37,211,102,.55)' }, { boxShadow: '0 0 0 12px rgba(37,211,102,0)' }], { duration: 900, delay: delay + 420, easing: 'ease-out' });
+  });
 }
 
 const bandeja = {
@@ -48,18 +79,21 @@ const bandeja = {
       const p = D.cli(act);
       if (!p) { chat.innerHTML = `<div class="sin-chat">${ico('chat')}<b>Elegí una conversación</b><span>Los chats sin leer están en negrita y con su número, como en WhatsApp.</span></div>`; fb.innerHTML = ''; ctx.iconos(chat); return; }
       // al abrirlo se marca como leído
+      const sinLeer = p.conv.nl, desde = sinLeer ? primerNuevo(p.conv.msjs, sinLeer) : -1;
       if (p.conv.nl) { p.conv.nl = 0; D.guardarPersona(p, ['nl']); ctx.badges(); }
       const ases = D.asesoras().filter(a => a.suc === p.suc);
       chat.innerHTML = `<div class="chh"><button class="ib volver" title="Volver">${ico('volver')}</button><span class="av-can">${av(p)}${can(p.canal)}</span><div class="q"><b>${p.nombre}</b><small>${{ wa: 'WhatsApp', ig: 'Instagram', fb: 'Facebook', web: 'Sitio web' }[p.canal]} · ${p.suc} · ${D.ETAPAS[p.etapa]}</small></div>
         ${ctx.rol === 'admin' ? `<select class="sel-as" title="Asesora"><option value="">Sin asignar</option>${ases.map(a => `<option value="${a.id}" ${a.id === p.as ? 'selected' : ''}>${a.nombre}</option>`).join('')}</select>` : !p.as ? '<button class="btn sec chico tomar">Tomar</button>' : ''}
         <button class="btn pri chico cot">${ico('calc')}<span>${p.etapa === 'consulta' ? 'Cotizar' : 'Cotización'}</span></button><button class="ib ver-ficha" title="Ficha">${ico('persona')}</button></div>
-        <div class="msjs">${p.conv.msjs.map(m => burbuja(m, p)).join('')}</div>
+        <div class="msjs">${p.conv.msjs.map((m, i) => (i === desde ? separador(sinLeer) : '') + burbuja(m, p)).join('')}</div>
         <div class="entrada"><button class="ib rap" title="Respuestas rápidas">${ico('rayo')}</button><button class="ib nota-b" title="Nota interna (no la ve el cliente)">${ico('candado')}</button>
           <input placeholder="Escribí un mensaje"><button class="env" title="Enviar">${ico('enviar')}</button>
           <div class="rapidas glass"><button data-r="ficha"><b>Ficha de la salida</b>${p.sal != null ? D.salidas()[p.sal].nombre : 'Elegí la salida en la vidriera'}</button>${D.cfg().asistente.faqs.map((f, i) => `<button data-r="${i}"><b>${esc(f.p)}</b>${esc(f.r)}</button>`).join('')}</div></div>`;
       ctx.iconos(chat);
       const msjs = $('.msjs', chat); msjs.scrollTop = msjs.scrollHeight;
+      if (desde >= 0) { let e = $('.bj-nuevos', msjs); while ((e = e.nextElementSibling)) if (e.matches('.m.el')) e.classList.add('bj-nuevo'); }
       pintarFicha(p);
+      if (ultimoAbierto !== p.id) { ultimoAbierto = p.id; desplegar(chat, fb); }
       const inp = $('.entrada input', chat), rap = $('.rapidas', chat);
       let modoNota = false;
       const enviar = (t, tipo = 'yo') => {
@@ -81,7 +115,7 @@ const bandeja = {
         inp.value = D.cfg().asistente.faqs[+b.dataset.r].r; inp.focus(); });
       chat.addEventListener('click', e => { if (!e.target.closest('.rapidas, .rap')) rap.classList.remove('on'); });
       $('.nota-b', chat).addEventListener('click', () => { modoNota = !modoNota; $('.entrada', chat).classList.toggle('nota', modoNota); inp.placeholder = modoNota ? 'Nota interna: solo la ve el equipo' : 'Escribí un mensaje'; inp.focus(); });
-      $('.volver', chat).addEventListener('click', () => { bdj.classList.remove('en-chat'); history.replaceState(null, '', '#/bandeja'); });
+      $('.volver', chat).addEventListener('click', () => { bdj.classList.remove('en-chat'); ultimoAbierto = act = null; pintarLista(); history.replaceState(null, '', '#/bandeja'); });
       $('.cot', chat).addEventListener('click', () => ctx.cotizar(p));
       $('.ver-ficha', chat).addEventListener('click', () => ctx.abrirFicha(p));
       $('.sel-as', chat)?.addEventListener('change', e => { p.as = e.target.value; D.guardarPersona(p, ['as']); ctx.aviso(p.as ? `Conversación asignada a ${D.persona(p.as).nombre}` : 'Quedó sin asignar'); pintarLista(); });

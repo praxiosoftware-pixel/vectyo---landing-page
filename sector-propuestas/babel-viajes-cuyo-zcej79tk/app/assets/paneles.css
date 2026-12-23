@@ -101,6 +101,10 @@ html.osc .av-can .can { border-color: #141d52; }
 .as-ini { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 700 9px var(--f-txt); background: rgba(35,64,200,.1); color: var(--azul); }
 .bdj .chat { min-height: 0; height: 100%; }
 .bdj .msjs { max-height: none; }
+/* aviso de mensajes sin leer dentro del chat */
+.bj-nuevos { align-self: stretch; flex: none; display: flex; align-items: center; gap: 10px; color: #14803F; font: 700 11.5px var(--f-txt); }
+.bj-nuevos::before, .bj-nuevos::after { content: ''; flex: 1; height: 1px; background: rgba(37,211,102,.45); }
+html.osc .bj-nuevos { color: #6FE39B; }
 .chh .q { flex: 1; min-width: 0; } .chh .q b, .chh .q small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chh .volver { display: none; }
 .chh .ver-ficha { display: none; }
