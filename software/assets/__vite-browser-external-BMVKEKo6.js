@@ -1,0 +1,1 @@
+import{d as e}from"./motor.worker-Cz1dHB6F.js";var t=/* @__PURE__ */ e(((e,t)=>{t.exports={}}));export default t();export{t};
