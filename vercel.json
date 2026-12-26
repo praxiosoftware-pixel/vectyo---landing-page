@@ -1,5 +1,20 @@
 {
+  "rewrites": [
+    {
+      "source": "/sector-propuestas/salastkbron-tjqaj84i/",
+      "destination": "https://vectyo-kabra.vercel.app/"
+    },
+    {
+      "source": "/sector-propuestas/salastkbron-tjqaj84i/:ruta+",
+      "destination": "https://vectyo-kabra.vercel.app/:ruta+"
+    }
+  ],
   "redirects": [
+    {
+      "source": "/sector-propuestas/salastkbron-tjqaj84i",
+      "destination": "/sector-propuestas/salastkbron-tjqaj84i/",
+      "permanent": false
+    },
     {
       "source": "/cuenta",
       "destination": "/cuenta/",
