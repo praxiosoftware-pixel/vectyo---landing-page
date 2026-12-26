@@ -92,7 +92,7 @@ export async function vistaSoftware({ h, poner, aviso, main, pestanas, software 
     const hojas = {
       cuentas: () => planilla(h, {
         nombre: 'cuentas', filas: cuentas, vacio: 'Todavía no entró nadie.',
-        columnas: [['email', 'Correo'], ['nombre', 'Nombre'], ['edad', 'Edad'], ['whatsapp', 'WhatsApp'], ['ciudad', 'Ciudad'], ['equipo', 'Equipo'], ['antes', 'Antes usaba'], ['estado', 'Estado'], ['vence', 'Vence', fecha], ['negocios', 'Negocios'], ['alta', 'Se registró', fecha], ['ultimo_ingreso', 'Último ingreso', fecha]],
+        columnas: [['email', 'Correo'], ['nombre', 'Nombre'], ['edad', 'Edad'], ['whatsapp', 'WhatsApp'], ['ciudad', 'Ciudad'], ['equipo', 'Equipo'], ['antes', 'Antes usaba'], ['regalo', 'Carga gratis'], ['estado', 'Estado'], ['vence', 'Vence', fecha], ['negocios', 'Negocios'], ['alta', 'Se registró', fecha], ['ultimo_ingreso', 'Último ingreso', fecha]],
         acciones: (c) => [[1, '+1 mes'], [12, '+1 año'], [0, 'Cortar']].map(([m, t]) => h('button', { type: 'button', class: 'btn sec mini', text: t, onclick: () => habilitar(c, m) })),
       }),
       negocios: () => planilla(h, {
