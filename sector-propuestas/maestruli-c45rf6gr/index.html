@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<title>Propuesta para Maestruli · Vectyo</title>
+<meta property="og:title" content="Propuesta para Maestruli · Vectyo">
+<meta property="og:description" content="Tu local, en un link">
+<meta property="og:image" content="portada.jpg">
+<link rel="icon" href="/assets/vectyo-favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?&display=swap">
+<style>
+:root{--fondo:#D9D7D3;--texto:#0A0A0A;--acento:#C10F1C;--suave:#34312F;--superficie:#FFFFFF;--sobre-superficie:#0A0A0A;--sobre-acento:#FFFFFF;--linea:color-mix(in srgb,#0A0A0A 16%,transparent);--titulos:'Archivo';--peso:900;--mayus:uppercase;--letra:'Archivo'}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--fondo);color:var(--texto);font:400 16px/1.6 var(--letra),system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.cab{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 22px;
+  background:color-mix(in srgb,var(--fondo) 86%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--linea)}
+.cab .marca{display:block;text-decoration:none}
+.cab .marca img{display:block;height:40px;width:auto;max-width:200px}
+.cab .marca .nombre{font:var(--peso) 20px var(--titulos);text-transform:var(--mayus)}
+.cab nav{display:flex;gap:18px;font-weight:600;font-size:14px}
+.cab nav a{text-decoration:none}
+.hero{padding:72px 22px 56px;text-align:center}
+.eyebrow{font-weight:700;font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--acento)}
+h1{margin:14px auto 0;max-width:820px;font:var(--peso) clamp(36px,7vw,68px)/1.04 var(--titulos),sans-serif;text-transform:var(--mayus)}
+h1 em{font-style:normal;color:var(--acento)}
+.bajada{margin:18px auto 0;max-width:640px;color:var(--suave)}
+.botones{margin-top:30px;display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:13px 22px;border-radius:999px;font-weight:700;font-size:15px;text-decoration:none;
+  border:2px solid var(--texto);background:var(--superficie);color:var(--sobre-superficie);transition:transform .15s,filter .15s}
+.btn:hover{transform:translateY(-2px)}
+.btn-azul{background:var(--acento);border-color:var(--acento);color:var(--sobre-acento)}
+.btn-azul:hover{filter:brightness(.88)}
+section{max-width:980px;margin:0 auto;padding:40px 18px}
+h2{font:var(--peso) clamp(26px,4vw,38px)/1.1 var(--titulos),sans-serif;text-transform:var(--mayus);margin-bottom:18px}
+video{display:block;width:100%;aspect-ratio:16/9;border-radius:18px;background:#000;box-shadow:0 24px 60px rgba(0,0,0,.25)}
+.pronto{border:1px dashed var(--linea);border-radius:18px;padding:40px 24px;text-align:center;display:grid;gap:6px;color:var(--suave)}
+.pronto strong{font-size:18px;color:var(--texto)}
+.hojas{display:grid;gap:22px}
+.hojas img{display:block;width:100%;height:auto;border-radius:10px;box-shadow:0 18px 50px rgba(0,0,0,.22)}
+.pdf-acciones{display:flex;flex-wrap:wrap;gap:10px;margin:-4px 0 22px}
+.cierre{text-align:center;padding:64px 22px 56px}
+.cierre p{max-width:560px;margin:12px auto 0;color:var(--suave)}
+.enlaces{margin-top:26px;display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+footer{border-top:1px solid var(--linea);padding:26px 22px 40px;text-align:center;font-size:13px;color:var(--suave)}
+footer .firma{display:block;width:118px;height:26px;margin:0 auto 12px}
+@media(max-width:600px){.cab nav a.ocultar{display:none}.hero{padding-top:48px}}
+/* La página de la propuesta con el lenguaje de Maestruli: Archivo ancha, borde negro con sombra corrida, "+" y pespunte rojo */
+@font-face{font-family:'Archivo';src:url(archivo.woff2) format('woff2');font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+h1,h2{font-stretch:112%;letter-spacing:-.01em}
+.cab{border-bottom:3px solid var(--texto);background:var(--fondo)}
+.cab .marca img{height:44px}
+.btn{border:3px solid var(--texto);border-radius:10px;box-shadow:-5px 5px 0 var(--texto)}
+.btn:hover{transform:translate(2px,-2px);box-shadow:-7px 7px 0 var(--texto)}
+.btn-azul{border-color:var(--texto);background:var(--texto);color:#fff;box-shadow:-5px 5px 0 var(--acento)}
+.btn-azul:hover{box-shadow:-7px 7px 0 var(--acento);filter:none}
+.eyebrow{display:inline-block;background:var(--texto);color:#fff;padding:7px 12px;border-radius:6px}
+.botones,.enlaces{gap:18px;padding-left:6px}
+section h2::before{content:'+ ';color:var(--acento)}
+section{border-top:3px dashed var(--acento)}
+video{border:4px solid var(--texto);border-radius:16px;box-shadow:-12px 12px 0 var(--texto)}
+.hojas{gap:34px}
+.hojas img{border:3px solid var(--texto);border-radius:14px;box-shadow:-10px 10px 0 var(--texto)}
+.cierre{background:#34312F;color:#fff}
+.cierre p{color:#D9D7D3}
+.cierre .btn-azul{background:#fff;color:#0A0A0A;border-color:#fff}
+.cierre .enlaces .btn{border-color:#fff;box-shadow:-5px 5px 0 #0A0A0A}
+@media(max-width:600px){.botones,.enlaces{flex-direction:column;align-items:stretch}.btn{justify-content:center}.hojas img{border-width:2px;box-shadow:-6px 6px 0 var(--texto)}}
+
+</style>
+<script src="/_vercel/insights/script.js" defer></script>
+</head>
+<body>
+<header class="cab">
+  <a class="marca" href="#"><img src="logo.svg" alt="Maestruli"></a>
+  <nav><a href="#propuesta" class="ocultar">La propuesta</a><a href="/">Conocé Vectyo</a></nav>
+</header>
+<main>
+  <div class="hero">
+    <p class="eyebrow">Propuesta para Maestruli</p>
+    <h1>Tu local,<br><em>en un link</em></h1>
+    <p class="bajada">La web de Maestruli ya está hecha: se arma el conjunto, se mira cada look de frente y de espalda, se recorre el perchero y se llega al local.</p>
+    <div class="botones">
+      <a class="btn btn-azul" href="#video">Ver el video</a>
+      <a class="btn " href="#propuesta">Ver la propuesta</a>
+      <a class="btn" href="propuesta.pdf" download>Descargar el PDF</a>
+    </div>
+  </div>
+  <section id="video">
+    <h2>El video</h2>
+    <video controls playsinline preload="metadata"><source src="video.mp4#t=0.1" type="video/mp4"></video>
+  </section>
+  <section id="propuesta">
+    <h2>La propuesta</h2>
+    <div class="pdf-acciones">
+      <a class="btn" href="propuesta.pdf" target="_blank" rel="noopener">Abrir el PDF</a>
+      <a class="btn" href="propuesta.pdf" download>Descargar</a>
+    </div>
+    <div class="hojas">
+<img src="paginas/p01.webp" alt="Página 1 de la propuesta" loading="eager" width="1240" height="1754">
+<img src="paginas/p02.webp" alt="Página 2 de la propuesta" loading="lazy" width="1240" height="1754">
+<img src="paginas/p03.webp" alt="Página 3 de la propuesta" loading="lazy" width="1240" height="1754">
+<img src="paginas/p04.webp" alt="Página 4 de la propuesta" loading="lazy" width="1240" height="1754">
+<img src="paginas/p05.webp" alt="Página 5 de la propuesta" loading="lazy" width="1240" height="1754">
+<img src="paginas/p06.webp" alt="Página 6 de la propuesta" loading="lazy" width="1240" height="1754">
+<img src="paginas/p07.webp" alt="Página 7 de la propuesta" loading="lazy" width="1240" height="1754">
+<img src="paginas/p08.webp" alt="Página 8 de la propuesta" loading="lazy" width="1240" height="1754">
+<img src="paginas/p09.webp" alt="Página 9 de la propuesta" loading="lazy" width="1240" height="1754">
+<img src="paginas/p10.webp" alt="Página 10 de la propuesta" loading="lazy" width="1240" height="1754">
+    </div>
+  </section>
+  <div class="cierre">
+    <h2>¿Lo charlamos?</h2>
+    <p>Lo vemos juntos en 20 minutos: les mostramos cómo funcionaría en su día a día y ajustamos lo que haga falta.</p>
+    <div class="botones">
+      <a class="btn btn-azul" href="https://wa.me/5492617776907?text=Hola%20Vectyo%2C%20vi%20la%20propuesta%20para%20Maestruli%20y%20quiero%20charlarla" target="_blank" rel="noopener">Escribinos por WhatsApp</a>
+    </div>
+    <div class="enlaces">
+      <a class="btn" href="/">Conocé Vectyo</a>
+      <a class="btn" href="/servicios.html">Servicios</a>
+      <a class="btn" href="/trabajos.html">Clientes</a>
+    </div>
+  </div>
+</main>
+<footer>
+  <a class="firma" href="/" aria-label="Vectyo, ir a la web"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 515.6 90" width="100%" height="100%" role="img" aria-label="Vectyo"><title>Vectyo</title><path fill="#1D1519" fill-rule="evenodd" d="M0 0 L40 0 L77 45 L40 90 L0 90 L37 45 Z M51.5 45 L22.72 80 L33.72 80 L62.5 45 L33.72 10 L22.72 10 Z M52 0 L76 0 L113 45 L76 90 L52 90 L89 45 Z"/><path transform="translate(147 25.05) scale(1.9)" fill="#1D1519" fill-rule="evenodd" d="M0 0 L5.2 0 L13 15.6 L20.8 0 L26 0 L15.3 21 L10.7 21 Z M40 0 L59 0 L59 4.5 L44.5 4.5 L44.5 8.25 L56 8.25 L56 12.75 L44.5 12.75 L44.5 16.5 L59 16.5 L59 21 L40 21 Z M93 0 L77.5 0 A5.5 5.5 0 0 0 72 5.5 L72 15.5 A5.5 5.5 0 0 0 77.5 21 L93 21 L93 16.5 L77.5 16.5 A1 1 0 0 1 76.5 15.5 L76.5 5.5 A1 1 0 0 1 77.5 4.5 L93 4.5 Z M105 0 L126 0 L126 4.5 L117.75 4.5 L117.75 21 L113.25 21 L113.25 4.5 L105 4.5 Z M139 0 L144.5 0 L150 8.5 L155.5 0 L161 0 L152.25 13.5 L152.25 21 L147.75 21 L147.75 13.5 Z M178.5 0 L188.5 0 A5.5 5.5 0 0 1 194 5.5 L194 15.5 A5.5 5.5 0 0 1 188.5 21 L178.5 21 A5.5 5.5 0 0 1 173 15.5 L173 5.5 A5.5 5.5 0 0 1 178.5 0 Z M178.5 4.5 A1 1 0 0 0 177.5 5.5 L177.5 15.5 A1 1 0 0 0 178.5 16.5 L188.5 16.5 A1 1 0 0 0 189.5 15.5 L189.5 5.5 A1 1 0 0 0 188.5 4.5 Z"/></svg>
+</a>
+  Esta página es privada: solo la ve quien tiene el enlace.<br>Propuesta preparada por Vectyo · Diciembre 2026
+</footer>
+</body>
+</html>
