@@ -73,5 +73,21 @@
    "italica": false,
    "mayusculas": true
   }
+ },
+ {
+  "slug": "megaforce-gym",
+  "tipo": "propuesta",
+  "nombre": "Megaforce Gym",
+  "titulo": "Todo el gym en\n*un solo sistema*",
+  "img": "megaforce-gym.webp",
+  "fondo": "#050506",
+  "texto": "#FFFFFF",
+  "acento": "#FF4A50",
+  "fuente": {
+   "familia": "Archivo",
+   "peso": 900,
+   "italica": true,
+   "mayusculas": true
+  }
  }
 ]
