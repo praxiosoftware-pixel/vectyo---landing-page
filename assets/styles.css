@@ -283,7 +283,7 @@ main > .hero:first-child:not(.hero--foto) { padding-top: calc(clamp(56px, 8vw, 1
 /* ---------- Hero del inicio (foto de Artlist de fondo) ---------- */
 .hero--foto { min-height: min(92vh, 860px); display: flex; align-items: center; padding: 0; }
 .hero--foto .hero__foto { position: absolute; inset: 0; z-index: -2; margin: 0; }
-.hero--foto .hero__foto img { width: 100%; height: 100%; object-fit: cover; object-position: 70% 50%; }
+.hero--foto .hero__foto > img { width: 100%; height: 100%; object-fit: cover; object-position: 70% 50%; }
 .hero--foto .hero__foto::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, var(--fondo) 0%, rgb(29 21 25 / .92) 30%, rgb(29 21 25 / .35) 58%, rgb(29 21 25 / 0) 75%), linear-gradient(0deg, var(--fondo) 0%, transparent 22%); }
 .hero--foto .container { position: relative; z-index: 2; }
 .hero__texto { max-width: 650px; padding: clamp(60px, 9vw, 120px) 0 clamp(90px, 10vw, 140px); }
@@ -296,7 +296,7 @@ main > .hero:first-child:not(.hero--foto) { padding-top: calc(clamp(56px, 8vw, 1
 @media (max-width: 640px) {
   .hero--foto { display: block; min-height: 0; }
   .hero--foto .hero__foto { position: relative; display: block; height: 62vh; min-height: 420px; z-index: 0; }
-  .hero--foto .hero__foto img { object-position: 50% 88%; }
+  .hero--foto .hero__foto > img { object-position: 50% 88%; }
   .hero--foto .hero__foto::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, var(--fondo) 2%, transparent 40%), linear-gradient(180deg, rgb(29 21 25 / .6) 0%, transparent 22%); }
   .hero__texto { padding: 0 0 90px; margin-top: -70px; }
   .hero--page::before, .hero--foto::before, .hero--page::after, .hero--foto::after { height: 44px; }

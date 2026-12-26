@@ -1,0 +1,77 @@
+[
+ {
+  "slug": "adorada-san-luis",
+  "tipo": "propuesta",
+  "nombre": "ADORADA",
+  "titulo": "Que cada look\n*se pueda pedir*",
+  "img": "adorada-san-luis.webp",
+  "fondo": "#3B2F27",
+  "texto": "#F5EFE8",
+  "acento": "#D8C8B8",
+  "fuente": {
+   "familia": "Cormorant Garamond",
+   "peso": 600,
+   "italica": true,
+   "mayusculas": false
+  },
+  "cel": "adorada-san-luis-cel.webp"
+ },
+ {
+  "slug": "adriatica-apartamentos",
+  "tipo": "propuesta",
+  "nombre": "Adriatica Apartamentos",
+  "titulo": "Que te reserven\n*directo*",
+  "img": "adriatica-apartamentos.webp",
+  "fondo": "#123B4A",
+  "texto": "#F4F1EA",
+  "acento": "#A9D6DC",
+  "fuente": {
+   "familia": "Cormorant Garamond",
+   "peso": 600,
+   "italica": true,
+   "mayusculas": false
+  }
+ },
+ {
+  "slug": "new-olympic-gym",
+  "tipo": "propuesta",
+  "nombre": "New Olympic Gym",
+  "titulo": "Sentite parte\n*desde el celular*",
+  "img": "new-olympic-gym.webp",
+  "fondo": "#0E0E10",
+  "texto": "#F6F5F2",
+  "acento": "#F5A31A",
+  "fuente": {
+   "familia": "Anton",
+   "peso": 400,
+   "italica": false,
+   "mayusculas": true
+  }
+ },
+ {
+  "slug": "babel-viajes-cuyo",
+  "tipo": "web",
+  "img": "babel-viajes-cuyo.webp"
+ },
+ {
+  "slug": "zell",
+  "tipo": "web",
+  "img": "zell.webp"
+ },
+ {
+  "slug": "maestruli",
+  "tipo": "propuesta",
+  "nombre": "Maestruli",
+  "titulo": "Tu local,\n*en un link*",
+  "img": "maestruli.webp",
+  "fondo": "#0A0A0A",
+  "texto": "#FFFFFF",
+  "acento": "#D5121F",
+  "fuente": {
+   "familia": "Archivo",
+   "peso": 900,
+   "italica": false,
+   "mayusculas": true
+  }
+ }
+]
