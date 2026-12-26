@@ -92,7 +92,7 @@ export async function vistaSoftware({ h, poner, aviso, main, pestanas, software 
     const hojas = {
       cuentas: () => planilla(h, {
         nombre: 'cuentas', filas: cuentas, vacio: 'Todavía no entró nadie.',
-        columnas: [['email', 'Correo'], ['nombre', 'Nombre'], ['estado', 'Estado'], ['vence', 'Vence', fecha], ['negocios', 'Negocios'], ['alta', 'Se registró', fecha], ['ultimo_ingreso', 'Último ingreso', fecha]],
+        columnas: [['email', 'Correo'], ['nombre', 'Nombre'], ['edad', 'Edad'], ['whatsapp', 'WhatsApp'], ['ciudad', 'Ciudad'], ['equipo', 'Equipo'], ['antes', 'Antes usaba'], ['estado', 'Estado'], ['vence', 'Vence', fecha], ['negocios', 'Negocios'], ['alta', 'Se registró', fecha], ['ultimo_ingreso', 'Último ingreso', fecha]],
         acciones: (c) => [[1, '+1 mes'], [12, '+1 año'], [0, 'Cortar']].map(([m, t]) => h('button', { type: 'button', class: 'btn sec mini', text: t, onclick: () => habilitar(c, m) })),
       }),
       negocios: () => planilla(h, {
@@ -102,8 +102,8 @@ export async function vistaSoftware({ h, poner, aviso, main, pestanas, software 
       rubros: () => planilla(h, { nombre: 'rubros', filas: rubros, vacio: 'Todavía no hay negocios.', columnas: [['rubro', 'Rubro'], ['negocios', 'Negocios'], ...numeros] }),
     };
     mostrar(
-      h('div', { class: 'sw-datos' }, dato(cuentas.length, 'cuentas'), dato(cuentas.filter((c) => c.estado === 'pendiente').length, 'esperan habilitación'),
-        dato(cuentas.filter((c) => c.estado === 'habilitada').length, 'habilitadas'), dato(negocios.length, 'negocios'),
+      h('div', { class: 'sw-datos' }, dato(cuentas.length, 'cuentas'), dato(cuentas.filter((c) => c.estado === 'en prueba').length, 'en prueba'),
+        dato(cuentas.filter((c) => c.estado === 'paga').length, 'pagan'), dato(cuentas.filter((c) => c.estado === 'vencida').length, 'vencidas'), dato(negocios.length, 'negocios'),
         dato(pesos(negocios.reduce((s, n) => s + Number(n.vendido), 0)), 'vendido por los negocios')),
       h('div', { class: 'sw-hojas' }, boton('cuentas', 'Cuentas'), boton('negocios', 'Negocios'), boton('rubros', 'Por rubro'),
         h('button', { type: 'button', class: 'btn sec mini', text: 'Actualizar', onclick: () => tablero(hoja) })),
