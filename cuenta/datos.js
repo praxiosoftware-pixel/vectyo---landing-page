@@ -30,6 +30,8 @@ export function traducirError(m) {
   if (/foto_path|idea_de|a_tener_en_cuenta|gifs_vectyo|ranking_vectyo/.test(t) && (t.includes('does not exist') || t.includes('schema cache') || t.includes('could not find'))) return 'Falta correr 27-hagamos-grande-y-chat.sql en Supabase.';
   if (/mapa_imagen/.test(t) && (t.includes('does not exist') || t.includes('schema cache') || t.includes('could not find'))) return 'Falta correr 30-mapa-imagen.sql en Supabase.';
   if (/mapa_web|mapa_responsable/.test(t) && (t.includes('does not exist') || t.includes('schema cache') || t.includes('could not find'))) return 'Falta correr 29-mapa-vista-previa.sql en Supabase.';
+  if (/pipeline_pedido/.test(t) && (t.includes('does not exist') || t.includes('schema cache') || t.includes('could not find'))) return 'Falta correr 32-pipeline-guiado.sql en Supabase.';
+  if (/pipeline_listar|pipeline_guardar/.test(t) && (t.includes('does not exist') || t.includes('schema cache') || t.includes('could not find'))) return 'Falta correr 31-pipeline.sql en Supabase.';
   if (t.includes('clientes_mapa_web_check')) return 'El link de la web no es válido (tiene que empezar con https://).';
   if (t.includes('agenda') && (t.includes('does not exist') || t.includes('schema cache') || t.includes('could not find'))) return 'Falta activar Work Now: hay que correr 18-work-now.sql en Supabase.';
   if (t.includes('perfiles_descripcion_largo')) return 'La descripción puede tener hasta 160 caracteres.';
@@ -106,6 +108,8 @@ function crearSupabase() {
   }
 
   return {
+    // El software (CRM) vive en el mismo proyecto, en el apartado "software": se pide con la sesión del panel.
+    software: (fn, args) => sb.schema('software').rpc(fn, args),
     async sesion() {
       const { data } = await sb.auth.getSession();
       return data.session;
@@ -279,6 +283,15 @@ function crearSupabase() {
       if (hecho) await guardarEn('agenda', { tipo: 'pendiente', titulo: String(titulo).slice(0, 200), nota, hecho: true });
     },
 
+    // Pipeline del equipo (SQL 31): solo los campos que ve el equipo, sin montos ni ficha.
+    async pipelineListar() { const { data, error } = await sb.rpc('pipeline_listar'); falla(error); return data || []; },
+    async pipelineGuardar(p) {
+      const { pedido, ...resto } = p;
+      const { data, error } = await sb.rpc('pipeline_guardar', { p: resto }); falla(error);
+      if (pedido !== undefined) { const r = await sb.rpc('pipeline_pedido', { cid: data, texto: pedido }); falla(r.error); }
+      return data;
+    },
+
     // Misiones (SQL 28): pasos hechos de cada cuenta, contactos del equipo y el cierre de cada misión.
     misionPasos: (mid) => sel(sb.from('mision_pasos').select('*').eq('mision_id', mid)),
     async marcarPasoMision(mid, pid, si) {
@@ -296,6 +309,14 @@ function crearSupabase() {
         sel(sb.from('mision_cierres').select('*')), sel(sb.from('misiones_resumen').select('*')),
         sel(sb.from('perfiles').select('id, nombre, rol').in('rol', ['admin', 'equipo']))]);
       return { pasos, contactos, cierres, resumen, equipo };
+    },
+
+    // Todo lo de las tareas para la skill /worknow-equipo-check (solo el admin: las reglas le dejan ver todo).
+    async exportarTareas() {
+      const [tareas, mensajes] = await Promise.all([
+        sel(sb.from('tareas_designadas').select('*, tarea_destinatarios(*)').order('creado_en')),
+        sel(sb.from('tarea_mensajes').select('id, tarea_id, autor_id, autor_nombre, texto, adjunto_nombre, adjunto_tipo, creado_en').order('creado_en'))]);
+      return { tareas, mensajes };
     },
 
     // Tareas designadas al equipo (SQL 19). Solo el admin crea; cada destinatario cambia su estado.
@@ -637,6 +658,11 @@ function crearDemo() {
   Object.assign(c2, { tipo: 'compartido', dueno_id: LU });
   Object.assign(c4, { tipo: 'personal', dueno_id: 'demo-juan' });
   db.clientes.push(c1, c2, c3, c4);
+  // Pipeline del equipo (SQL 31): los clientes de Luciano están en el pipeline; el kiosco personal de Juan no.
+  for (const c of [c1, c2, c3]) c.en_pipeline = true;
+  db.clientes.push({ id: uid(), nombre: 'Barbería Filo (demo)', rubro: 'Barbería', ciudad: 'San Luis', instagram: '@filo.demo', origen: 'DM de Instagram',
+    servicios: ['Páginas web'], pedido: 'Quiere que los clientes saquen turno solos, sin escribirle a cada rato.', etapa: 'consulta', responsable: 'Juan (demo)', proxima_accion: 'Mandarle la auditoría gratis', fecha_proxima_accion: f(hoy.getMonth() + 1, Math.max(1, hoy.getDate() - 1)),
+    notas: 'Nota interna: no la ve el equipo.', tipo: 'personal', dueno_id: LU, en_pipeline: true, pipeline_por: 'demo-juan', pipeline_en: new Date(Date.now() - 3 * 3600e3).toISOString(), foto_path: null });
   const perfilesDemo = [
     { id: LU, nombre: 'Luciano (demo)', usuario: 'luciano', email: 'luciano@vectyo.com', rol: 'admin', foto_path: null, codigo: 'K7QH-3MXP', descripcion: 'Fundador de Vectyo. Webs, IA y marca para negocios de San Luis.', edad: 27, instagram: '@vectyo', web: 'vectyo.com', whatsapp: '2664639451' },
     { id: 'demo-juan', nombre: 'Juan (demo)', usuario: 'juanchi', email: 'juanchi@vectyo.com', rol: 'equipo', foto_path: null, codigo: 'JUAN-7RTE', descripcion: 'Ventas y redes en Vectyo. Si tenés un negocio, hablemos.', edad: 26, instagram: '@juanchi.demo', whatsapp: '2660000002' },
@@ -958,6 +984,40 @@ function crearDemo() {
     borrarAgenda(id) { db.agenda = db.agenda.filter((x) => !(x.id === id && x.dueno_id === yo.id)); return espera(null); },
     borrarChecklistHechos() { db.agenda = db.agenda.filter((x) => !(x.dueno_id === yo.id && x.tipo === 'pendiente' && x.hecho && !esDelPlan(x))); return espera(null); },
 
+    // Pipeline (demo): mismas reglas que el SQL 31.
+    pipelineListar() {
+      if (!['admin', 'equipo'].includes(yo.rol)) return espera([]);
+      const nom = (id) => perfilesDemo.find((x) => x.id === id)?.nombre || null;
+      return espera(db.clientes.filter((c) => c.en_pipeline).map((c) => ({
+        id: c.id, nombre: c.nombre, contacto: c.contacto || null, rubro: c.rubro || null, ciudad: c.ciudad || null, whatsapp: c.whatsapp || null,
+        instagram: c.instagram || null, web: c.web || null, origen: c.origen || null, servicios: c.servicios || [], etapa: c.etapa || 'consulta',
+        responsable: c.responsable || null, proxima_accion: c.proxima_accion || null, fecha_proxima_accion: c.fecha_proxima_accion || null,
+        creado_en: c.creado_en || null, pipeline_en: c.pipeline_en || null, pipeline_nombre: nom(c.pipeline_por), pedido: c.pedido || null }))
+        .sort((a, b) => String(a.fecha_proxima_accion || '9').localeCompare(String(b.fecha_proxima_accion || '9')) || a.nombre.localeCompare(b.nombre)));
+    },
+    pipelineGuardar(p) {
+      if (!['admin', 'equipo'].includes(yo.rol)) return sinPermiso();
+      const CAMPOS = ['pedido', 'nombre', 'contacto', 'rubro', 'ciudad', 'whatsapp', 'instagram', 'web', 'origen', 'servicios', 'etapa', 'responsable', 'proxima_accion', 'fecha_proxima_accion'];
+      const cambios = Object.fromEntries(Object.entries(p).filter(([k]) => CAMPOS.includes(k)));
+      const ahora = new Date().toISOString();
+      if (!p.id) {
+        const nom = String(p.nombre || '').trim();
+        if (!nom) return Promise.reject(new Error('Falta el nombre del negocio.'));
+        if (db.clientes.some((c) => c.en_pipeline && c.nombre.toLowerCase() === nom.toLowerCase())) return Promise.reject(new Error(nom + ' ya está en el pipeline.'));
+        const n = { servicios: [], etapa: 'consulta', ...cambios, nombre: nom, responsable: cambios.responsable || yo.nombre, id: uid(), tipo: 'personal', dueno_id: LU,
+          en_pipeline: true, pipeline_por: yo.id, pipeline_en: ahora, creado_en: ahora };
+        db.clientes.push(n);
+        db.historial.push({ id: uid(), cliente_id: n.id, fecha: ahora.slice(0, 10), texto: yo.nombre + ' lo cargó en el pipeline.', creado_por: yo.id, creado_en: ahora });
+        return espera(n.id);
+      }
+      const c = db.clientes.find((x) => x.id === p.id && x.en_pipeline);
+      if (!c) return Promise.reject(new Error('Ese contacto no está en el pipeline.'));
+      const vieja = c.etapa;
+      Object.assign(c, cambios, { pipeline_por: yo.id, pipeline_en: ahora });
+      if (c.etapa !== vieja) db.historial.push({ id: uid(), cliente_id: c.id, fecha: ahora.slice(0, 10), texto: `${yo.nombre} lo pasó de ${vieja} a ${c.etapa} en el pipeline.`, creado_por: yo.id, creado_en: ahora });
+      return espera(c.id);
+    },
+
     // Misiones (demo)
     misionPasos: (mid) => espera(db.mision_pasos.filter((x) => x.mision_id === mid)),
     marcarPasoMision(mid, pid, si) {
@@ -985,6 +1045,11 @@ function crearDemo() {
       db.mision_cierres = db.mision_cierres.filter((x) => x.mision_id !== c.mision_id).concat(n); return espera(n);
     },
     exportarMisiones: () => espera({ pasos: db.mision_pasos, contactos: db.mision_contactos, cierres: db.mision_cierres, resumen: [], equipo: [{ id: yo.id, nombre: yo.nombre, rol: 'admin' }] }),
+
+    exportarTareas() {
+      if (!db.tdes) this.listarTareasDesignadas();
+      return espera({ tareas: db.tdes.map((t) => ({ ...t, tarea_destinatarios: db.tdest.filter((d) => d.tarea_id === t.id) })), mensajes: db.tmsj || [] });
+    },
 
     // Tareas designadas (demo): Juan y Tomás hacen de equipo.
     equipoParaTareas: () => espera(perfilesDemo.filter((x) => x.id !== yo.id && ['demo-juan', 'demo-tomas'].includes(x.id)).map(({ id, nombre, usuario, foto_path }) => ({ id, nombre, usuario, foto_path }))),

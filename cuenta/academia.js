@@ -9,7 +9,7 @@
 //          pantallas [], checks [] (la pantalla final "¿Salió todo bien?"), errores [] (plegado), siguiente.
 // Pantalla: eti (Preparar | Hacer | Revisar | Entregar | Ojo), t, d, y opcionales:
 //   cmd      comando para la terminal          prompt   prompt para copiar (va en la pantalla donde se usa)
-//   ojo      cartelito de aviso                duenos   el aviso es de precios (dorado: consultar a los dueños)
+//   ojo      cartelito de aviso                duenos   el aviso es de precios (dorado: consultar a Luciano)
 //   drive    'kit' | 'skills' (botón de bajar) maestro  muestra el prompt maestro dorado
 //   lista    [[a, b], …] filas cortas          mensajes [{t, txt}] mensajes para copiar
 //   objeciones [[dice, respondé], …] plegables  estudio  botón al estudio de personajes
@@ -40,7 +40,7 @@ export const PASOS = [
     pantallas: [
       { eti: 'Preparar', t: 'Las 4 reglas de Vectyo', d: 'Valen para todo lo que hagas, desde el primer día.',
         lista: [['A nombre de Vectyo', 'Logos oficiales, vectyo.com y @vectyo. Nunca nombres del equipo.'], ['Nada inventado', 'Ni números, ni reseñas, ni casos. Lo que no sabés: `[A CONFIRMAR]`.'],
-          ['Precios de los dueños', 'Los deciden Luciano Duca o Juan Picco Stemphelet. Siempre se consultan.'], ['Si te trabás, preguntá', 'En el chat de trabajo de Work Now.']] },
+          ['Decide Luciano', 'Precios, clientes, la marca, el panel y los procesos los define Luciano. Vos aportás con tu trabajo; si se te ocurre una mejora, proponésela por el chat.'], ['Si te trabás, preguntá', 'En el chat de trabajo de Work Now.']] },
       { eti: 'Preparar', t: '¿Qué es una skill?', d: 'Una receta guardada para Claude. Ya sabe el paso a paso, los colores, los logos y las reglas: vos la llamás y sale con calidad Vectyo.',
         lista: [['Se usan en', 'Claude Code'], ['Viven en', '`Como trabaja Vectyo/.claude/skills/`'], ['Se llaman con', '`/` y el nombre, por ejemplo `/vectyo-pdf-prototipo`']],
         mas: 'Antes de construir, la skill te hace 2 o 3 preguntas. Contestalas con calma: de eso depende el resultado.' },
@@ -170,7 +170,7 @@ export const PASOS = [
       { eti: 'Hacer', t: 'Retrucá sin pelear', d: 'Validá, preguntá y proponé un paso. Tocá cada frase para ver qué contestar.',
         objeciones: [
           ['"¿Cuánto sale?" (de entrada)', 'Depende de lo que necesites: no es lo mismo una web que un sistema. Contame cómo te llegan los clientes hoy y te paso una idea concreta.'],
-          ['"Está caro"', 'Te entiendo, es una inversión. ¿Lo comparás con algo o es por el momento? → ofrecé la opción más chica. Los cambios de precio los deciden los dueños.'],
+          ['"Está caro"', 'Te entiendo, es una inversión. ¿Lo comparás con algo o es por el momento? → ofrecé la opción más chica. Los cambios de precio los decide Luciano.'],
           ['"Lo pienso y te aviso"', 'Dale. ¿Hay algo que no te cerró o que te gustaría ver distinto? Y si no es para vos, decime tranquilo.'],
           ['"Ahora no es el momento"', 'Perfecto. ¿Te parece si te escribo el <fecha concreta>?'],
           ['"Ya me pasó que no cumplan"', 'Es lógico que desconfíes. Trabajamos por etapas con avances que ves, seña y el resto contra entrega.'],
@@ -189,28 +189,28 @@ export const PASOS = [
     siguiente: 'presupuesto',
   },
   {
-    id: 'presupuesto', n: 6, icono: 'pago', tiempo: '30 min + respuesta de los dueños',
+    id: 'presupuesto', n: 6, icono: 'pago', tiempo: '30 min + respuesta de Luciano',
     titulo: 'Presupuesto y cierre',
-    bajada: 'Después de la llamada: las opciones, el precio que confirman los dueños, el envío y el arranque.',
+    bajada: 'Después de la llamada: las opciones, el precio que confirma Luciano, el envío y el arranque.',
     cuando: 'En las 48 h después de la llamada', skill: '/vectyo-pdf-presupuesto', carpeta: 'clientes/<slug>/05-presupuesto/',
     pantallas: [
       TENER_SKILL('/vectyo-pdf-presupuesto'),
       { eti: 'Hacer', t: 'Pegá este prompt', d: 'Te va a hacer 4 preguntas sobre las opciones.',
-        prompt: '/vectyo-pdf-presupuesto <slug del cliente>\nUsá las notas de la llamada y el PDF prototipo. Desplegame las preguntas, armame el mensaje de consulta para los dueños y generá el borrador. Cuando te pase los precios confirmados, armá la versión final.' },
-      { eti: 'Hacer', t: 'Consultá con los dueños', d: 'La skill te escribe el mensaje. Mandáselo por WhatsApp a **Luciano Duca o Juan Picco Stemphelet** y esperá la respuesta.', duenos: true,
+        prompt: '/vectyo-pdf-presupuesto <slug del cliente>\nUsá las notas de la llamada y el PDF prototipo. Desplegame las preguntas, armame el mensaje de consulta para Luciano y generá el borrador. Cuando te pase los precios confirmados, armá la versión final.' },
+      { eti: 'Hacer', t: 'Consultá con Luciano', d: 'La skill te escribe el mensaje. Mandáselo por WhatsApp a **Luciano** y esperá la respuesta.', duenos: true,
         ojo: 'Es obligatorio. Ellos definen el precio, el plazo y la forma de pago.' },
       { eti: 'Hacer', t: 'Cargá los números tal cual', d: 'Pasale a Claude la respuesta. Los precios van exactos, sin redondear.' },
       { eti: 'Revisar', t: 'Generá el PDF', d: 'Si falta la confirmación, sale con la marca **BORRADOR**. Así no se manda por error.',
         cmd: 'python .claude/skills/vectyo-pdf-presupuesto/armar.py clientes/<slug>/05-presupuesto/presupuesto.json --png' },
       { eti: 'Ojo', t: 'El precio no se toca', d: 'Ni descuentos, ni cuotas, ni regalos por tu cuenta.', duenos: true,
-        ojo: 'Los nombres de los dueños van en la consulta, nunca en el PDF.' },
+        ojo: 'Los nombres del equipo van en la consulta, nunca en el PDF.' },
       { eti: 'Entregar', t: 'Mandalo y seguilo', d: 'Con `/vectyo-hablar-cliente` armás el mensaje de envío. Si no contesta: día 3, 7 y 14.',
-        prompt: '/vectyo-hablar-cliente <slug del cliente>\nEl presupuesto ya está confirmado por los dueños. Dame el mensaje para mandárselo y el seguimiento.' },
+        prompt: '/vectyo-hablar-cliente <slug del cliente>\nEl presupuesto ya está confirmado por Luciano. Dame el mensaje para mandárselo y el seguimiento.' },
       { eti: 'Entregar', t: 'Si dice que sí: el arranque', d: 'Seña, el brief (un formulario corto del negocio) y la fecha del primer avance.',
         mensajes: [{ t: 'Pasar al arranque', txt: '¡Buenísimo, <nombre>! Para arrancar: 1) la seña por <medio>, 2) te mando un formulario corto para conocer bien el negocio y 3) necesitamos <logo, fotos>. El primer avance lo ves el <fecha>.' }],
         ojo: 'Los accesos (Instagram, dominio) nunca por chat ni en la carpeta: por un canal seguro.' },
     ],
-    checks: ['Hubo llamada antes del presupuesto.', 'Los dueños confirmaron por escrito.', 'El PDF no dice BORRADOR.', 'Hay una opción recomendada y como mucho una más chica.', 'En `notas.md` quedó tildado el paso 7 (y el 8 si arrancó).'],
+    checks: ['Hubo llamada antes del presupuesto.', 'Luciano confirmó por escrito.', 'El PDF no dice BORRADOR.', 'Hay una opción recomendada y como mucho una más chica.', 'En `notas.md` quedó tildado el paso 7 (y el 8 si arrancó).'],
     errores: ['Mandarlo sin consultar "porque ya sabía el precio".', 'Tres o más opciones: no elige ninguna.', 'Palabras técnicas ("deploy", "backend").'],
     siguiente: 'software',
   },
@@ -259,18 +259,18 @@ export const REDES = [
   },
   {
     id: 'posts', icono: 'imagen', titulo: 'Posts y carruseles', sub: 'Placas de 1080×1350', skill: '/vectyo-post', tiempo: '1 h',
-    bajada: 'Placas de Instagram con la estética de Vectyo: letra grande y palabras clave en píldoras.',
+    bajada: 'Placas de Instagram con el diseño editorial de Vectyo: fotos de marca a sangre, letra enorme y palabras clave en píldoras.',
     cuando: 'Según el calendario',
     pantallas: [
       TENER_SKILL('/vectyo-post'),
       { eti: 'Hacer', t: 'Elegí el enfoque', d: 'Un problema que el dueño reconoce, un caso real o algo para enseñar.',
         prompt: '/vectyo-post <tema>\nProponeme 2 o 3 enfoques. Cuando elija, armá el carrusel con la estética de Vectyo, mostrame la vista previa y escribí la descripción.' },
-      { eti: 'Hacer', t: 'De 5 a 8 placas', d: 'Portada con el gancho (10 palabras como mucho) y cierre con "Comentá *PALABRA*". Alterná fondo claro y oscuro.' },
-      { eti: 'Revisar', t: 'Mirá la vista previa', d: 'Si ves `[FOTO O CAPTURA REAL]`, falta una imagen.', cmd: 'python .claude/skills/vectyo-post/placas.py redes/<carpeta>/post.json' },
+      { eti: 'Hacer', t: 'De 5 a 8 placas', d: 'Portada con el gancho y una foto de marca a sangre, y cierre con "Comentá *PALABRA*". Casi todas las placas llevan foto: sin fotos queda genérico.' },
+      { eti: 'Revisar', t: 'Mirá la vista previa', d: 'Si ves `[FOTO O CAPTURA REAL]`, falta una imagen.', cmd: 'python .claude/skills/vectyo-post/editorial.py redes/<carpeta>/post.json' },
       { eti: 'Ojo', t: 'Fotos reales', d: 'Capturas reales con permiso del cliente o fotos de Artlist. Nunca de bancos genéricos.' },
     ],
-    checks: ['Ningún título pasa de 4 renglones.', 'No queda ningún `[FOTO O CAPTURA REAL]`.', 'La última placa pide comentar.'],
-    errores: ['Placas con mucho texto chico.', 'Números sin fuente.', 'Logo recreado o en dos colores.'],
+    checks: ['Ningún título pasa de 3 renglones.', 'El texto no tapa la cara, el logo ni la pantalla de la foto.', 'No queda ningún `[FOTO O CAPTURA REAL]` ni AVISO.', 'La última placa pide comentar.'],
+    errores: ['Placas de fondo liso sin foto.', 'Placas con mucho texto chico.', 'Números sin fuente.', 'Logo recreado o en dos colores.'],
   },
   {
     id: 'corporativo', icono: 'play', titulo: 'Videos corporativos', sub: 'De 45 a 75 s', skill: '/vectyo-video-corporativo', tiempo: '2 a 3 h',

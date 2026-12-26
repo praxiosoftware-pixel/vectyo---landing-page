@@ -161,7 +161,9 @@ function aviso(msg, mal = false) {
   const box = document.getElementById('aviso');
   const d = h('div', { class: mal ? 'mal' : '', text: msg });
   poner(box, d);
-  setTimeout(() => d.remove(), mal ? 6000 : 3000);
+  // Capa superior: se vuelve a abrir para quedar arriba de cualquier diálogo abierto.
+  if (box.showPopover) { try { if (box.matches(':popover-open')) box.hidePopover(); box.showPopover(); } catch {} }
+  setTimeout(() => { d.remove(); if (!box.children.length && box.hidePopover) { try { box.hidePopover(); } catch {} } }, mal ? 6000 : 3000);
 }
 async function intentar(fn, ok) {
   try { const r = await fn(); if (ok) aviso(ok); return r; } catch (e) { console.error(e); aviso(e.message || 'Algo salió mal.', true); throw e; }
@@ -2162,7 +2164,9 @@ function formCliente(c = {}, { integrantes = [] } = {}) {
       campo('Etapa', sel('etapa', ETAPAS, c.etapa || 'consulta')),
       campo('Responsable', sel('responsable', opcionesResp, c.responsable || yo.nombre)),
       campo('Próxima acción', inp('proxima_accion', c.proxima_accion, { placeholder: 'Qué hay que hacer' })),
-      campo('Para cuándo', inp('fecha_proxima_accion', c.fecha_proxima_accion, { type: 'date' }))),
+      campo('Para cuándo', inp('fecha_proxima_accion', c.fecha_proxima_accion, { type: 'date' })),
+      esAdmin() ? h('label', { class: 'check entera' }, h('input', { type: 'checkbox', name: 'en_pipeline', checked: c.id ? !!c.en_pipeline : true }),
+        h('span', { text: 'En el pipeline del equipo (Work Now → Pipeline: ven el contacto y la etapa, sin montos ni notas)' })) : null),
     grupo('Servicios que le hacemos',
       h('div', { class: 'chips entera' }, [...SERVICIOS, ...extras].map((sv) => h('label', {}, h('input', { type: 'checkbox', name: 'servicios', value: sv, checked: servs.has(sv) }), h('span', { text: sv }))))),
     grupo('Cómo es y cómo le gusta trabajar',
@@ -2183,6 +2187,7 @@ function formCliente(c = {}, { integrantes = [] } = {}) {
       }
       if (c.id) fila.id = c.id;
       else fila.tipo = fd.get('tipo') === 'compartido' ? 'compartido' : 'personal';
+      if (esAdmin()) fila.en_pipeline = fd.get('en_pipeline') === 'on';
       const r = await datos.guardarCliente(fila);
       aviso('Cliente guardado.');
       return r;
@@ -3439,7 +3444,7 @@ async function vistaWorkNow() {
   poner($main,
     h('div', { class: 'encabezado' }, h('h1', { text: 'Work Now' }),
       h('span', { class: 'suave chico', text: `Hoy es ${diaLargo(hoy)}` }),
-      h('div', { class: 'botones-encabezado' }, alerta?.pildora, botonActivarAvisos())),
+      h('div', { class: 'botones-encabezado' }, alerta?.pildora, botonExportarTareas(), botonActivarAvisos())),
     puedeCrear() ? pestanasWork('tareas') : null,
     alerta?.nodo,
     subWork,
@@ -3570,7 +3575,7 @@ function tableroHagamosGrande() {
   let soloMias = sessionStorage.getItem('vy-bolsa-mias') === '1';
   const cab = (extra) => h('div', { class: 'hg-cab' },
     h('div', { class: 'hg-cab-txt' }, h('h2', { text: 'Hagamos grande Vectyo' }),
-      h('p', { class: 'suave chico', text: 'Tareas para hacer crecer Vectyo. Cada una que se aprueba suma puntos al ranking de la Red.' })),
+      h('p', { class: 'suave chico', text: 'Tareas que publica Luciano para hacer crecer Vectyo. Cada una que él aprueba suma puntos al ranking de la Red.' })),
     extra);
   async function pintar() {
     if (!puedeVer) {
@@ -3674,23 +3679,41 @@ async function importarTareasDirector() {
         puntos: [1, 2, 3, 5].includes(Number(t.puntos)) ? Number(t.puntos) : 1,
       },
       para, personas: ids.filter(Boolean), faltan,
+      portada: String(t.portada || '').trim().toLowerCase().replace(/\.(jpe?g|png|webp)$/, ''),
     };
   }).filter((f) => f.campos.titulo);
+  // Portadas (opcional): las imágenes de operacion/tareas-equipo/fotos/. Cada una va a la tarea cuyo "portada" coincide con el nombre del archivo.
+  const portadas = new Map();
+  const estadoPortadas = h('span', { class: 'suave chico' });
+  const pintarPortadas = () => {
+    const usadas = filas.filter((f) => f.portada && portadas.has(f.portada)).length;
+    const piden = filas.filter((f) => f.portada).length;
+    estadoPortadas.textContent = piden ? `${usadas} de ${piden} tareas con portada.` : 'El archivo no pide portadas (campo "portada").';
+  };
+  pintarPortadas();
+  const botonPortadas = h('button', { class: 'btn sec mini', type: 'button', onclick: async () => {
+    for (const a of await elegirArchivo('image/jpeg,image/png,image/webp', true)) portadas.set(a.name.toLowerCase().replace(/\.(jpe?g|png|webp)$/, ''), a);
+    pintarPortadas();
+  } }, icono('imagen'), 'Elegir portadas');
   const lista = h('ul', { class: 'lista-import' }, filas.map((f) => h('li', {},
     h('b', { text: f.campos.titulo }),
     h('span', { class: 'suave chico', text: ` · ${f.campos.puntos} ${f.campos.puntos === 1 ? 'pt' : 'pts'} · ` + (f.para ? (f.personas.map((p) => p.nombre).join(', ') || '—') : 'Bolsa: la toma cualquiera') }),
     f.faltan.length ? h('span', { class: 'error chico', text: ` · No encontré: ${f.faltan.join(', ')}` + (f.personas.length ? '' : ' (va a la bolsa)') } ) : null)));
   return dialogo({
     titulo: `Importar ${filas.length} ${filas.length === 1 ? 'tarea' : 'tareas'} del Director`,
-    cuerpo: h('div', {}, h('p', { class: 'suave chico', text: 'Revisá a quién va cada una. Las designadas le llegan a esa persona; las de la bolsa las ve todo el equipo.' }), lista),
+    cuerpo: h('div', {}, h('p', { class: 'suave chico', text: 'Revisá a quién va cada una. Las designadas le llegan a esa persona; las de la bolsa las ve todo el equipo.' }), lista,
+      h('div', { class: 'import-portadas' }, botonPortadas, estadoPortadas)),
     textoGuardar: 'Publicar tareas',
     alGuardar: async () => {
       let ok = 0;
       for (const f of filas) {
         try {
-          if (f.para && f.personas.length) await datos.crearTareaDesignada(f.campos, f.personas.map((p) => p.id));
-          else await datos.crearTareaBolsa(f.campos);
+          const nueva = f.para && f.personas.length ? await datos.crearTareaDesignada(f.campos, f.personas.map((p) => p.id)) : await datos.crearTareaBolsa(f.campos);
           ok++;
+          const foto = f.portada && portadas.get(f.portada);
+          if (foto && nueva?.id) {
+            try { await datos.guardarTareaDesignada({ id: nueva.id, foto_path: await datos.subirFotoTarea(nueva.id, foto) }); } catch (e) { console.error(e); }
+          }
         } catch (e) { console.error(e); }
       }
       aviso(ok === filas.length ? `Listo: ${ok} tareas publicadas.` : `Se publicaron ${ok} de ${filas.length}. Revisá las que faltan.`, ok !== filas.length);
@@ -4357,7 +4380,7 @@ async function vistaRegistro() {
   };
   const pipeline = async () => {
     const [todosCl, ac] = await Promise.all([datos.listarClientes(), datos.listarTodosAcuerdos()]);
-    const cl = todosCl.filter(esMio);
+    const cl = todosCl.some((c) => 'en_pipeline' in c) ? todosCl.filter((c) => c.en_pipeline) : todosCl.filter(esMio);
     const cab = ['id', 'fecha_ingreso', 'negocio', 'rubro', 'ciudad', 'contacto', 'whatsapp', 'instagram', 'web', 'origen', 'servicio_interes', 'etapa', 'responsable', 'proxima_accion', 'fecha_proxima_accion', 'monto_estimado', 'moneda', 'notas'];
     const esc = (v) => { const t = String(v ?? '').replace(/\r?\n/g, ' '); return /[",;]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
     const filas = [...cl].sort((x, y) => String(x.creado_en).localeCompare(String(y.creado_en))).map((c, i) => {
@@ -4643,13 +4666,31 @@ function pestanasWork(actual) {
     'aria-selected': String(actual === id) }, icono(ic), h('span', { text: txt }));
   return h('nav', { class: 'work-pestanas', role: 'tablist', 'aria-label': 'Work Now' },
     p('yo', esAdmin() ? 'Rendimiento' : 'Mi Vectyo', 'perfil'),
-    p('misiones', 'Misiones', 'trofeo'), p('academia', 'Academia', 'chispa'), p('tareas', 'Tareas y chat', 'agenda'));
+    esAdmin() ? p('software', 'Software', 'clientes') : null,
+    p('misiones', 'Misiones', 'trofeo'), p('pipeline', 'Pipeline', 'clientes'), p('academia', 'Academia', 'chispa'), p('tareas', 'Tareas y chat', 'agenda'));
+}
+
+// ---------- Exportar tareas (2026-12-12): el admin baja todo para la skill /worknow-equipo-check ----------
+// Tareas (designadas y de la bolsa), quién tiene cada una y en qué estado, los mensajes y el ranking.
+// Se guarda en operacion/check-equipo/exports/ (o queda en Descargas) y Claude lo lee con check.py.
+function botonExportarTareas() {
+  if (!esAdmin()) return null;
+  return h('button', { class: 'btn sec mini', type: 'button', title: 'Baja un archivo con todas las tareas del equipo para que Claude haga el control', onclick: exportarTareas },
+    icono('descargar'), 'Exportar tareas');
+}
+async function exportarTareas() {
+  const d = await intentar(() => datos.exportarTareas()).catch(() => null);
+  if (!d) return;
+  const [equipo, ranking] = await Promise.all([datos.equipoParaTareas().catch(() => []), datos.rankingVectyo().catch(() => [])]);
+  const salida = { generado: new Date().toISOString(), por: yo.nombre, equipo, ranking, ...d };
+  descargar(`vectyo-tareas-${hoyISO()}.json`, JSON.stringify(salida, null, 2), 'application/json');
+  aviso('Listo. Dejalo en Descargas y en Claude escribí /worknow-equipo-check.');
 }
 
 // ---------- Mi Vectyo (2026-12-10): el dashboard de cada integrante ----------
 // Rendimiento, logros y tareas pendientes. Sale de las tareas (SQL 19, 26, 27): no hay tablas nuevas.
 // El equipo ve el suyo; el admin elige a quién mirar (#/work/yo/<id>).
-const NIVELES = [[0, 'En entrenamiento'], [10, 'Socio en serio'], [25, 'Motor de Vectyo'], [50, 'Leyenda Vectyo']];
+const NIVELES = [[0, 'En entrenamiento'], [10, 'Confiable'], [25, 'Pilar del equipo'], [50, 'Leyenda Vectyo']];
 const LOGROS = [
   ['primera', 'chispa', 'Primera tarea', 'Te aprobaron tu primera tarea.'],
   ['tiempo', 'agenda', '3 a tiempo', 'Entregaste 3 tareas antes de que vencieran.'],
@@ -4688,12 +4729,45 @@ function rendimientoDe(id, tareas) {
     aTiempo: conVence.length ? Math.round(aTiempo / conVence.length * 100) : null, logros };
 }
 
+// Código de honor (v1.0, 2026-12-13). Fuente: operacion/codigo-de-honor.md; si cambia, cambiar los dos.
+const CODIGO_HONOR = {
+  frase: 'En Vectyo cumplimos lo que tomamos, decimos la verdad y no dejamos que nada salga sin revisar.',
+  principios: [
+    ['Cumplimos o avisamos', 'Quien toma una tarea la termina. Si no llega, avisa antes de la fecha por el chat de trabajo y propone cómo seguir. Nada queda colgado sin dueño.'],
+    ['Los problemas se dicen temprano', 'Un bloqueo o un error propio se avisa apenas se detecta. Avisar nunca se castiga; esconderlo, sí.'],
+    ['Al cliente, la verdad', 'No prometemos plazos, precios ni resultados que no se puedan cumplir o que no se hayan medido. Lo técnico se explica en lenguaje simple. Los precios se confirman con Luciano antes de pasarlos.'],
+    ['Nada sale sin que lo revise una persona', 'Lo que llega a un cliente lo revisa una persona que se hace cargo. En código, todo entra a la rama principal por un Pull Request aprobado, sin romper el deploy y anotando qué cambió.'],
+    ['Cuidamos datos y accesos', 'Contraseñas, claves y datos de clientes no se comparten fuera del proyecto, no se suben al repositorio ni se guardan en carpetas compartidas.'],
+    ['Hablamos como Vectyo', 'Lo que hacemos en nombre de Vectyo va firmado por Vectyo, con su marca y su voz. Lo que se publica se consulta antes con Luciano.'],
+    ['Criticamos el trabajo, no a la persona', 'El feedback es directo y respetuoso. Lo sensible se habla en privado.'],
+  ],
+  decidimos: 'Cada idea suma, venga de quien venga. Para que Vectyo avance con un mismo rumbo, Luciano coordina y tiene la última palabra en los temas que hacen a toda la agencia: clientes, precios, marca y procesos.',
+  noSeCumple: [
+    'Primero, una charla privada para entender qué pasó y cómo ayudar.',
+    'Si se repite, lo dejamos por escrito con un acuerdo y una fecha para revisarlo juntos.',
+    'Si es grave (esconder un error, exponer datos de un cliente, comprometer a Vectyo sin haberlo hablado), Luciano define cómo seguir, después de escuchar a todos los involucrados.',
+  ],
+};
+function seccionCodigoHonor() {
+  const C = CODIGO_HONOR;
+  return h('section', { class: 'mv-reglas mv-honor', 'aria-labelledby': 'mv-honor-t' },
+    h('h2', { id: 'mv-honor-t', text: 'Código de honor' }),
+    h('p', { class: 'mv-honor-frase', text: C.frase }),
+    h('ol', { class: 'mv-honor-lista' }, C.principios.map(([t, d]) => h('li', {}, h('strong', { text: t }), h('span', { text: d })))),
+    h('details', { class: 'mv-honor-mas' },
+      h('summary', { text: 'Cómo decidimos y qué pasa si algo no se cumple' }),
+      h('p', { text: C.decidimos }),
+      h('ol', {}, C.noSeCumple.map((x) => h('li', { text: x }))),
+      h('p', { class: 'chico suave', text: 'Lo repasamos cada seis meses y cada vez que se suma alguien nuevo.' })),
+    esAdmin() ? null : h('p', { class: 'chico suave', text: 'Cuando lo leas, confirmá por el chat de trabajo que te comprometés a cumplirlo.' }));
+}
+
 async function vistaMiVectyo(idElegido) {
   let equipo = [], tareas = [], ranking = [];
   try {
     [equipo, tareas, ranking] = await Promise.all([esAdmin() ? datos.equipoParaTareas() : [yo], datos.listarTareasDesignadas(), datos.rankingVectyo().catch(() => [])]);
   } catch (e) { aviso(e.message || 'No se pudieron leer las tareas.', true); }
-  const enc = h('div', { class: 'encabezado' }, h('h1', { text: 'Work Now' }), h('div', { class: 'botones-encabezado' }, botonActivarAvisos()));
+  const enc = h('div', { class: 'encabezado' }, h('h1', { text: 'Work Now' }), h('div', { class: 'botones-encabezado' }, botonExportarTareas(), botonActivarAvisos()));
   const quien = equipo.find((p) => p.id === idElegido) || (esAdmin() ? equipo[0] : yo);
   if (!quien) {
     poner($main, enc, pestanasWork('yo'), h('p', { class: 'suave', text: 'Todavía no hay nadie en el equipo. Cuando sumes a alguien desde Registro, acá vas a ver su rendimiento.' }));
@@ -4750,15 +4824,27 @@ async function vistaMiVectyo(idElegido) {
       h('span', { class: 'mv-medalla' }, icono(ic)), h('strong', { text: tit }), h('small', { text: r.logros[id] ? '¡Conseguido!' : desc })))),
     h('p', { class: 'chico suave', text: 'Se encienden solos a medida que se aprueban tareas.' }));
 
-  poner($main, enc, pestanasWork('yo'), selector, hero, datosFila, h('div', { class: 'mv-grid' }, pendientes, logros));
+  // Para el equipo: cómo nos organizamos. Sin marcar rangos: Luciano coordina y tiene la última palabra (2026-12-13).
+  const reglas = esAdmin() ? null : h('section', { class: 'mv-reglas', 'aria-labelledby': 'mv-reglas-t' },
+    h('h2', { id: 'mv-reglas-t', text: 'Cómo nos organizamos' }),
+    h('ul', {},
+      h('li', {}, h('strong', { text: 'Cada idea suma. ' }), 'Las propuestas se comparten por el chat de trabajo y se escuchan todas.'),
+      h('li', {}, h('strong', { text: 'Un mismo rumbo. ' }), 'Luciano coordina y tiene la última palabra en clientes, precios, marca y procesos.'),
+      h('li', {}, h('strong', { text: 'Tu trabajo se ve. ' }), 'Cada tarea aprobada suma puntos y te sube de nivel.')));
+  poner($main, enc, pestanasWork('yo'), selector, hero, datosFila, h('div', { class: 'mv-grid' }, pendientes, logros), reglas, seccionCodigoHonor());
 }
 async function vistaWork(sub, id) {
   if (!puedeCrear()) return vistaWorkNow(); // la comunidad no tiene academia
   const extra = location.hash.split('?')[0].split('/')[4];
-  if (!sub) sub = ['tareas', 'academia', 'misiones', 'yo'].includes(localStorage.getItem(claveWork())) ? localStorage.getItem(claveWork()) : 'misiones';
+  if (!sub) sub = ['tareas', 'academia', 'misiones', 'yo', 'pipeline'].includes(localStorage.getItem(claveWork())) ? localStorage.getItem(claveWork()) : 'misiones';
   if (sub === 'yo') { localStorage.setItem(claveWork(), 'yo'); return vistaMiVectyo(id); }
   if (sub === 'tareas') { localStorage.setItem(claveWork(), 'tareas'); return vistaWorkNow(); }
   if (sub === 'misiones') { localStorage.setItem(claveWork(), 'misiones'); return vistaMisiones(); }
+  if (sub === 'software' && esAdmin()) {
+    const { vistaSoftware } = await import('./software.js');
+    return vistaSoftware({ h, poner, aviso, main: $main, pestanas: pestanasWork('software'), software: datos.software });
+  }
+  if (sub === 'pipeline') { localStorage.setItem(claveWork(), 'pipeline'); return vistaPipeline(); }
   if (sub === 'mision' && id) return vistaMision(id, extra);
   if (sub === 'plan') return vistaPlan(); // el plan completo; el paso a paso está en Misiones
   if (sub === 'redes' && id === 'motion' && extra === 'estudio') return vistaCrear();
@@ -4766,6 +4852,232 @@ async function vistaWork(sub, id) {
   localStorage.setItem(claveWork(), 'academia');
   return vistaAcademia();
 }
+// ---------- Pipeline (2026-12-11, SQL 31 y 32) ----------
+// Todos los contactos de la agencia y en qué etapa están, para que nadie tenga que pedir el pipeline.
+// Pensado para quien no usa IA ni conoce el proceso: una guía de 4 pasos, qué hacer en cada etapa y un solo
+// botón principal por contacto ("Listo, ¿qué sigue?"). El equipo no ve montos, tratos, notas ni la ficha:
+// todo pasa por pipeline_listar(), pipeline_guardar() y pipeline_pedido().
+const PIP_CERRADAS = ['perdido', 'entregado', 'frio'];
+const PIP_ORDEN = ['consulta', 'auditoria', 'llamada', 'propuesta', 'ganado', 'en-produccion', 'entregado'];
+// Qué significa cada etapa, qué hace el equipo y qué próxima acción se sugiere (con cuántos días de plazo).
+const PIP_GUIA = {
+  consulta: { que: 'Preguntó algo por DM o WhatsApp.', vos: 'Respondele el mismo día y pedile el @ de Instagram o la web: con eso armamos la auditoría gratis.', sigue: 'Responderle y pedirle el @ o la web', dias: 0 },
+  auditoria: { que: 'Le preparamos la auditoría gratis (sale en 24 h).', vos: 'Avisale que la recibe en 24 h. La arma Luciano: si pasan 24 h y no salió, avisale por el chat.', sigue: 'Confirmar que le llegó la auditoría', dias: 1 },
+  llamada: { que: 'Coordinamos una llamada de 20 minutos.', vos: 'Proponele dos horarios y anotá cuál eligió como próxima acción.', sigue: 'Coordinar la llamada de 20 minutos', dias: 1 },
+  propuesta: { que: 'Luciano le manda la propuesta (en 48 h).', vos: 'Si a los 2 días no respondió, mandale un mensaje corto de seguimiento.', sigue: 'Seguimiento de la propuesta', dias: 2 },
+  ganado: { que: 'Dijo que sí.', vos: 'Avisale a Luciano por el chat: él se encarga de la seña y el brief.', sigue: 'Avisarle a Luciano para la seña y el brief', dias: 0 },
+  'en-produccion': { que: 'Estamos haciendo el trabajo.', vos: 'Nada de tu parte, salvo que Luciano te pida algo.', sigue: 'Preguntarle a Luciano cómo va', dias: 7 },
+  entregado: { que: 'Ya se entregó.', vos: 'A la semana, preguntale cómo le va y pedile una reseña.', sigue: 'Preguntarle cómo le va y pedirle una reseña', dias: 7 },
+  perdido: { que: 'Dijo que no.', vos: 'Agradecele y cerrá bien. No insistas.', sigue: '', dias: 0 },
+  frio: { que: 'No contesta.', vos: 'Volvé a escribirle en 30 días, con algo nuevo para mostrarle.', sigue: 'Volver a escribirle', dias: 30 },
+};
+const PIP_ORIGENES = ['DM de Instagram', 'WhatsApp', 'Recomendación', 'Web', 'Prospección (le escribimos nosotros)', 'Otro'];
+function pipFecha(dias) { const d = new Date(); d.setDate(d.getDate() + dias); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+function pipVence(c) {
+  if (PIP_CERRADAS.includes(c.etapa)) return null;
+  if (!c.proxima_accion || !c.fecha_proxima_accion) return 'falta';
+  const hoy = hoyISO();
+  return c.fecha_proxima_accion < hoy ? 'vencida' : c.fecha_proxima_accion === hoy ? 'hoy' : null;
+}
+// "vence hoy", "venció hace 3 días", "en 2 días", "el 24/12".
+function pipCuando(iso) {
+  if (!iso) return '';
+  const dias = Math.round((new Date(iso + 'T12:00') - new Date(hoyISO() + 'T12:00')) / 864e5);
+  if (dias === 0) return 'hoy';
+  if (dias === 1) return 'mañana';
+  if (dias === -1) return 'venció ayer';
+  if (dias < 0) return `venció hace ${-dias} días`;
+  if (dias <= 6) return `en ${dias} días`;
+  return 'el ' + fechaLinda(iso).slice(0, 5);
+}
+// Campo de fecha con atajos (Hoy, Mañana, En 3 días…), para no pelear con el calendario en el celular.
+function campoFechaRapida(name, valor, etiqueta = 'Para cuándo') {
+  const fecha = inp(name, valor || hoyISO(), { type: 'date', required: true });
+  const atajos = [['Hoy', 0], ['Mañana', 1], ['En 3 días', 3], ['En una semana', 7], ['En un mes', 30]];
+  const marcar = () => fila.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(pipFecha(Number(b.dataset.dias)) === fecha.value)));
+  const fila = h('div', { class: 'pip-atajos', role: 'group', 'aria-label': 'Atajos de fecha' }, atajos.map(([t, d]) =>
+    h('button', { type: 'button', class: 'chip', 'data-dias': String(d), onclick: () => { fecha.value = pipFecha(d); marcar(); } }, t)));
+  fecha.addEventListener('change', marcar);
+  queueMicrotask(marcar);
+  return h('div', { class: 'campo entera' }, h('span', { text: etiqueta }), fila, fecha);
+}
+function pipPaso(n, titulo, ...hijos) {
+  return h('fieldset', { class: 'pip-paso entera' }, h('legend', {}, h('span', { class: 'pip-num', text: String(n) }), titulo), h('div', { class: 'pip-paso-campos' }, ...hijos));
+}
+// Cargar una consulta nueva (en 4 pasos) o editar los datos de un contacto.
+function dialogoPipeline(c, alGuardar) {
+  const nuevo = !c?.id;
+  c ||= {};
+  const servs = new Set(c.servicios || []);
+  const extras = (c.servicios || []).filter((x) => !SERVICIOS.includes(x));
+  const origenes = c.origen && !PIP_ORIGENES.includes(c.origen) ? [c.origen, ...PIP_ORIGENES] : PIP_ORIGENES;
+  const cuerpo = h('div', { class: 'pip-form' },
+    nuevo ? h('p', { class: 'suave chico', text: 'Cargala apenas entra, aunque tengas pocos datos. Lo único obligatorio es el nombre y una forma de contactarlo.' }) : null,
+    pipPaso(1, '¿Quién es?',
+      campo('Nombre del negocio *', inp('nombre', c.nombre, { required: true, maxlength: 200, autocomplete: 'off', placeholder: 'Ej: Barbería Filo' }), 'entera'),
+      campo('Rubro', inp('rubro', c.rubro, { maxlength: 120, placeholder: 'Ej: barbería' })),
+      campo('Ciudad', inp('ciudad', c.ciudad, { maxlength: 120, placeholder: 'Ej: San Luis' }))),
+    pipPaso(2, '¿Cómo le escribimos?',
+      campo('WhatsApp', inp('whatsapp', c.whatsapp, { inputmode: 'tel', maxlength: 40, placeholder: 'Ej: 2664 639451' })),
+      campo('Instagram', inp('instagram', c.instagram, { maxlength: 80, placeholder: 'Ej: @barberiafilo' })),
+      campo('Nombre de la persona', inp('contacto', c.contacto, { maxlength: 200, placeholder: 'Si te lo dijo' })),
+      campo('¿Por dónde llegó?', sel('origen', origenes, c.origen || 'DM de Instagram'))),
+    pipPaso(3, '¿Qué busca?',
+      campo('Qué pidió, con sus palabras', area('pedido', c.pedido, { maxlength: 1000, rows: 3, placeholder: 'Ej: quiere que los clientes saquen turno solos, sin escribirle a cada rato.' }), 'entera'),
+      h('div', { class: 'chips entera', role: 'group', 'aria-label': 'Qué le interesa' }, [...SERVICIOS, ...extras].map((sv) =>
+        h('label', {}, h('input', { type: 'checkbox', name: 'servicios', value: sv, checked: servs.has(sv) }), h('span', { text: sv }))))),
+    pipPaso(4, '¿Qué sigue?',
+      nuevo ? null : campo('Etapa', sel('etapa', ETAPAS, c.etapa || 'consulta')),
+      campo('Responsable', inp('responsable', c.responsable ?? yo.nombre, { maxlength: 80 })),
+      campo('Próxima acción', inp('proxima_accion', c.proxima_accion ?? (nuevo ? PIP_GUIA.consulta.sigue : ''), { maxlength: 300, required: true, placeholder: 'Qué hay que hacer' }), 'entera'),
+      campoFechaRapida('fecha_proxima_accion', c.fecha_proxima_accion || (nuevo ? hoyISO() : ''))));
+  return dialogo({ titulo: nuevo ? 'Cargar consulta' : 'Editar · ' + c.nombre, textoGuardar: nuevo ? 'Cargar consulta' : 'Guardar', clase: 'dlg-ancho', cuerpo,
+    alGuardar: async (fd) => {
+      const p = { servicios: fd.getAll('servicios') };
+      for (const k of ['nombre', 'rubro', 'ciudad', 'whatsapp', 'instagram', 'contacto', 'origen', 'pedido', 'responsable', 'proxima_accion', 'fecha_proxima_accion']) p[k] = String(fd.get(k) ?? '').trim();
+      if (!p.whatsapp && !p.instagram) throw new Error('Poné el WhatsApp o el Instagram: sin eso no le podemos escribir.');
+      if (c.id) { p.id = c.id; p.etapa = String(fd.get('etapa') || c.etapa); } else p.etapa = 'consulta';
+      await datos.pipelineGuardar(p);
+      aviso(nuevo ? `${p.nombre} quedó cargado. Lo vas a ver en "Para hacer hoy".` : 'Guardado.');
+      await alGuardar();
+    } });
+}
+// El botón principal: ¿qué pasó? → ¿qué sigue? Así nadie tiene que saber de memoria el orden de las etapas.
+function dialogoQueSigue(c, alGuardar) {
+  const i = PIP_ORDEN.indexOf(c.etapa);
+  const sig = i >= 0 && i < PIP_ORDEN.length - 1 ? PIP_ORDEN[i + 1] : null;
+  const opciones = [
+    [c.etapa, `Sigue en ${nombreEtapa(c.etapa)}`, 'Hiciste la acción pero todavía no avanzó.'],
+    sig ? [sig, `Avanzó a ${nombreEtapa(sig)}`, PIP_GUIA[sig].que] : null,
+    c.etapa !== 'frio' && !['en-produccion', 'entregado'].includes(c.etapa) ? ['frio', 'No contesta', 'Pasa a Frío: le volvemos a escribir en 30 días.'] : null,
+    !['perdido', 'en-produccion', 'entregado'].includes(c.etapa) ? ['perdido', 'Dijo que no', 'Pasa a Perdido.'] : null,
+  ].filter(Boolean);
+  const accion = inp('proxima_accion', '', { maxlength: 300, placeholder: 'Qué hay que hacer' });
+  const fechaCampo = campoFechaRapida('fecha_proxima_accion', '');
+  const fechaInput = fechaCampo.querySelector('input');
+  const ayuda = h('p', { class: 'pip-ayuda chico' });
+  const bloqueSigue = h('div', { class: 'pip-paso-campos' }, campo('Próxima acción', accion, 'entera'), fechaCampo);
+  const elegir = (e) => {
+    const g = PIP_GUIA[e];
+    accion.value = e === c.etapa ? '' : g.sigue;
+    accion.required = e !== 'perdido';
+    fechaInput.value = pipFecha(e === c.etapa ? 1 : g.dias);
+    fechaInput.dispatchEvent(new Event('change'));
+    poner(ayuda, h('strong', { text: 'Qué hacés ahora: ' }), g.vos);
+    bloqueSigue.hidden = e === 'perdido';
+    if (e === c.etapa) accion.focus();
+  };
+  const radios = h('div', { class: 'pip-opciones', role: 'radiogroup', 'aria-label': '¿Qué pasó?' }, opciones.map(([v, t, d], k) =>
+    h('label', { class: 'pip-opcion' }, h('input', { type: 'radio', name: 'etapa', value: v, checked: k === (sig ? 1 : 0), onchange: () => elegir(v) }),
+      h('span', {}, h('strong', { text: t }), h('small', { text: d })))));
+  queueMicrotask(() => elegir(sig || c.etapa));
+  return dialogo({ titulo: c.nombre, textoGuardar: 'Guardar', clase: 'dlg-ancho',
+    cuerpo: h('div', { class: 'pip-form' },
+      h('p', { class: 'suave chico', text: c.proxima_accion ? `Tenías que: ${c.proxima_accion}.` : 'No tenía próxima acción anotada.' }),
+      pipPaso(1, '¿Qué pasó?', radios), pipPaso(2, '¿Qué sigue?', ayuda, bloqueSigue)),
+    alGuardar: async (fd) => {
+      const etapa = String(fd.get('etapa'));
+      const p = { id: c.id, etapa };
+      if (etapa === 'perdido') { p.proxima_accion = ''; p.fecha_proxima_accion = ''; } else {
+        p.proxima_accion = String(fd.get('proxima_accion') || '').trim();
+        p.fecha_proxima_accion = String(fd.get('fecha_proxima_accion') || '');
+        if (!p.proxima_accion) throw new Error('Anotá qué sigue: cada contacto tiene una próxima acción con fecha.');
+      }
+      await datos.pipelineGuardar(p);
+      aviso(etapa === c.etapa ? 'Listo, quedó anotado.' : `${c.nombre} pasó a ${nombreEtapa(etapa)}.`);
+      await alGuardar();
+    } });
+}
+function guiaPipeline() {
+  const clave = 'vy-pip-guia-' + (yo?.id || '');
+  const abierta = localStorage.getItem(clave) !== 'cerrada';
+  const pasos = [
+    ['Entró una consulta', 'Por DM o WhatsApp. Tocá **Cargar consulta** y completá nombre, cómo escribirle y qué busca. Tarda un minuto.'],
+    ['Cada día, mirá "Para hacer hoy"', 'Ahí aparece todo lo que vence hoy o ya venció. Si está vacío, estás al día.'],
+    ['Hacé la próxima acción', 'Cada contacto dice qué hay que hacer. Usá los botones de **WhatsApp** o **Instagram** para escribirle.'],
+    ['Tocá "Listo, ¿qué sigue?"', 'Contá qué pasó y dejá anotado lo que sigue con fecha. El panel te sugiere el paso que corresponde.'],
+  ];
+  const det = h('details', { class: 'pip-guia', open: abierta, ontoggle: () => localStorage.setItem(clave, det.open ? 'abierta' : 'cerrada') },
+    h('summary', {}, icono('chispa'), h('span', { text: 'Cómo se usa el pipeline (leelo una vez)' })),
+    h('ol', { class: 'pip-guia-pasos' }, pasos.map(([t, d], k) => h('li', {}, h('span', { class: 'pip-num', text: String(k + 1) }),
+      h('div', {}, h('strong', { text: t }), h('p', {}, ...rico(d)))))),
+    h('div', { class: 'pip-reglas' },
+      h('strong', { text: 'Tres reglas' }),
+      h('ul', {},
+        h('li', { text: 'Nunca prometas precios, plazos ni resultados: eso lo define Luciano.' }),
+        h('li', { text: 'Si no sabés qué contestar, poné como próxima acción "Consultar con Luciano" y escribile por el chat.' }),
+        h('li', { text: 'Todo contacto queda con una próxima acción y una fecha. Si no está acá, no existe.' }))),
+    h('details', { class: 'pip-etapas' }, h('summary', { text: 'Qué significa cada etapa' }),
+      h('dl', {}, ETAPAS.map(([v, t]) => [h('dt', {}, h('span', { class: 'chip etapa-' + v, text: t })),
+        h('dd', {}, PIP_GUIA[v].que + ' ', h('span', { class: 'suave', text: PIP_GUIA[v].vos }))]).flat())),
+    h('button', { class: 'btn sec mini', type: 'button', onclick: () => { det.open = false; } }, 'Entendido, cerrar la guía'));
+  return det;
+}
+async function vistaPipeline() {
+  let cs = await datos.pipelineListar();
+  let filtro = sessionStorage.getItem('vy-pip-filtro') || '', q = '';
+  const lista = h('ul', { class: 'pip-lista' });
+  const chips = h('div', { class: 'chips mis-filtros pip-filtros', role: 'group', 'aria-label': 'Qué mostrar' });
+  const buscar = inp('q', '', { type: 'search', placeholder: 'Buscar negocio, rubro, ciudad o @…', 'aria-label': 'Buscar en el pipeline',
+    oninput: (e) => { q = e.target.value.toLowerCase(); pintar(); } });
+  const etapaSel = sel('ver-etapa', [['', 'Ver una etapa…'], ...ETAPAS], '', { 'aria-label': 'Ver una etapa',
+    onchange: (e) => { if (e.target.value) { filtro = e.target.value; sessionStorage.setItem('vy-pip-filtro', filtro); pintar(); } } });
+  const recargar = async () => { cs = await datos.pipelineListar(); pintar(); };
+  const TXT_VENCE = { vencida: 'Vencida', hoy: 'Para hoy', falta: 'Sin próxima acción' };
+  const mio = (c) => String(c.responsable || '').trim().toLowerCase() === String(yo.nombre || '').trim().toLowerCase();
+  function fila(c) {
+    const v = pipVence(c);
+    const wa = urlWhatsapp(c.whatsapp), ig = urlInstagram(c.instagram);
+    const g = PIP_GUIA[c.etapa] || PIP_GUIA.consulta;
+    return h('li', { class: 'pip-tarjeta' + (v ? ' pip-' + v : '') },
+      h('div', { class: 'pip-cab' },
+        h('h2', { text: c.nombre }),
+        h('span', { class: 'chip etapa-' + c.etapa, text: nombreEtapa(c.etapa) }),
+        v ? h('span', { class: 'chip pip-alerta', text: TXT_VENCE[v] }) : null),
+      h('p', { class: 'suave chico', text: [c.rubro, c.ciudad, c.contacto, c.origen && 'llegó por ' + c.origen].filter(Boolean).join(' · ') }),
+      c.pedido ? h('p', { class: 'pip-pedido' }, h('strong', { text: 'Qué busca: ' }), c.pedido) : null,
+      PIP_CERRADAS.includes(c.etapa) && !c.proxima_accion ? null : h('div', { class: 'pip-proxima' },
+        h('span', { class: 'pip-eti', text: 'Próxima acción' }),
+        c.proxima_accion ? h('p', {}, h('strong', { text: c.proxima_accion }), c.fecha_proxima_accion ? h('span', { class: 'pip-cuando', text: ' · ' + pipCuando(c.fecha_proxima_accion) }) : null) :
+          h('p', { class: 'suave', text: 'Sin anotar. Tocá "Listo, ¿qué sigue?" y dejala con fecha.' })),
+      h('p', { class: 'pip-ayuda chico' }, h('strong', { text: 'En esta etapa: ' }), g.vos),
+      h('div', { class: 'pip-botones' },
+        h('button', { class: 'btn', type: 'button', onclick: () => dialogoQueSigue(c, recargar) }, icono('check'), 'Listo, ¿qué sigue?'),
+        wa ? h('a', { class: 'btn sec', href: wa, target: '_blank', rel: 'noopener noreferrer' }, icono('whatsapp'), 'WhatsApp') : null,
+        ig ? h('a', { class: 'btn sec', href: ig, target: '_blank', rel: 'noopener noreferrer' }, icono('camara'), 'Instagram') : null,
+        h('button', { class: 'btn sec', type: 'button', onclick: () => dialogoPipeline(c, recargar) }, icono('editar'), 'Editar datos'),
+        esAdmin() ? h('a', { class: 'btn sec', href: '#/cliente/' + encodeURIComponent(c.id), title: 'Ficha completa (solo la ve Luciano)' }, icono('clientes'), 'Ficha') : null),
+      h('p', { class: 'chico suave pip-quien', text: [c.responsable && 'Responsable: ' + c.responsable,
+        c.pipeline_en && `Último cambio: ${c.pipeline_nombre || 'alguien'}, ${haceCuanto(c.pipeline_en)}`].filter(Boolean).join(' · ') }));
+  }
+  function pintar() {
+    const paraHoy = cs.filter((c) => pipVence(c));
+    const activos = cs.filter((c) => !PIP_CERRADAS.includes(c.etapa));
+    const mios = activos.filter(mio);
+    if (!filtro) filtro = paraHoy.length ? 'hoy' : 'activos';
+    const opciones = [['hoy', `Para hacer hoy (${paraHoy.length})`], ['mios', `Míos (${mios.length})`], ['activos', `En curso (${activos.length})`], ['todos', `Todos (${cs.length})`]];
+    if (ETAPAS.some(([v]) => v === filtro)) opciones.push([filtro, `${nombreEtapa(filtro)} (${cs.filter((c) => c.etapa === filtro).length})`]);
+    poner(chips, opciones.map(([v, t]) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(filtro === v),
+      onclick: () => { filtro = v; etapaSel.value = ''; sessionStorage.setItem('vy-pip-filtro', v); pintar(); } }, t)), etapaSel);
+    const base = { hoy: paraHoy, mios, activos, todos: cs }[filtro] || cs.filter((c) => c.etapa === filtro);
+    const ORDEN = { vencida: 0, falta: 1, hoy: 2 };
+    const ver = base.filter((c) => !q || [c.nombre, c.rubro, c.ciudad, c.contacto, c.instagram, c.whatsapp, c.origen, c.responsable, c.pedido].join(' ').toLowerCase().includes(q))
+      .sort((a, b) => (ORDEN[pipVence(a)] ?? 3) - (ORDEN[pipVence(b)] ?? 3) || String(a.fecha_proxima_accion || '9').localeCompare(String(b.fecha_proxima_accion || '9')));
+    poner(lista, ver.length ? ver.map(fila) : h('li', { class: 'pip-vacio' },
+      h('strong', { text: !cs.length ? 'Todavía no hay contactos en el pipeline.' : filtro === 'hoy' && !q ? 'Estás al día: no hay nada para hoy.' : 'Ninguno coincide.' }),
+      h('p', { class: 'suave chico', text: !cs.length || (filtro === 'hoy' && !q) ? 'Cuando entre una consulta por DM o WhatsApp, cargala con "Cargar consulta".' : 'Probá con otra búsqueda o tocá "Todos".' })));
+  }
+  pintar();
+  poner($main,
+    h('div', { class: 'encabezado' }, h('h1', { text: 'Pipeline' }),
+      h('button', { class: 'btn', type: 'button', onclick: () => dialogoPipeline(null, recargar) }, icono('mas'), 'Cargar consulta')),
+    pestanasWork('pipeline'),
+    h('p', { class: 'suave bloque', text: 'Todos los contactos de Vectyo y en qué etapa están. Lo que cargues acá lo ve Luciano al instante: no hace falta pasarle nada.' }),
+    guiaPipeline(),
+    h('div', { class: 'pip-barra' }, h('div', { class: 'mis-buscar' }, buscar), chips),
+    lista);
+}
+
 // Plan de contenido (Work Now → Plan de contenido): el plan del mes de plan-contenido.js con un checklist.
 // Lo tildado es de cada cuenta (agenda privada, nota "plan:<id>:<tarea>"); se guarda al tocar cada casilla.
 let planMod = null;
@@ -4820,7 +5132,7 @@ async function vistaPlan() {
       h('span', { class: 'plan-chip' + (p.tipo === 'Reel' ? ' reel' : ''), text: p.tipo }),
       h('span', { class: 'plan-chip suave', text: p.pilar }),
       contador(p.tareas)),
-    h('h4', { text: p.titulo }),
+    h('h3', { text: p.titulo }),
     h('p', { class: 'plan-que', text: p.que }),
     h('dl', { class: 'plan-datos' },
       h('dt', { text: 'Estética' }), h('dd', { text: p.estetica }),

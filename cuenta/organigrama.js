@@ -622,11 +622,11 @@ export function montarOrganigrama(raiz, { inicial, version: versionInicial = 0, 
   const lineaFirma = (x) => (x.por ? el('p', { class: 'org-firma chico' }, 'Último cambio: ', el('strong', { text: x.por }), el('span', { class: 'suave', text: ' · ' + haceCuanto(x.en) })) : null);
   function pintarInspector() {
     if (!sel) {
-      inspector.replaceChildren(el('h3', { text: 'Organigrama' }),
+      inspector.replaceChildren(el('h2', { text: 'Organigrama' }),
         el('p', { class: 'chico suave', text: `${nodos.length} módulos · ${flechas.length} flechas` }),
         el('p', { class: 'chico suave', text: 'Tocá un módulo o una flecha para cambiar su forma, tamaño y colores.' }),
         el('button', { type: 'button', class: 'btn mini', text: '+ Módulo', onclick: () => agregarNodo() }),
-        el('h3', { class: 'org-sub', text: 'Últimos cambios' }),
+        el('h2', { class: 'org-sub', text: 'Últimos cambios' }),
         cambios.length ? el('ul', { class: 'org-cambios' }, cambios.slice(0, 20).map((c) => el('li', {},
           el('span', { class: 'org-cambio-quien' }, el('strong', { text: c.autor_nombre || 'Alguien' }), el('span', { class: 'chico suave', text: ' · ' + haceCuanto(c.creado_en) })),
           el('span', { class: 'chico', text: c.resumen }))))
@@ -644,7 +644,7 @@ export function montarOrganigrama(raiz, { inicial, version: versionInicial = 0, 
         i.addEventListener('change', () => { cambiar(k, num(i.value, n[k], min, 2000)); i.value = n[k]; });
         return i;
       };
-      inspector.replaceChildren(el('h3', { text: 'Módulo' }), lineaFirma(n),
+      inspector.replaceChildren(el('h2', { text: 'Módulo' }), lineaFirma(n),
         campo('Texto', texto),
         campo('Forma', opciones(FORMAS, n.forma, (v) => { cambiar('forma', v); pintarInspector(); })),
         el('div', { class: 'org-fila' }, campo('Ancho', medida('w', MIN_W)), campo('Alto', medida('h', MIN_H))),
@@ -662,7 +662,7 @@ export function montarOrganigrama(raiz, { inicial, version: versionInicial = 0, 
     const grosor = el('input', { type: 'range', min: 1, max: 8, step: 1, value: f.grosor });
     grosor.addEventListener('input', () => cambiar('grosor', Number(grosor.value), false));
     grosor.addEventListener('change', () => confirmar());
-    inspector.replaceChildren(el('h3', { text: 'Flecha' }), lineaFirma(f),
+    inspector.replaceChildren(el('h2', { text: 'Flecha' }), lineaFirma(f),
       el('p', { class: 'chico suave' }, 'Desde ', el('strong', { text: atada(f.de) }), ' hasta ', el('strong', { text: atada(f.a) }), '.'),
       campo('Trazo', opciones(ESTILOS, f.estilo, (v) => { cambiar('estilo', v); pintarInspector(); })),
       campo('Punta', opciones(PUNTAS, f.punta, (v) => { cambiar('punta', v); pintarInspector(); })),

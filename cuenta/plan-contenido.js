@@ -68,7 +68,7 @@ export const PLAN = {
         '**Artlist Pro**: fotos, música y video con licencia.',
         '**Plantillas de historias**: `instagram/destacadas/2026-12-destacadas/_fuente/historias.html`.',
         '**Meta Business Suite**: programar publicaciones y ver estadísticas. **WhatsApp Business**: respuestas rápidas.',
-        '**`operacion/pipeline.csv`**: cada consulta que entra se carga con su etapa.',
+        '**Work Now → Pipeline**: cada consulta que entra se carga ahí con su etapa y su próxima acción.',
       ],
     },
     {
@@ -85,7 +85,7 @@ export const PLAN = {
       id: 'roles', titulo: 'Quién hace qué', icono: 'perfil',
       texto: [
         '**Luciano:** decide los temas, produce las piezas con las skills y las aprueba.',
-        '**Juan:** publica desde el celular, sube las historias de cada día, responde los DMs con las respuestas rápidas y carga cada consulta en el pipeline. Todo eso se hace sin IA.',
+        '**Juan:** publica desde el celular, sube las historias de cada día, responde los DMs con las respuestas rápidas y carga cada consulta en Work Now → Pipeline. Todo eso se hace sin IA.',
         'Cada uno tilda lo suyo en este checklist (lo tildado es de cada cuenta).',
       ],
     },
