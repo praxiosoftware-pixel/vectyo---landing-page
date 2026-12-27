@@ -5,6 +5,10 @@
       "destination": "https://vectyo-kabra.vercel.app/"
     },
     {
+      "source": "/sector-propuestas/salastkbron-tjqaj84i/propuesta/",
+      "destination": "https://vectyo-kabra.vercel.app/propuesta"
+    },
+    {
       "source": "/sector-propuestas/salastkbron-tjqaj84i/:ruta+",
       "destination": "https://vectyo-kabra.vercel.app/:ruta+"
     }
@@ -13,6 +17,11 @@
     {
       "source": "/sector-propuestas/salastkbron-tjqaj84i",
       "destination": "/sector-propuestas/salastkbron-tjqaj84i/",
+      "permanent": false
+    },
+    {
+      "source": "/sector-propuestas/salastkbron-tjqaj84i/propuesta",
+      "destination": "/sector-propuestas/salastkbron-tjqaj84i/propuesta/",
       "permanent": false
     },
     {
