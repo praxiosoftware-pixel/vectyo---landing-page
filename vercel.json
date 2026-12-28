@@ -1,6 +1,14 @@
 {
   "rewrites": [
     {
+      "source": "/sector-propuestas/spataro-6jtz6xdd/",
+      "destination": "https://vectyo-spataro.vercel.app/"
+    },
+    {
+      "source": "/sector-propuestas/spataro-6jtz6xdd/:ruta+",
+      "destination": "https://vectyo-spataro.vercel.app/:ruta+"
+    },
+    {
       "source": "/sector-propuestas/kenty-3df2iswc/",
       "destination": "https://vectyo-kenty.vercel.app/"
     },
@@ -38,6 +46,11 @@
     }
   ],
   "redirects": [
+    {
+      "source": "/sector-propuestas/spataro-6jtz6xdd",
+      "destination": "/sector-propuestas/spataro-6jtz6xdd/",
+      "permanent": false
+    },
     {
       "source": "/sector-propuestas/ignacio-allweiler-i2xuymg9",
       "destination": "/sector-propuestas/ignacio-allweiler-i2xuymg9/",
