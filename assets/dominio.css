@@ -1,0 +1,122 @@
+/* Página "¿Qué es un dominio personalizado?" (dominio.html). Lógica en dominio.js */
+/* Colores: los de la web de hoy; si styles.css define --tema (color abierto), usa ese. */
+.dom {
+  --c: var(--tema, var(--azul)); --c-claro: var(--tema-claro, var(--azul-20));
+  --c-hondo: var(--tema-hondo, var(--azul)); --c-sobre: var(--sobre-tema, #fff); --tinta: var(--fondo);
+}
+.dom i { font-style: normal; }
+.dom-filas dd > span { overflow-wrap: anywhere; }
+
+/* ---------- Portada: la barra de direcciones ---------- */
+.dom-hero { padding: calc(clamp(48px, 7vw, 96px) + var(--isla)) 0 clamp(64px, 8vw, 110px); }
+.dom-hero h1 { max-width: 13em; margin-bottom: 22px; }
+.dom-hero .lead { margin: 0; }
+.dom-barra {
+  display: flex; align-items: center; gap: clamp(12px, 2vw, 28px); margin-top: clamp(36px, 5vw, 64px);
+  padding: clamp(22px, 3vw, 40px) clamp(18px, 3.4vw, 52px) clamp(16px, 2vw, 26px);
+  border-radius: clamp(24px, 3vw, 44px); background: #fff; color: var(--tinta);
+  font: 700 var(--fs, clamp(26px, 8vw, 104px))/1.3 var(--fuente-titulos); letter-spacing: -.04em;
+}
+.dom-barra:focus-within { box-shadow: 0 0 0 5px var(--c); }
+.dom-candado { width: clamp(20px, 3.4vw, 46px); height: clamp(20px, 3.4vw, 46px); color: var(--c-hondo); margin-bottom: 1.4rem; }
+.dom-parte { display: grid; }
+.dom-parte--nombre { cursor: text; }
+.dom-parte--ext { margin-left: calc(-1 * clamp(12px, 2vw, 28px)); color: var(--c-hondo); white-space: nowrap; }
+.dom-campo { position: relative; display: block; justify-self: start; }
+.dom-campo > * { display: block; font: inherit; letter-spacing: inherit; white-space: pre; }
+.dom-espejo { visibility: hidden; padding-right: .08em; min-width: .6em; }
+.dom-campo input { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; outline: none; caret-color: var(--c); }
+.dom-campo input::selection { background: var(--c-claro); }
+.dom-parte small {
+  margin-top: .1rem; padding-top: .45rem; border-top: 2px solid currentColor;
+  font: 500 clamp(11.5px, 1.1vw, 14px)/1.3 var(--fuente); letter-spacing: 0; white-space: nowrap;
+}
+.dom-parte--nombre small { margin-right: .5rem; }
+.dom-pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; margin-top: 20px; }
+.dom-pie p { margin: 0; color: var(--suave); }
+
+/* selector de dos opciones (terminación y sin / con dominio) */
+.dom-exts, .dom-switch { display: inline-flex; padding: 4px; border-radius: var(--r-pill); background: rgb(255 255 255 / .09); }
+.dom-exts button, .dom-switch button {
+  min-height: 44px; padding: 0 20px; border: 0; border-radius: var(--r-pill); background: none; color: var(--suave);
+  font: 600 15px/1 var(--fuente); cursor: pointer; transition: background var(--t), color var(--t);
+}
+.dom-exts button:hover, .dom-switch button:hover { color: #fff; }
+.dom-exts [aria-pressed="true"], .dom-switch [aria-pressed="true"] { background: #fff; color: var(--tinta); }
+.dom-exts [aria-pressed="true"]:hover, .dom-switch [aria-pressed="true"]:hover { color: var(--tinta); }
+
+/* ---------- Sin dominio / con dominio ---------- */
+.dom-cambio { padding-top: clamp(32px, 4vw, 56px); }
+.dom-cambio__cabeza { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: clamp(28px, 4vw, 48px); }
+.dom-filas { margin: 0; }
+.dom-filas > div { display: grid; grid-template-columns: 150px minmax(0, 1fr); align-items: center; gap: 8px 24px; padding: clamp(20px, 2.6vw, 34px) 0; border-top: 1px solid var(--linea); }
+.dom-filas dt { color: var(--meta); font-size: 16px; }
+.dom-filas dd { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; }
+.dom-filas dd > span { grid-area: 1 / 1; line-height: 1.15; transition: opacity .35s var(--ease), transform .5s var(--ease), visibility 0s; }
+.dom-sin { font-size: clamp(18px, 2.4vw, 32px); color: var(--meta); }
+.dom-con { font: 700 clamp(23px, 4.2vw, 56px)/1.15 var(--fuente-titulos); letter-spacing: -.035em; color: #fff; }
+.dom-cambio:not(.is-con) .dom-con { opacity: 0; visibility: hidden; transform: translateY(.45em); }
+.dom-cambio.is-con .dom-sin { opacity: 0; visibility: hidden; transform: translateY(-.45em); }
+.dom-filas > div:nth-child(2) dd > span { transition-delay: .09s; }
+.dom-filas > div:nth-child(3) dd > span { transition-delay: .18s; }
+
+/* ---------- Cómo funciona ---------- */
+.dom-ruta { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(20px, 3vw, 40px); }
+.dom-ruta h3 { margin: 24px 0 8px; font-size: 22px; }
+.dom-ruta p { margin: 0; color: var(--suave); }
+.dom-esc { position: relative; height: 230px; border-radius: 24px; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; padding: 24px; color: var(--tinta); font-size: 16px; }
+.dom-esc b { font-weight: 600; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dom-esc s { display: block; height: 8px; border-radius: 9px; background: currentColor; opacity: .22; text-decoration: none; }
+/* chevron de la marca entre paso y paso */
+.dom-ruta li:not(:last-child) .dom-esc::after {
+  content: ""; position: absolute; z-index: 1; width: 26px; height: 32px; top: calc(50% - 16px); right: calc(clamp(20px, 3vw, 40px) / -2 - 13px);
+  background: #fff; clip-path: polygon(0 0, 44% 0, 100% 50%, 44% 100%, 0 100%, 56% 50%);
+}
+.dom-esc--buscar { background: #e9ebef; }
+.dom-linea { display: flex; align-items: center; height: 58px; padding: 0 22px; border-radius: 99px; background: #fff; font-size: 18px; }
+.dom-linea em { width: 2px; height: 24px; margin-left: 3px; background: var(--c); animation: dom-cursor 1.1s steps(1) infinite; }
+@keyframes dom-cursor { 50% { opacity: 0; } }
+.dom-esc--guia { background: var(--c); color: var(--c-sobre); gap: 12px; }
+.dom-esc--guia > span { display: flex; align-items: center; justify-content: space-between; gap: 14px; height: 40px; padding: 0 18px; }
+.dom-esc--guia s:first-child { width: 42%; } .dom-esc--guia s:last-child { width: 24%; }
+.dom-esc--guia > span:last-child s:first-child { width: 54%; }
+.dom-esc--guia .es-tuyo { height: 58px; margin: 0 -6px; border-radius: 14px; background: #fff; color: var(--tinta); }
+.dom-esc--guia code { font: 500 13px/1 ui-monospace, Consolas, monospace; color: var(--c-hondo); flex: none; }
+.dom-esc--web { background: var(--ciruela, #2f333c); padding: 28px 28px 0; align-content: end; }
+.dom-esc--web > div { height: 190px; border-radius: 14px 14px 0 0; background: #fff; display: grid; justify-items: center; align-content: start; gap: 14px; overflow: hidden; }
+.dom-tab { justify-self: stretch; display: grid; place-items: center; height: 38px; padding: 0 14px; background: #e9ebef; font-size: 13px; }
+.dom-esc--web strong { max-width: calc(100% - 28px); margin-top: 14px; font: 700 24px/1.1 var(--fuente-titulos); letter-spacing: -.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dom-esc--web s { width: 46%; }
+.dom-esc--web u { width: 104px; height: 30px; border-radius: 99px; background: var(--c); }
+
+/* ---------- Beneficios ---------- */
+.dom-porque { display: grid; grid-template-columns: .8fr 1.2fr; gap: clamp(32px, 6vw, 88px); align-items: start; }
+.dom-porque > h2 { position: sticky; top: calc(var(--isla) + 20px); }
+.dom-porque ul { list-style: none; }
+.dom-porque li { padding: clamp(24px, 3vw, 38px) 0; border-top: 1px solid var(--linea); }
+.dom-porque li:first-child { border-top: 0; padding-top: 0; }
+.dom-porque h3 { font-size: clamp(23px, 2.6vw, 34px); line-height: 1.15; letter-spacing: -.025em; margin-bottom: 10px; }
+.dom-porque p { margin: 0; color: var(--suave); font-size: 17px; max-width: 34em; }
+
+/* ---------- Hay uno solo ---------- */
+.dom-unico { background: var(--c); color: var(--c-sobre); padding: clamp(72px, 9vw, 128px) 0; overflow: hidden; }
+.dom-unico__nombre { margin: 0 0 clamp(24px, 3vw, 40px); font: 700 var(--fs-u, clamp(30px, 11vw, 160px))/1.05 var(--fuente-titulos); letter-spacing: -.05em; white-space: nowrap; }
+.dom-unico h2 { color: inherit; }
+.dom-unico .lead { margin: 16px 0 32px; color: inherit; }
+.dom-unico .btn { color: var(--tinta); }
+
+@media (max-width: 860px) {
+  .dom-ruta { grid-template-columns: minmax(0, 1fr); gap: 48px; }
+  .dom-ruta li:not(:last-child) .dom-esc::after { display: none; }
+  .dom-porque { grid-template-columns: 1fr; }
+  .dom-porque > h2 { position: static; }
+}
+@media (max-width: 640px) {
+  .dom-filas > div { grid-template-columns: minmax(0, 1fr); }
+  .dom-switch { width: 100%; }
+  .dom-switch button { flex: 1; padding: 0 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dom-filas dd > span { transition: none; }
+  .dom-linea em { animation: none; }
+}
