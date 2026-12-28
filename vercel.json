@@ -11,9 +11,22 @@
     {
       "source": "/sector-propuestas/salastkbron-tjqaj84i/:ruta+",
       "destination": "https://vectyo-kabra.vercel.app/:ruta+"
+    },
+    {
+      "source": "/sector-propuestas/tomi-raimon-296sb87a/",
+      "destination": "https://vectyo-tomi.vercel.app/"
+    },
+    {
+      "source": "/sector-propuestas/tomi-raimon-296sb87a/:ruta+",
+      "destination": "https://vectyo-tomi.vercel.app/:ruta+"
     }
   ],
   "redirects": [
+    {
+      "source": "/sector-propuestas/tomi-raimon-296sb87a",
+      "destination": "/sector-propuestas/tomi-raimon-296sb87a/",
+      "permanent": false
+    },
     {
       "source": "/sector-propuestas/salastkbron-tjqaj84i",
       "destination": "/sector-propuestas/salastkbron-tjqaj84i/",
