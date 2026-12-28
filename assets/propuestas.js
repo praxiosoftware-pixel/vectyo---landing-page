@@ -1,64 +1,19 @@
-/* Portada: las propuestas del sector pasan como slides en la pantalla de la notebook de la foto.
+/* Inicio: las propuestas del sector pasan como slides en la pantalla de la notebook.
    La lista (propuestas/lista.json) la arma _fuente/armar_slides.py. Orden siempre al azar. */
 (() => {
-  const foto = document.querySelector(".hero--foto .hero__foto");
-  const img = foto && foto.querySelector("img");
-  if (!img) return;
+  const foto = document.querySelector("[data-notebook]");
+  if (!foto) return;
 
   const BASE = new URL("propuestas/", document.currentScript.src);
   const DURA = 5000;
   const QUIETO = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const W = 1280, H = 880;
-  // Esquinas de la pantalla en hero-escena.jpg (2400×1350): arriba izq, arriba der, abajo der, abajo izq
-  const ESQUINAS = [[1476.5, 586], [2062.5, 607], [2012, 1045.5], [1419, 986.5]];
 
   const pantalla = document.createElement("div");
   pantalla.className = "notebook";
   pantalla.setAttribute("aria-hidden", "true");
-  pantalla.innerHTML = '<span class="notebook__camara"></span>';
   foto.appendChild(pantalla);
-
-  /* ---------- La pantalla sigue a la foto (object-fit: cover) con su perspectiva ---------- */
-  function resolver(A, b) { // Gauss
-    for (let i = 0; i < b.length; i++) {
-      let max = i;
-      for (let f = i + 1; f < b.length; f++) if (Math.abs(A[f][i]) > Math.abs(A[max][i])) max = f;
-      [A[i], A[max]] = [A[max], A[i]]; [b[i], b[max]] = [b[max], b[i]];
-      for (let f = i + 1; f < b.length; f++) {
-        const k = A[f][i] / A[i][i];
-        for (let c = i; c < b.length; c++) A[f][c] -= k * A[i][c];
-        b[f] -= k * b[i];
-      }
-    }
-    const x = [];
-    for (let i = b.length - 1; i >= 0; i--) {
-      let s = b[i];
-      for (let c = i + 1; c < b.length; c++) s -= A[i][c] * x[c];
-      x[i] = s / A[i][i];
-    }
-    return x;
-  }
-
-  function ubicar() {
-    // En el celular la portada usa otra foto (sin notebook)
-    const hay = img.currentSrc.includes("hero-escena") && img.naturalWidth;
-    pantalla.hidden = !hay;
-    if (!hay) return;
-    const cw = img.clientWidth, ch = img.clientHeight;
-    const s = Math.max(cw / img.naturalWidth, ch / img.naturalHeight);
-    const [px, py] = getComputedStyle(img).objectPosition.split(" ").map((v) => parseFloat(v) / 100);
-    const dx = (cw - img.naturalWidth * s) * px, dy = (ch - img.naturalHeight * s) * py;
-    const k = img.naturalWidth / 2400;
-    const destino = ESQUINAS.map(([x, y]) => [dx + x * k * s, dy + y * k * s]);
-    const A = [], b = [];
-    [[0, 0], [W, 0], [W, H], [0, H]].forEach(([x, y], i) => {
-      const [u, v] = destino[i];
-      A.push([x, y, 1, 0, 0, 0, -x * u, -y * u]); b.push(u);
-      A.push([0, 0, 0, x, y, 1, -x * v, -y * v]); b.push(v);
-    });
-    const [a, b2, c, d, e, f, g, h] = resolver(A, b);
-    pantalla.style.transform = `matrix3d(${a},${d},0,${g},${b2},${e},0,${h},0,0,1,0,${c},${f},0,1)`;
-  }
+  // El lienzo mide 1280×800 y se achica con la pantalla
+  new ResizeObserver(() => { pantalla.style.transform = `scale(${foto.clientWidth / 1280})`; }, { rootMargin: "300px" }).observe(foto);
 
   /* ---------- Slides ---------- */
   const escapar = (t) => t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -105,7 +60,7 @@
     return mazo.shift();
   }
 
-  let visible = true, reloj = 0;
+  let visible = false, pedido = false, reloj = 0;
   async function mostrar() {
     const s = proxima();
     const el = crear(s);
@@ -125,8 +80,6 @@
   }
 
   async function arrancar() {
-    ubicar();
-    if (pantalla.hidden || todas.length) return;
     const r = await fetch(new URL("lista.json", BASE), { cache: "no-cache" });
     if (!r.ok) return;
     todas = await r.json();
@@ -135,8 +88,6 @@
     seguir();
   }
 
-  new ResizeObserver(() => (todas.length ? ubicar() : arrancar())).observe(img);
-  img.addEventListener("load", () => (todas.length ? ubicar() : arrancar()));
-  new IntersectionObserver(([e]) => { visible = e.isIntersecting; seguir(); }).observe(foto);
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible && !pedido) { pedido = true; arrancar(); } else seguir(); }).observe(foto);
   document.addEventListener("visibilitychange", seguir);
 })();

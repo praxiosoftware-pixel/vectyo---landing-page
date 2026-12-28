@@ -15,25 +15,25 @@
   var VERTICAL = window.matchMedia("(max-width: 759px), (orientation: portrait) and (max-width: 1100px)");
 
   var C = {
-    tinta: "#1d1519", ciruela: "#542f3c", azul: "#0057b8", azul20: "#ccddf1",
-    blanco: "#ffffff", suave: "#d6d0d3", meta: "#a99fa4", sup: "#251b20", sup2: "#2f2329"
+    tinta: "#0b0c0f", ciruela: "#ff6418", azul: "#dc2436", azul20: "#ffd9d2",
+    blanco: "#ffffff", suave: "#c9cdd4", meta: "#9298a2", sup: "#121419", sup2: "#1a1d23"
   };
-  var RGB = { ciruela: [84, 47, 60], azul: [0, 87, 184], azul20: [204, 221, 241] };
+  var RGB = { ciruela: [255, 100, 24], azul: [220, 36, 54], azul20: [255, 217, 210] };
   var MONO = '"JetBrains Mono", ui-monospace, Consolas, monospace';
   var SANS = '"Inter", system-ui, sans-serif';
   /* Textos del lienzo en cada idioma (la página en inglés está en en/, la de portugués en pt/) */
   var TXC = {
     es: { frases: ["una idea", "se conecta", "y se vuelve comunidad"],
           disc: [["Programación", "Software a medida"], ["Ingeniería", "Automatizaciones"], ["Diseño", "Marcas"],
-                 ["Imagen con IA", "Imágenes"], ["Video", "Contenido"], ["Desarrollo web", "Webs"]],
+                 ["Imagen", "Imágenes"], ["Video", "Contenido"], ["Desarrollo web", "Webs"]],
           recLargo: "Recorrido automático · tocá para explorar", recCorto: "Tocá para explorar" },
     en: { frases: ["an idea", "connects", "and becomes a community"],
           disc: [["Programming", "Custom software"], ["Engineering", "Automations"], ["Design", "Brands"],
-                 ["AI imagery", "Images"], ["Video", "Content"], ["Web development", "Websites"]],
+                 ["Imagery", "Images"], ["Video", "Content"], ["Web development", "Websites"]],
           recLargo: "Automatic tour · tap to explore", recCorto: "Tap to explore" },
     pt: { frases: ["uma ideia", "se conecta", "e vira comunidade"],
           disc: [["Programação", "Software sob medida"], ["Engenharia", "Automações"], ["Design", "Marcas"],
-                 ["Imagem com IA", "Imagens"], ["Vídeo", "Conteúdo"], ["Desenvolvimento web", "Sites"]],
+                 ["Imagem", "Imagens"], ["Vídeo", "Conteúdo"], ["Desenvolvimento web", "Sites"]],
           recLargo: "Passeio automático · toque para explorar", recCorto: "Toque para explorar" }
   };
   var TC = TXC[(document.documentElement.lang || "es").slice(0, 2)] || TXC.es;
@@ -118,7 +118,7 @@
           var a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random());
           nodos.push({
             ch: ch[i], ra: a, rr: r, d: i === 0 ? 0 : Math.random(),
-            col: i === 0 ? RGB.azul20 : azar([RGB.azul20, RGB.azul20, [255, 255, 255], RGB.azul, [140, 90, 110]]),
+            col: i === 0 ? RGB.azul20 : azar([RGB.azul20, RGB.azul20, [255, 255, 255], RGB.azul, [255, 191, 18]]),
             fase: Math.random() * 6.28, x: 0, y: 0
           });
         }
@@ -255,7 +255,7 @@
     var cab = (sec.getAttribute("data-cabeza") || ".706,.335").split(",").map(Number);
     var W, H, movil, nodos = [], impulsos = [], hilos = [], raton = { x: -999, y: -999, on: false, nx: 0, ny: 0 };
     var par = { x: 0, y: 0 }, visible = true, ultimo = 0, D = 150, mapa = null;
-    var COLORES = [[255, 255, 255], RGB.azul20, [110, 160, 235], [200, 120, 160]];
+    var COLORES = [[255, 255, 255], RGB.azul20, [255, 122, 110], [255, 191, 18]];
 
     if (foto) {
       var carga = new Image();
@@ -524,7 +524,7 @@
       switch (i % 9) {
         case 0: // código
           for (y = 18; y < 112; y += 10) {
-            g.fillStyle = azar([C.azul20, C.meta, "#5b8fd1", C.suave, "#9a6a7c"]);
+            g.fillStyle = azar([C.azul20, C.meta, "#ff7a6e", C.suave, "#ffbf12"]);
             g.fillRect(10 + Math.floor(Math.random() * 4) * 9, y, 16 + Math.random() * 62, 4);
           }
           break;
@@ -562,7 +562,7 @@
           break;
         case 7: // glitch
           for (k = 0; k < 16; k++) {
-            g.fillStyle = azar([C.ciruela, C.azul, C.azul20, C.tinta, "#7a4a5c"]);
+            g.fillStyle = azar([C.ciruela, C.azul, C.azul20, C.tinta, "#ffbf12"]);
             g.fillRect(Math.random() * 40, Math.random() * S, 40 + Math.random() * 80, 2 + Math.random() * 9);
           }
           break;
@@ -852,7 +852,7 @@
       if (hilos > .01) {
         ctx.lineWidth = 1.2;
         nd.forEach(function (n, j) {
-          ctx.strokeStyle = rgba(j % 3 === 0 ? [255, 255, 255] : j % 3 === 1 ? RGB.azul20 : [122, 170, 230], .55 * hilos);
+          ctx.strokeStyle = rgba(j % 3 === 0 ? [255, 255, 255] : j % 3 === 1 ? RGB.azul20 : [255, 122, 110], .55 * hilos);
           var my = Math.min(P.y, n.y) - fh * .12;
           bezier(P.x, P.y, P.x + (n.x - P.x) * .15, my, n.x - (n.x - P.x) * .2, n.y + fh * .05, n.x, n.y, crece);
           // impulso que viaja hacia afuera
@@ -871,7 +871,7 @@
           var e = poses[i];
           if (e.a < .05) return;
           var n = nd[i % nd.length];
-          ctx.strokeStyle = rgba(i % 2 ? RGB.azul20 : [176, 120, 144], .3 * hilosT * e.a);
+          ctx.strokeStyle = rgba(i % 2 ? RGB.azul20 : [255, 180, 90], .3 * hilosT * e.a);
           ctx.beginPath(); ctx.moveTo(n.x, n.y);
           ctx.quadraticCurveTo((n.x + e.x) / 2, Math.max(n.y, e.y) + 30, e.x + t.ox, e.y + t.oy);
           ctx.stroke();

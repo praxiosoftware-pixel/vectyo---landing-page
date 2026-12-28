@@ -36,9 +36,9 @@
   var RAIZ_WEB = document.documentElement.getAttribute("data-raiz") || "";
 
   var SERVICIOS = {
-    webs:  { nombre: T.webs,  color: "#3b82f6" },
-    ia:    { nombre: T.ia,    color: "#ccddf1" },
-    redes: { nombre: T.redes, color: "#c77d9a" },
+    webs:  { nombre: T.webs,  color: "#5fe3dc" },
+    ia:    { nombre: T.ia,    color: "#b6ef2f" },
+    redes: { nombre: T.redes, color: "#ff7a6e" },
     marca: { nombre: T.marca, color: "#ffffff" }
   };
   var CHEVRON = '<svg viewBox="0 0 113 90" aria-hidden="true"><path fill-rule="evenodd" d="M0 0 L40 0 L77 45 L40 90 L0 90 L37 45 Z M51.5 45 L22.72 80 L33.72 80 L62.5 45 L33.72 10 L22.72 10 Z M52 0 L76 0 L113 45 L76 90 L52 90 L89 45 Z"/></svg>';
@@ -261,7 +261,7 @@
     var e = JSON.parse(JSON.stringify(base));
     e.projection = { type: PLANO ? "mercator" : "globe" };
     e.sky = {
-      "sky-color": "#0b0709", "horizon-color": "#1b2740", "fog-color": "#0b0709",
+      "sky-color": "#050608", "horizon-color": "#0e3b40", "fog-color": "#050608",
       "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 0, 1, 5, 1, 7, 0]
     };
     e.layers = e.layers.filter(function (l) {
@@ -269,12 +269,12 @@
     });
     e.layers.forEach(function (l) {
       var id = l.id;
-      if (id === "background") pintura(l, { "background-color": "#1d1519" });
-      else if (id === "water") pintura(l, { "fill-color": "#0d1626" });
+      if (id === "background") pintura(l, { "background-color": "#12151a" });
+      else if (id === "water") pintura(l, { "fill-color": "#072a2e" });
       else if (/^boundary_country/.test(id)) pintura(l, { "line-color": "rgba(204,221,241,0.3)", "line-blur": 0.4 });
       if (l.type === "symbol" && l.layout && l.layout["text-field"]) {
         l.layout["text-field"] = NOMBRE_ES;
-        pintura(l, { "text-color": "#c9c1c5", "text-halo-color": "#1d1519", "text-halo-width": 1.2 });
+        pintura(l, { "text-color": "#c3c8d0", "text-halo-color": "#12151a", "text-halo-width": 1.2 });
       }
     });
     /* línea del trayecto entre ciudades (se llena durante el recorrido) */
@@ -282,7 +282,7 @@
     e.layers.push({
       id: "trayecto", type: "line", source: "trayecto",
       layout: { "line-cap": "round" },
-      paint: { "line-color": "#ccddf1", "line-width": 2, "line-opacity": 0.85, "line-dasharray": [1.5, 2] }
+      paint: { "line-color": "#5fe3dc", "line-width": 2, "line-opacity": 0.85, "line-dasharray": [1.5, 2] }
     });
     return e;
   }

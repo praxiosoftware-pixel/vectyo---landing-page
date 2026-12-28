@@ -19,8 +19,8 @@
   width: 46vw; height: 120%; top: -10%;
   transform: rotate(39.4deg);
 }
-.proceso::before { left: -18vw; background: radial-gradient(closest-side, rgb(84 47 60 / .7), transparent); }
-.proceso::after  { right: -20vw; background: radial-gradient(closest-side, rgb(0 87 184 / .38), transparent); }
+.proceso::before { left: -18vw; background: radial-gradient(closest-side, color-mix(in srgb, var(--tema) 31.5%, transparent), transparent); }
+.proceso::after  { right: -20vw; background: radial-gradient(closest-side, color-mix(in srgb, var(--tema) 38%, transparent), transparent); }
 
 /* ---------- Pestañas de pasos (con barra de progreso) ---------- */
 .proceso__pasos {
@@ -41,14 +41,14 @@
   background: var(--vidrio), rgb(255 255 255 / .05);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / .16), inset 0 0 0 1px rgb(255 255 255 / .1), 0 10px 30px -12px rgb(0 0 0 / .6);
 }
-.proceso__tab:focus-visible { outline: 2px solid var(--azul-20); outline-offset: 2px; }
-.proceso__tab-num { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; letter-spacing: .06em; color: var(--azul-20); opacity: .8; }
+.proceso__tab:focus-visible { outline: 2px solid var(--tema-claro); outline-offset: 2px; }
+.proceso__tab-num { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; letter-spacing: .06em; color: var(--tema-claro); opacity: .8; }
 .proceso__tab-nombre { font-size: 14px; font-weight: 600; line-height: 1.25; }
 .proceso__barra {
   position: absolute; left: 16px; right: 16px; bottom: 8px; height: 3px; border-radius: 3px;
   background: rgb(255 255 255 / .08); overflow: hidden;
 }
-.proceso__barra i { position: absolute; inset: 0; background: linear-gradient(90deg, var(--azul), var(--azul-20)); transform: scaleX(0); transform-origin: left; }
+.proceso__barra i { position: absolute; inset: 0; background: linear-gradient(90deg, var(--tema), var(--tema-claro)); transform: scaleX(0); transform-origin: left; }
 .proceso__tab.is-visto .proceso__barra i { transform: scaleX(1); opacity: .45; }
 .proceso__tab[aria-selected="true"] .proceso__barra i { opacity: 1; animation: proceso-barra var(--dur) linear forwards; }
 .proceso.is-quieto .proceso__tab[aria-selected="true"] .proceso__barra i { animation: none; transform: scaleX(1); }
@@ -71,7 +71,7 @@
   display: grid; grid-template-columns: 1fr 1.08fr; gap: clamp(24px, 4vw, 56px); align-items: center;
   padding: clamp(24px, 4vw, 48px);
   border-radius: 28px;
-  background: var(--vidrio), rgb(37 27 32 / .55);
+  background: var(--vidrio), rgb(20 22 27 / .55);
   -webkit-backdrop-filter: blur(22px) saturate(160%); backdrop-filter: blur(22px) saturate(160%);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / .12), 0 30px 80px -30px rgb(0 0 0 / .8);
   opacity: .28; transform: scale(.93); filter: saturate(.4);
@@ -98,7 +98,7 @@
 .paso__num {
   display: block; font-family: var(--fuente-titulos); font-weight: 700; line-height: 1;
   font-size: clamp(56px, 7vw, 96px); letter-spacing: -.04em;
-  color: transparent; -webkit-text-stroke: 1px rgb(204 221 241 / .45);
+  color: transparent; -webkit-text-stroke: 1px color-mix(in srgb, var(--tema-claro) 45%, transparent);
   margin-bottom: 8px;
 }
 .paso h3 { font-size: clamp(26px, 3vw, 38px); line-height: 1.1; margin: 0 0 16px; color: #fff; }
@@ -107,16 +107,16 @@
 .paso__lista li { display: flex; gap: 12px; align-items: baseline; color: #fff; font-weight: 500; font-size: 15px; }
 .paso__lista li::before {
   content: ""; flex: none; width: 10px; height: 10px; translate: 0 1px;
-  background: var(--azul); clip-path: polygon(0 0, 45% 0, 100% 50%, 45% 100%, 0 100%, 55% 50%); /* chevron */
+  background: var(--tema); clip-path: polygon(0 0, 45% 0, 100% 50%, 45% 100%, 0 100%, 55% 50%); /* chevron */
 }
 
 /* ---------- Visuales: base común ---------- */
 .paso__visual {
   position: relative; aspect-ratio: 4 / 3; border-radius: 20px; overflow: hidden;
   background:
-    radial-gradient(120% 90% at 85% 0%, rgb(0 87 184 / .28), transparent 55%),
-    radial-gradient(90% 80% at 0% 100%, rgb(84 47 60 / .55), transparent 60%),
-    rgb(20 14 17 / .7);
+    radial-gradient(120% 90% at 85% 0%, color-mix(in srgb, var(--tema) 28%, transparent), transparent 55%),
+    radial-gradient(90% 80% at 0% 100%, color-mix(in srgb, var(--tema) 24.8%, transparent), transparent 60%),
+    rgb(12 13 17 / .7);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / .07);
 }
 .v-ventana__barra { display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-bottom: 1px solid rgb(255 255 255 / .07); }
@@ -133,12 +133,12 @@
 .v-bloque--titulo { height: 16px; width: 62%; background: rgb(255 255 255 / .22); }
 .v-bloque--texto { height: 8px; width: 86%; }
 .v-bloque--texto.corta { width: 54%; }
-.v-bloque--img { height: 70px; width: 100%; background: linear-gradient(120deg, rgb(84 47 60 / .7), rgb(0 87 184 / .45)); }
+.v-bloque--img { height: 70px; width: 100%; background: linear-gradient(120deg, color-mix(in srgb, var(--tema) 31.5%, transparent), color-mix(in srgb, var(--tema) 45%, transparent)); }
 .v-bloque--boton { height: 22px; width: 32%; border-radius: 99px; background: rgb(255 255 255 / .14); }
 .v-lupa {
   position: absolute; width: 74px; height: 74px; border-radius: 50%; left: 0; top: 0;
   border: 3px solid rgb(255 255 255 / .85);
-  background: radial-gradient(circle at 35% 30%, rgb(255 255 255 / .35), rgb(204 221 241 / .08) 60%);
+  background: radial-gradient(circle at 35% 30%, rgb(255 255 255 / .35), color-mix(in srgb, var(--tema-claro) 8%, transparent) 60%);
   -webkit-backdrop-filter: blur(1px) brightness(1.4); backdrop-filter: blur(1px) brightness(1.4);
   box-shadow: 0 10px 30px rgb(0 0 0 / .5);
   animation: v-escanear 3.2s cubic-bezier(.45, 0, .25, 1) forwards;
@@ -154,7 +154,7 @@
   position: absolute; left: var(--x); top: var(--y);
   display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
   padding: 6px 11px 6px 8px; border-radius: 99px; font-size: 12px; font-weight: 600; color: #fff;
-  background: rgb(29 21 25 / .82); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .14), 0 8px 20px -6px #000;
+  background: rgb(11 12 15 / .82); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .14), 0 8px 20px -6px #000;
   opacity: 0; scale: .6;
   animation: v-aparecer .5s cubic-bezier(.3, 1.6, .5, 1) var(--d) forwards;
 }
@@ -166,8 +166,8 @@
 .v-techo {
   justify-self: center; width: 100%; text-align: center; padding: 12px; border-radius: 12px;
   font-family: var(--fuente-titulos); font-weight: 700; font-size: 18px; color: #fff;
-  background: linear-gradient(90deg, var(--ciruela), var(--azul));
-  box-shadow: 0 12px 30px -10px rgb(0 87 184 / .6);
+  background: linear-gradient(90deg, var(--tinta-2), var(--tema));
+  box-shadow: 0 12px 30px -10px color-mix(in srgb, var(--tema) 60%, transparent);
   opacity: 0; translate: 0 -40px;
   animation: v-caer .8s cubic-bezier(.3, 1.4, .5, 1) 1.3s forwards;
 }
@@ -182,7 +182,7 @@
 }
 .v-columna span {
   position: absolute; left: 0; right: 0; top: 50%; translate: 0 -50%; text-align: center;
-  white-space: nowrap; font-size: clamp(10px, 1.1vw, 12px); font-weight: 600; letter-spacing: .02em; color: var(--azul-20);
+  white-space: nowrap; font-size: clamp(10px, 1.1vw, 12px); font-weight: 600; letter-spacing: .02em; color: var(--tema-claro);
 }
 @keyframes v-subir { to { scale: 1 1; } }
 .v-base { height: 8px; border-radius: 4px; margin-top: 6px; background: rgb(255 255 255 / .16); }
@@ -190,8 +190,8 @@
 /* ---------- 3 · Planificación: ruta que se dibuja con hitos ---------- */
 .v-plan svg { position: absolute; inset: 8% 6%; width: 88%; height: 84%; overflow: visible; }
 .v-plan__ruta {
-  stroke: url(#none); stroke: var(--azul-20); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 600; stroke-dashoffset: 600;
-  filter: drop-shadow(0 0 6px rgb(204 221 241 / .5));
+  stroke: url(#none); stroke: var(--tema-claro); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 600; stroke-dashoffset: 600;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--tema-claro) 50%, transparent));
   animation: v-dibujar 2.2s cubic-bezier(.65, 0, .35, 1) .2s forwards;
 }
 @keyframes v-dibujar { to { stroke-dashoffset: 0; } }
@@ -200,12 +200,12 @@
   translate: -50% -50%;
   display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;
   padding: 5px 12px 5px 5px; border-radius: 99px; font-size: 12px; font-weight: 600; color: #fff;
-  background: rgb(29 21 25 / .85); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .14), 0 8px 20px -6px #000;
+  background: rgb(11 12 15 / .85); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .14), 0 8px 20px -6px #000;
   opacity: 0; scale: .5;
   animation: v-aparecer .55s cubic-bezier(.3, 1.6, .5, 1) var(--d) forwards;
 }
-.v-hito b { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--ciruela); font-size: 11px; }
-.v-hito--meta b { background: var(--azul); }
+.v-hito b { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--tinta-2); font-size: 11px; }
+.v-hito--meta b { background: var(--tema); }
 
 /* ---------- 4 · Diseño: piezas que se acomodan en el lienzo ---------- */
 .v-lienzo {
@@ -221,8 +221,8 @@
   animation: v-encajar .7s cubic-bezier(.3, 1.3, .5, 1) var(--d) forwards;
 }
 .v-pieza--nav { grid-column: 1 / -1; border-radius: 99px; }
-.v-pieza--hero { grid-column: 1 / -1; background: linear-gradient(120deg, var(--ciruela), rgb(0 87 184 / .8)); }
-.v-pieza--cta { grid-column: 1 / 2; border-radius: 99px; background: var(--azul); }
+.v-pieza--hero { grid-column: 1 / -1; background: linear-gradient(120deg, var(--tinta-2), color-mix(in srgb, var(--tema) 80%, transparent)); }
+.v-pieza--cta { grid-column: 1 / 2; border-radius: 99px; background: var(--tema); }
 @keyframes v-encajar { to { opacity: 1; translate: 0 0; rotate: 0deg; } }
 .v-paleta { position: absolute; right: 7%; top: 8%; bottom: 8%; width: 12%; display: grid; gap: 10px; align-content: center; justify-items: center; }
 .v-paleta i, .v-paleta b {
@@ -235,12 +235,12 @@
 /* ---------- 5 · Producción con IA: código que se escribe solo ---------- */
 .v-editor {
   position: absolute; inset: 8% 8% 26% 8%; border-radius: 14px;
-  background: rgb(10 7 9 / .7); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .1), 0 20px 50px -20px #000;
+  background: rgb(5 6 8 / .7); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .1), 0 20px 50px -20px #000;
 }
 .v-lineas { display: grid; gap: 11px; padding: 16px 18px; }
 .v-lineas span {
   display: block; height: 8px; border-radius: 4px; width: var(--w); margin-left: calc(var(--n) * 4px);
-  background: linear-gradient(90deg, var(--azul-20) 0 22%, rgb(255 255 255 / .18) 22% 60%, rgb(84 47 60) 60%);
+  background: linear-gradient(90deg, var(--tema-claro) 0 22%, rgb(255 255 255 / .18) 22% 60%, var(--tinta-2) 60%);
   opacity: .9; clip-path: inset(0 100% 0 0);
   animation: v-tipear .5s steps(8) var(--d) forwards;
 }
@@ -248,9 +248,9 @@
 .v-agente {
   position: absolute; left: 8%; bottom: 9%; display: inline-flex; align-items: center; gap: 9px;
   padding: 8px 14px; border-radius: 99px; font-size: 12px; font-weight: 600; color: #fff;
-  background: var(--vidrio), rgb(0 87 184 / .35); box-shadow: inset 0 1px 0 rgb(255 255 255 / .2), inset 0 0 0 1px rgb(255 255 255 / .1);
+  background: var(--vidrio), color-mix(in srgb, var(--tema) 35%, transparent); box-shadow: inset 0 1px 0 rgb(255 255 255 / .2), inset 0 0 0 1px rgb(255 255 255 / .1);
 }
-.v-agente__punto { width: 8px; height: 8px; border-radius: 50%; background: var(--azul-20); animation: v-latir 1.2s ease-in-out infinite; }
+.v-agente__punto { width: 8px; height: 8px; border-radius: 50%; background: var(--tema-claro); animation: v-latir 1.2s ease-in-out infinite; }
 @keyframes v-latir { 50% { opacity: .25; scale: .7; } }
 .v-checks { position: absolute; right: 8%; bottom: 9%; display: flex; gap: 6px; }
 .v-checks span {
@@ -266,7 +266,7 @@
 .v-escala__linea {
   stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 520; stroke-dashoffset: 520;
   vector-effect: non-scaling-stroke;
-  filter: drop-shadow(0 0 8px rgb(204 221 241 / .7));
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--tema-claro) 70%, transparent));
   animation: v-dibujar 2s cubic-bezier(.65, 0, .35, 1) .3s forwards;
 }
 .v-escala__area { opacity: 0; animation: v-fundido 1.2s ease 1.4s forwards; }
@@ -279,7 +279,7 @@
 }
 @keyframes v-turno {
   0%, 30%, 100% { color: var(--suave); background: rgb(255 255 255 / .05); }
-  8%, 24% { color: #fff; background: rgb(0 87 184 / .55); }
+  8%, 24% { color: #fff; background: color-mix(in srgb, var(--tema) 55%, transparent); }
 }
 
 /* ---------- Controles ---------- */
@@ -291,9 +291,9 @@
   box-shadow: inset 0 1px 0 rgb(255 255 255 / .18), inset 0 0 0 1px rgb(255 255 255 / .08), 0 8px 20px -8px #000;
   transition: background var(--t), transform var(--t) var(--ease);
 }
-.proceso__btn:hover, .proceso__pausa:hover { background: var(--vidrio), var(--azul); }
+.proceso__btn:hover, .proceso__pausa:hover { background: var(--vidrio), var(--tema); }
 .proceso__btn:active { transform: scale(.92); }
-.proceso__btn:focus-visible, .proceso__pausa:focus-visible { outline: 2px solid var(--azul-20); outline-offset: 3px; }
+.proceso__btn:focus-visible, .proceso__pausa:focus-visible { outline: 2px solid var(--tema-claro); outline-offset: 3px; }
 .proceso__btn svg, .proceso__pausa svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .proceso__pausa { width: 44px; height: 44px; margin-left: 10px; }
 .proceso__pausa svg { width: 16px; height: 16px; }

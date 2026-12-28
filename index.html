@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="es" data-alt-es="index.html" data-alt-en="en/index.html" data-alt-pt="pt/index.html">
+<html lang="es" class="t-cobalto sobre-color" data-alt-es="index.html" data-alt-en="en/index.html" data-alt-pt="pt/index.html">
 <head>
 <meta charset="utf-8">
 <script>(function(){try{var h=document.documentElement,L=h.lang.slice(0,2),k='vectyo-idioma',m=location.search.match(/[?&]idioma=(es|en|pt)/);if(m)localStorage.setItem(k,m[1]);if(/bot|crawl|spider|slurp|preview|lighthouse/i.test(navigator.userAgent))return;var d=localStorage.getItem(k);if(!d){var ls=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||''];for(var i=0;i<ls.length&&!d;i++){var c=String(ls[i]).slice(0,2).toLowerCase();if(c==='es'||c==='en'||c==='pt')d=c}d=d||'en'}if(d!==L){var u=h.getAttribute('data-alt-'+d);if(u)location.replace(u+location.search+location.hash)}}catch(e){}})()</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vectyo · El hogar de las grandes mentes que crean para tu negocio</title>
 <meta name="description" content="Comunidad de programadores, ingenieros, diseñadores y creadores que trabajan en equipo. Software a medida, webs, automatizaciones, redes y marca para negocios de Argentina y Latinoamérica. Pedí tu auditoría gratis.">
-<meta name="theme-color" content="#1d1519">
+<meta name="theme-color" content="#0b0c0f">
 <link rel="canonical" href="https://www.vectyo.com/">
 <meta property="og:url" content="https://www.vectyo.com/">
 <link rel="alternate" hreflang="es" href="https://www.vectyo.com/">
@@ -37,12 +37,14 @@
 <link rel="apple-touch-icon" href="assets/vectyo-favicon-180px.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="assets/styles.css?v=21ef2d4e">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="assets/styles.css?v=49fe7590">
 <script src="assets/main.js?v=08e34fc5" defer></script>
 <script src="/_vercel/insights/script.js" defer></script>
-<link rel="stylesheet" href="assets/propuestas.css?v=88e207af">
-<script src="assets/propuestas.js?v=b5033ea3" defer></script>
+<link rel="stylesheet" href="assets/propuestas.css?v=a4c1c169">
+<script src="assets/propuestas.js?v=a2f41563" defer></script>
+<script type="module" src="assets/portada.js?v=351baf72"></script>
+<link rel="stylesheet" href="assets/identidad.css?v=11894e2d">
 </head>
 <body>
 <a class="skip" href="#contenido">Ir al contenido</a>
@@ -65,26 +67,36 @@
   </details>
 </header>
 <main id="contenido">
-<section class="hero hero--foto">
-  <picture class="hero__foto">
-    <source media="(max-width: 640px)" srcset="assets/fotos/hero.jpg">
-    <img src="assets/fotos/hero-escena.jpg" alt="Notebook y celular sobre piedra negra, con haces de luz ciruela y azul" fetchpriority="high" decoding="async">
-  </picture>
+<!-- Portada: la flecha del logo en 3D, en vivo (assets/portada.js), y el color de la página. Tonos en assets/identidad.css. -->
+<section class="portada color">
+  <div class="portada__3d" data-flecha aria-hidden="true"><img src="assets/flechas/hueso.webp" alt="" width="1400" height="1200" fetchpriority="high"></div>
   <div class="container">
-    <div class="hero__texto">
-      <p class="eyebrow">Comunidad creativa · Argentina y Latinoamérica</p>
-      <h1 data-palabras>El hogar de las <span class="hl">grandes mentes</span> que crean para tu negocio</h1>
-      <p class="lead">Programadores, ingenieros, diseñadores y creadores trabajando juntos. Lo que construimos llega a tu negocio: software, webs, automatización y marca. Empezá con una auditoría gratis.</p>
-      <div class="actions">
+    <h1 data-palabras>El hogar de las <span class="hl">grandes mentes</span> que crean para tu negocio</h1>
+    <div class="portada__pie">
+      <div>
+        <p class="lead">Programadores, ingenieros, diseñadores y creadores trabajando juntos. Lo que construimos llega a tu negocio: software, webs, automatización y marca. Empezá con una auditoría gratis.</p>
+        <div class="actions">
         <a class="btn btn--acento" href="auditoria.html">Pedir auditoría gratis <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" style="stroke-linecap:square;stroke-linejoin:miter"><path d="M5 5l6 7-6 7M12 5l6 7-6 7"/></svg></a>
         <a class="btn btn--ghost" href="#trabajos">Ver trabajos</a>
       </div>
-      <p class="hero__chips">
+        <p class="hero__chips">
         <span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>Respuesta en 24 h</span>
         <span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>Sin costo</span>
         <span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>Sin compromiso</span>
       </p>
+      </div>
+      <div class="tonos" role="group" aria-label="Color de la página"><button type="button" data-tono="cobalto" aria-label="Cobalto" aria-pressed="false" style="--t:#2560f5"><i></i></button><button type="button" data-tono="naranja" aria-label="Naranja" aria-pressed="false" style="--t:#ff6a1f"><i></i></button><button type="button" data-tono="lima" aria-label="Lima" aria-pressed="false" style="--t:#b4ec3a"><i></i></button><button type="button" data-tono="petroleo" aria-label="Petróleo" aria-pressed="false" style="--t:#22cfc8"><i></i></button><button type="button" data-tono="rojo" aria-label="Rojo" aria-pressed="false" style="--t:#dc2436"><i></i></button><button type="button" data-tono="amarillo" aria-label="Amarillo" aria-pressed="false" style="--t:#ffbf12"><i></i></button></div>
     </div>
+  </div>
+</section>
+
+<section class="section clara muestra">
+  <div class="container">
+    <div class="section-head reveal">
+      <h2>Así se ve una propuesta de Vectyo</h2>
+      <p class="lead">Diseñamos la tuya con los colores, las fotos y la historia de tu negocio.</p>
+    </div>
+    <div class="compu reveal"><div class="compu__tapa"><div class="compu__vidrio" data-notebook></div></div><div class="compu__base"></div></div>
   </div>
 </section>
 
@@ -115,7 +127,7 @@
   </div>
 </section>
 
-<section class="section section--gris">
+<section class="section apila">
   <div class="container">
     <div class="section-head reveal">
       <p class="eyebrow">Qué hacemos</p>
@@ -123,24 +135,24 @@
       <p class="lead">Podés empezar por una sola. Te decimos con honestidad cuál te conviene primero.</p>
     </div>
     <div class="servs">
-        <a class="serv serv--ancho reveal" href="servicios.html#software">
-          <div class="serv__foto"><figure class="foto" style="aspect-ratio:4 / 3"><img src="assets/fotos/servicio-software.jpg?v=ae02ca19" alt="Escritorio de noche con un monitor curvo mostrando un sistema y una notebook con el logo de Vectyo" loading="lazy" decoding="async"></figure><span class="serv__ico"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16"/></svg></span></div>
+        <a class="serv t-cobalto" href="servicios.html#software">
+          <div class="serv__foto"><figure class="foto" style="aspect-ratio:4 / 3"><img src="assets/fotos/servicio-software.webp?v=71ad63c3" alt="Escritorio de noche con un monitor curvo mostrando un sistema y una notebook con el logo de Vectyo" loading="lazy" decoding="async"></figure><span class="serv__ico"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16"/></svg></span></div>
           <div class="serv__txt"><h3>Software a medida</h3><p>Sistemas de gestión, puntos de venta, reservas y apps hechos para cómo trabaja tu negocio.</p><span class="card__more">Ver más</span></div>
         </a>
-      <a class="serv serv--ancho reveal" href="servicios.html#webs">
-        <div class="serv__foto"><figure class="foto" style="aspect-ratio:4 / 3"><img src="assets/fotos/servicio-webs.jpg?v=5f2c32b0" alt="Notebook y celular mostrando la web de un negocio local" loading="lazy" decoding="async"></figure><span class="serv__ico"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13"/><path d="M8 21h8M12 17v4"/></svg></span></div>
+      <a class="serv t-petroleo" href="servicios.html#webs">
+        <div class="serv__foto"><figure class="foto" style="aspect-ratio:4 / 3"><img src="assets/fotos/servicio-webs.webp?v=31c86380" alt="Notebook y celular mostrando la web de un negocio local" loading="lazy" decoding="async"></figure><span class="serv__ico"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13"/><path d="M8 21h8M12 17v4"/></svg></span></div>
         <div class="serv__txt"><h3>Webs que venden</h3><p>Rápidas, claras y pensadas para el celular, con el WhatsApp siempre a mano.</p><span class="card__more">Ver más</span></div>
       </a>
-      <a class="serv reveal" href="servicios.html#ia">
-        <div class="serv__foto"><figure class="foto" style="aspect-ratio:4 / 3"><img src="assets/fotos/servicio-ia.jpg?v=55a2baae" alt="Celular de noche recibiendo mensajes de WhatsApp respondidos automáticamente" loading="lazy" decoding="async"></figure><span class="serv__ico"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg></span></div>
+      <a class="serv t-lima" href="servicios.html#ia">
+        <div class="serv__foto"><figure class="foto" style="aspect-ratio:4 / 3"><img src="assets/fotos/servicio-ia.webp?v=47fba627" alt="Celular de noche recibiendo mensajes de WhatsApp respondidos automáticamente" loading="lazy" decoding="async"></figure><span class="serv__ico"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg></span></div>
         <div class="serv__txt"><h3>Automatización y bots</h3><p>Un asistente que responde, toma pedidos y agenda turnos las 24 horas.</p><span class="card__more">Ver más</span></div>
       </a>
-      <a class="serv reveal" href="servicios.html#redes">
-        <div class="serv__foto"><figure class="foto" style="aspect-ratio:4 / 3"><img src="assets/fotos/servicio-redes.jpg?v=9f2b6d2e" alt="Emprendedora fotografiando sus productos con el celular para Instagram" loading="lazy" decoding="async"></figure><span class="serv__ico"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="12" cy="12" r="3.5"/></svg></span></div>
+      <a class="serv t-rojo" href="servicios.html#redes">
+        <div class="serv__foto"><figure class="foto" style="aspect-ratio:4 / 3"><img src="assets/fotos/servicio-redes.webp?v=4d213ff5" alt="Emprendedora fotografiando sus productos con el celular para Instagram" loading="lazy" decoding="async"></figure><span class="serv__ico"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="12" cy="12" r="3.5"/></svg></span></div>
         <div class="serv__txt"><h3>Redes que traen clientes</h3><p>Perfil optimizado y contenido pensado para generar consultas, no solo likes.</p><span class="card__more">Ver más</span></div>
       </a>
-      <a class="serv reveal" href="servicios.html#marca">
-        <div class="serv__foto"><figure class="foto" style="aspect-ratio:4 / 3"><img src="assets/fotos/servicio-marca.jpg?v=9a190ee7" alt="Tarjetas, bolsa y taza con la identidad de marca de Vectyo" loading="lazy" decoding="async"></figure><span class="serv__ico"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 8-8 10-8-10z"/><path d="M4 11h16"/></svg></span></div>
+      <a class="serv t-naranja" href="servicios.html#marca">
+        <div class="serv__foto"><figure class="foto" style="aspect-ratio:4 / 3"><img src="assets/fotos/servicio-marca.webp?v=058d58c5" alt="Tarjetas, bolsa y taza con la identidad de marca de Vectyo" loading="lazy" decoding="async"></figure><span class="serv__ico"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 8-8 10-8-10z"/><path d="M4 11h16"/></svg></span></div>
         <div class="serv__txt"><h3>Marca y diseño</h3><p>Logo e identidad para que tu negocio se vea tan profesional como es.</p><span class="card__more">Ver más</span></div>
       </a>
     </div>
@@ -159,13 +171,13 @@
   </div>
   <div class="origen__escena" data-hundir>
     <div class="origen__hundida">
-      <figure class="foto" style="aspect-ratio:16 / 9"><img src="assets/fotos/pantallas-juntas.jpg?v=6f3c2119" alt="La web de Vectyo abierta en una notebook y en un celular" loading="lazy" decoding="async"></figure>
+      <div class="compu"><div class="compu__tapa"><div class="compu__vidrio"><img src="assets/fotos/web-vectyo.webp" alt="" loading="lazy" width="1600" height="1000"></div></div><div class="compu__base"></div></div>
       <p class="origen__pie"><span>vectyo.com</span> vino después.</p>
     </div>
   </div>
   <div class="container origen__capitulos">
     <article class="origen__cap reveal">
-      <figure class="foto" style="aspect-ratio:16 / 9"><img src="assets/fotos/finanzas.jpg?v=86958cda" alt="Notebook y celular con gráficos financieros sobre piedra negra, en la oscuridad" loading="lazy" decoding="async"></figure>
+      <figure class="foto" style="aspect-ratio:16 / 9"><img src="assets/fotos/finanzas.jpg?v=e329e0fb" alt="Notebook y celular con gráficos financieros sobre piedra negra, en la oscuridad" loading="lazy" decoding="async"></figure>
       <div class="origen__txt">
         <span class="origen__num">01 · El origen</span>
         <h3>Agencia de finanzas</h3>
@@ -174,7 +186,7 @@
     </article>
     <span class="origen__chevron reveal" aria-hidden="true"><svg viewBox="0 0 113 90" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M0 0 L40 0 L77 45 L40 90 L0 90 L37 45 Z M51.5 45 L22.72 80 L33.72 80 L62.5 45 L33.72 10 L22.72 10 Z M52 0 L76 0 L113 45 L76 90 L52 90 L89 45 Z"/></svg></span>
     <a class="origen__cap reveal" href="servicios.html#software">
-      <figure class="foto" style="aspect-ratio:16 / 9"><img src="assets/fotos/gestion.jpg?v=9ec06700" alt="Notebook con un sistema de gestión para empresas, en un escritorio oscuro" loading="lazy" decoding="async"></figure>
+      <figure class="foto" style="aspect-ratio:16 / 9"><img src="assets/fotos/gestion.jpg?v=a6ac3e3f" alt="Notebook con un sistema de gestión para empresas, en un escritorio oscuro" loading="lazy" decoding="async"></figure>
       <div class="origen__txt">
         <span class="origen__num origen__num--azul">02 · Hoy</span>
         <h3>Sistema de gestión para empresas</h3>
@@ -185,7 +197,7 @@
   </div>
 </section>
 
-<section class="section section--gris">
+<section class="section color">
   <div class="container">
     <div class="section-head reveal">
       <p class="eyebrow">Cómo trabajamos</p>
@@ -218,7 +230,7 @@
 
 <section class="section">
   <div class="container nos">
-    <div class="nos__foto reveal"><figure class="foto" style="aspect-ratio:16 / 9"><img src="assets/fotos/letrero.jpg?v=2197530d" alt="Lobby oscuro con el logo de Vectyo iluminado en la pared" loading="lazy" decoding="async"></figure></div>
+    <div class="nos__foto reveal"><figure class="foto" style="aspect-ratio:16 / 9"><img src="assets/fotos/letrero.webp?v=04663596" alt="Lobby oscuro con el logo de Vectyo iluminado en la pared" loading="lazy" decoding="async"></figure></div>
     <div class="reveal">
       <p class="eyebrow">Por qué Vectyo</p>
       <h2 style="margin-bottom:18px">Muchas mentes, <span class="hl">un mismo objetivo</span></h2>
@@ -233,7 +245,7 @@
   </div>
 </section>
 
-<section class="section section--gris">
+<section class="section clara">
   <div class="container faq-wrap">
     <div class="reveal">
       <p class="eyebrow">Preguntas frecuentes</p>

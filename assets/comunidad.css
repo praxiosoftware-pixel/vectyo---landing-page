@@ -15,7 +15,7 @@
 html.cm-intro-on.cm-js { overflow: hidden; }
 html.cm-intro-on .cm-intro {
   position: fixed; inset: 0; z-index: 9999; display: block;
-  background: #1d1519; cursor: pointer;
+  background: #0b0c0f; cursor: pointer;
   transform-origin: var(--ox, 50%) var(--oy, 50%);
   will-change: transform, filter, opacity;
   -webkit-user-select: none; user-select: none;
@@ -47,15 +47,15 @@ html.cm-intro-on.cm-revelar .header { opacity: 1; transition: opacity .8s 1s eas
 .cm-hero__foto {
   position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background:
-    radial-gradient(ellipse 62% 52% at 50% 52%, rgb(29 21 25 / .78) 0%, rgb(29 21 25 / .5) 55%, rgb(29 21 25 / .18) 100%),
+    radial-gradient(ellipse 62% 52% at 50% 52%, rgb(11 12 15 / .78) 0%, rgb(11 12 15 / .5) 55%, rgb(11 12 15 / .18) 100%),
     linear-gradient(0deg, var(--fondo) 0%, transparent 26%),
-    linear-gradient(180deg, rgb(29 21 25 / .6) 0%, transparent 18%);
+    linear-gradient(180deg, rgb(11 12 15 / .6) 0%, transparent 18%);
 }
 @media (max-width: 759px), (orientation: portrait) and (max-width: 1100px) {
   /* en el celular la foto queda arriba a la vista y el texto abajo */
   .cm-hero { align-items: flex-end; padding-top: calc(var(--isla) + 30vh); padding-bottom: 110px; }
   .cm-hero__video { object-position: 69% 30%; }   /* la cámara se acerca: así la cabeza no sale del cuadro */
-  .cm-hero__foto { background: linear-gradient(180deg, rgb(29 21 25 / .35) 0%, transparent 14%, rgb(29 21 25 / .3) 30%, rgb(29 21 25 / .88) 48%, var(--fondo) 100%); }
+  .cm-hero__foto { background: linear-gradient(180deg, rgb(11 12 15 / .35) 0%, transparent 14%, rgb(11 12 15 / .3) 30%, rgb(11 12 15 / .88) 48%, var(--fondo) 100%); }
 }
 /* título en dos líneas por sentido: "Una red de mentes" / "que construye con IA" */
 .cm-hero__texto { text-align: center; display: flex; flex-direction: column; align-items: center; }
@@ -77,11 +77,11 @@ html.cm-intro-on.cm-revelar .header { opacity: 1; transition: opacity .8s 1s eas
   font: 500 11.5px/1 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase;
   color: var(--meta); text-decoration: none; transition: color var(--t) var(--ease);
 }
-.cm-hero__bajar:hover { color: var(--azul-20); }
+.cm-hero__bajar:hover { color: var(--tema-claro); }
 .cm-hero__bajar i { position: relative; width: 1px; height: 46px; background: rgb(255 255 255 / .15); overflow: hidden; }
 .cm-hero__bajar i::after {
   content: ""; position: absolute; left: 0; top: -40%; width: 100%; height: 40%;
-  background: var(--azul-20); animation: cm-bajar 1.8s cubic-bezier(.6, 0, .3, 1) infinite;
+  background: var(--tema-claro); animation: cm-bajar 1.8s cubic-bezier(.6, 0, .3, 1) infinite;
 }
 @keyframes cm-bajar { to { top: 100%; } }
 
@@ -99,11 +99,11 @@ html.cm-intro-on.cm-revelar .header { opacity: 1; transition: opacity .8s 1s eas
 .cm-acto p:last-child { margin: 0; color: var(--suave); font-size: clamp(16px, 1.3vw, 18px); text-wrap: pretty; }
 .cm-acto__num {
   display: flex; align-items: center; gap: 12px; margin: 0 0 18px;
-  font: 500 12px/1 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; color: var(--azul-20);
+  font: 500 12px/1 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; color: var(--tema-claro);
 }
 .cm-acto__num span {
   display: inline-grid; place-items: center; min-width: 34px; height: 24px; padding: 0 8px;
-  border: 1px solid rgb(204 221 241 / .4); border-radius: 6px; color: #fff;
+  border: 1px solid color-mix(in srgb, var(--tema-claro) 40%, transparent); border-radius: 6px; color: #fff;
 }
 
 /* Versión animada */
@@ -118,7 +118,7 @@ html.js .cm-relato:not(.cm-relato--quieto) .cm-relato__lienzo {
 html.js .cm-relato:not(.cm-relato--quieto) .cm-relato__escena::before {
   content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
   background:
-    linear-gradient(90deg, rgb(29 21 25 / .92) 0%, rgb(29 21 25 / .6) 30%, transparent 52%),
+    linear-gradient(90deg, rgb(11 12 15 / .92) 0%, rgb(11 12 15 / .6) 30%, transparent 52%),
     linear-gradient(0deg, var(--fondo) 0%, transparent 10%),
     linear-gradient(180deg, var(--fondo) 0%, transparent 10%);
 }
@@ -142,13 +142,13 @@ html.js .cm-relato:not(.cm-relato--quieto) .cm-relato__progreso {
   display: grid; gap: 10px;
 }
 .cm-relato__progreso span { display: block; width: 2px; height: 30px; border-radius: 2px; background: rgb(255 255 255 / .16); transition: background .4s ease, height .4s var(--ease); }
-.cm-relato__progreso span.is-activo { background: var(--azul-20); height: 48px; }
+.cm-relato__progreso span.is-activo { background: var(--tema-claro); height: 48px; }
 
 @media (max-width: 759px), (orientation: portrait) and (max-width: 1100px) {
   html.js .cm-relato:not(.cm-relato--quieto) { height: 560vh; }
   html.js .cm-relato:not(.cm-relato--quieto) .cm-relato__escena::before {
     background:
-      linear-gradient(0deg, var(--fondo) 0%, rgb(29 21 25 / .94) 30%, rgb(29 21 25 / .4) 46%, transparent 58%),
+      linear-gradient(0deg, var(--fondo) 0%, rgb(11 12 15 / .94) 30%, rgb(11 12 15 / .4) 46%, transparent 58%),
       linear-gradient(180deg, var(--fondo) 0%, transparent 12%);
   }
   html.js .cm-relato:not(.cm-relato--quieto) .cm-relato__actos {
@@ -190,15 +190,15 @@ html.js .cm-relato:not(.cm-relato--quieto) .cm-relato__progreso {
 /* corte diagonal de la marca en la esquina */
 .cm-puerta::before {
   content: ""; position: absolute; z-index: -1; right: -1px; top: -1px; width: 120px; height: 92px;
-  background: var(--azul); clip-path: polygon(100% 0, 100% 100%, 24% 0); opacity: .9;
+  background: var(--tema); clip-path: polygon(100% 0, 100% 100%, 24% 0); opacity: .9;
 }
-.cm-puerta--negocio::before { background: var(--ciruela); }
+.cm-puerta--negocio::before { background: var(--tinta-2); }
 .cm-puerta h3 { font-size: clamp(22px, 2vw, 28px); }
 .cm-puerta p { margin: 0; color: var(--suave); }
 .cm-puerta .btn { margin-top: 8px; }
 .cm-puerta__para {
   margin: 0; font: 500 12px/1 "JetBrains Mono", ui-monospace, monospace;
-  letter-spacing: .12em; text-transform: uppercase; color: var(--azul-20);
+  letter-spacing: .12em; text-transform: uppercase; color: var(--tema-claro);
 }
 .cm-puerta__chips { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
 .cm-puerta__chips li {
@@ -219,11 +219,11 @@ html.js .cm-relato:not(.cm-relato--quieto) .cm-relato__progreso {
   position: fixed; left: 50%; bottom: 26px; z-index: 60; translate: -50% 0;
   display: inline-flex; align-items: center; gap: 10px; padding: 10px 18px; border: 0; border-radius: 999px; cursor: pointer;
   font: 500 13px/1 "Inter", system-ui, sans-serif; color: #fff; letter-spacing: .01em;
-  background: rgb(29 21 25 / .62); -webkit-backdrop-filter: blur(14px) saturate(160%); backdrop-filter: blur(14px) saturate(160%);
+  background: rgb(11 12 15 / .62); -webkit-backdrop-filter: blur(14px) saturate(160%); backdrop-filter: blur(14px) saturate(160%);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / .12), 0 14px 30px -14px #000;
   animation: cm-rec-entra .5s cubic-bezier(.3, 1.3, .5, 1) both; transition: opacity .5s, translate .5s;
 }
-.cm-recorrido span { width: 7px; height: 7px; border-radius: 50%; background: #ccddf1; animation: cm-rec-pulso 1.6s ease-in-out infinite; }
+.cm-recorrido span { width: 7px; height: 7px; border-radius: 50%; background: var(--tema-claro); animation: cm-rec-pulso 1.6s ease-in-out infinite; }
 .cm-recorrido.is-fuera { opacity: 0; translate: -50% 12px; }
 @keyframes cm-rec-entra { from { opacity: 0; } }
 @keyframes cm-rec-pulso { 50% { opacity: .3; } }
