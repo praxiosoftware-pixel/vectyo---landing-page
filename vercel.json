@@ -1,6 +1,14 @@
 {
   "rewrites": [
     {
+      "source": "/sector-propuestas/kenty-3df2iswc/",
+      "destination": "https://vectyo-kenty.vercel.app/"
+    },
+    {
+      "source": "/sector-propuestas/kenty-3df2iswc/:ruta+",
+      "destination": "https://vectyo-kenty.vercel.app/:ruta+"
+    },
+    {
       "source": "/sector-propuestas/salastkbron-tjqaj84i/",
       "destination": "https://vectyo-kabra.vercel.app/"
     },
@@ -22,6 +30,11 @@
     }
   ],
   "redirects": [
+    {
+      "source": "/sector-propuestas/kenty-3df2iswc",
+      "destination": "/sector-propuestas/kenty-3df2iswc/",
+      "permanent": false
+    },
     {
       "source": "/sector-propuestas/tomi-raimon-296sb87a",
       "destination": "/sector-propuestas/tomi-raimon-296sb87a/",
