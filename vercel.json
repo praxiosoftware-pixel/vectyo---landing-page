@@ -27,9 +27,22 @@
     {
       "source": "/sector-propuestas/tomi-raimon-296sb87a/:ruta+",
       "destination": "https://vectyo-tomi.vercel.app/:ruta+"
+    },
+    {
+      "source": "/sector-propuestas/ignacio-allweiler-i2xuymg9/",
+      "destination": "https://vectyo-ignacio.vercel.app/"
+    },
+    {
+      "source": "/sector-propuestas/ignacio-allweiler-i2xuymg9/:ruta+",
+      "destination": "https://vectyo-ignacio.vercel.app/:ruta+"
     }
   ],
   "redirects": [
+    {
+      "source": "/sector-propuestas/ignacio-allweiler-i2xuymg9",
+      "destination": "/sector-propuestas/ignacio-allweiler-i2xuymg9/",
+      "permanent": false
+    },
     {
       "source": "/sector-propuestas/kenty-3df2iswc",
       "destination": "/sector-propuestas/kenty-3df2iswc/",
