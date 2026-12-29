@@ -1,7 +1,7 @@
 // Work Now → Software (solo admin): las cuentas del software y lo que carga cada negocio, en planillas.
 // Los datos están en este mismo proyecto de Supabase, en el apartado "software": solo responde al admin con sus dos pasos.
 let rpc = null;
-const ERRORES = { sin_permiso: 'Solo el administrador, con sus dos pasos, puede ver el software.', tabla_invalida: 'Esa tabla no se puede abrir.' };
+const ERRORES = { ficha_cambio: 'La ficha cambió mientras la mirabas. Tocá Actualizar y revisala de nuevo.', sin_permiso: 'Solo el administrador, con sus dos pasos, puede ver el software.', tabla_invalida: 'Esa tabla no se puede abrir.' };
 async function pedir(fn, args) {
   const { data, error } = await rpc(fn, args);
   if (error) throw new Error(ERRORES[error.message] || error.message);
@@ -68,6 +68,28 @@ export async function vistaSoftware({ h, poner, aviso, main, pestanas, software 
   rpc = software;
   return tablero();
 
+  // Las fichas que los negocios mandaron para salir en vectyo.com.
+  function vitrina(fichas) {
+    if (!fichas) return h('div', { class: 'tarjeta' }, h('p', { text: 'Falta ejecutar en Supabase el archivo actualizar-en-el-panel-0019.sql.' }));
+    if (!fichas.length) return h('p', { class: 'suave', text: 'Todavía nadie mandó su ficha.' });
+    const NOMBRES = { pendiente: 'Para revisar', aprobada: 'Publicada', rechazada: 'No publicada' };
+    const revisar = async (f, ok) => {
+      const motivo = ok ? null : prompt(`¿Por qué no se publica ${f.nombre}? Lo lee el negocio.`);
+      if (!ok && motivo === null) return;
+      try { await pedir('vectyo_revisar', { p_empresa: f.empresa_id, p_ok: ok, p_enviada: f.enviada, p_motivo: motivo }); aviso(ok ? 'Publicada en la vitrina.' : 'Quedó fuera de la vitrina.'); await tablero('vitrina'); }
+      catch (e) { aviso(e.message, true); }
+    };
+    const rotulos = { ciudad: 'Ciudad', direccion: 'Dirección', lat: 'Latitud', lng: 'Longitud', whatsapp: 'WhatsApp', instagram: 'Instagram', horarios: 'Horarios', historia: 'Historia', info: 'Información' };
+    return h('div', { class: 'sw-fichas' }, fichas.map((f) => h('article', { class: 'tarjeta sw-ficha' },
+      h('div', { class: 'sw-ficha-cabeza' },
+        /^data:image\/(webp|png|jpeg);base64,/.test(f.datos.logo || '') ? h('img', { src: f.datos.logo, alt: 'Logo de ' + f.nombre }) : null,
+        h('div', {}, h('h2', { text: f.nombre }), h('p', { class: 'suave chico', text: `${f.rubro} · ${f.cuenta || ''}` }), h('p', { class: 'chico', text: `${NOMBRES[f.estado]} · mandada el ${fecha(f.enviada)}` }))),
+      h('dl', {}, Object.entries(rotulos).filter(([k]) => f.datos[k]).map(([k, t]) => [h('dt', { text: t }), h('dd', { text: f.datos[k] })])),
+      h('div', { class: 'sw-hojas' },
+        f.estado !== 'aprobada' ? h('button', { type: 'button', class: 'btn mini', text: 'Aprobar y publicar', onclick: () => revisar(f, true) }) : null,
+        f.estado !== 'rechazada' ? h('button', { type: 'button', class: 'btn sec mini', text: f.publicada ? 'Bajar de la web' : 'No publicar', onclick: () => revisar(f, false) }) : null))));
+  }
+
   async function tablero(hoja = 'cuentas') {
     let cuentas, negocios;
     try { [cuentas, negocios] = await Promise.all([pedir('vectyo_cuentas'), pedir('vectyo_negocios')]); }
@@ -76,6 +98,8 @@ export async function vistaSoftware({ h, poner, aviso, main, pestanas, software 
       if (/schema|could not find the function|does not exist/i.test(e.message)) return falta();
       return mostrar(h('div', { class: 'tarjeta' }, h('p', { class: 'error', text: e.message })));
     }
+    const fichas = await pedir('vectyo_fichas').catch(() => null);
+    const paraRevisar = (fichas || []).filter((x) => x.estado === 'pendiente').length;
     const dato = (n, t) => h('div', { class: 'sw-dato' }, h('strong', { text: String(n) }), h('span', { text: t }));
     const boton = (id, txt) => h('button', { type: 'button', class: 'btn mini' + (hoja === id ? '' : ' sec'), 'aria-pressed': String(hoja === id), text: txt, onclick: () => tablero(id) });
     const rubros = Object.values(negocios.reduce((m, n) => {
@@ -90,6 +114,7 @@ export async function vistaSoftware({ h, poner, aviso, main, pestanas, software 
       catch (e) { aviso(e.message, true); }
     };
     const hojas = {
+      vitrina: () => vitrina(fichas),
       cuentas: () => planilla(h, {
         nombre: 'cuentas', filas: cuentas, vacio: 'Todavía no entró nadie.',
         columnas: [['email', 'Correo'], ['nombre', 'Nombre'], ['edad', 'Edad'], ['whatsapp', 'WhatsApp'], ['ciudad', 'Ciudad'], ['equipo', 'Equipo'], ['antes', 'Antes usaba'], ['regalo', 'Carga gratis'], ['estado', 'Estado'], ['vence', 'Vence', fecha], ['negocios', 'Negocios'], ['alta', 'Se registró', fecha], ['ultimo_ingreso', 'Último ingreso', fecha]],
@@ -105,7 +130,7 @@ export async function vistaSoftware({ h, poner, aviso, main, pestanas, software 
       h('div', { class: 'sw-datos' }, dato(cuentas.length, 'cuentas'), dato(cuentas.filter((c) => c.estado === 'en prueba').length, 'en prueba'),
         dato(cuentas.filter((c) => c.estado === 'paga').length, 'pagan'), dato(cuentas.filter((c) => c.estado === 'vencida').length, 'vencidas'), dato(negocios.length, 'negocios'),
         dato(pesos(negocios.reduce((s, n) => s + Number(n.vendido), 0)), 'vendido por los negocios')),
-      h('div', { class: 'sw-hojas' }, boton('cuentas', 'Cuentas'), boton('negocios', 'Negocios'), boton('rubros', 'Por rubro'),
+      h('div', { class: 'sw-hojas' }, boton('cuentas', 'Cuentas'), boton('negocios', 'Negocios'), boton('rubros', 'Por rubro'), boton('vitrina', paraRevisar ? `Vitrina (${paraRevisar})` : 'Vitrina'),
         h('button', { type: 'button', class: 'btn sec mini', text: 'Actualizar', onclick: () => tablero(hoja) })),
       hojas[hoja]());
   }

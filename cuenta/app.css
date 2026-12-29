@@ -1629,3 +1629,11 @@ body[data-vista="leccion"] .fab { display: none; }
 .sw-abrir{all:unset;cursor:pointer;text-decoration:underline}
 .sw-abrir:focus-visible{outline:2px solid currentColor}
 .sw-acciones button{margin-right:4px}
+
+/* Software: fichas para la vitrina */
+.sw-fichas { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); align-items: start; }
+.sw-ficha { overflow-wrap: anywhere; }
+.sw-ficha-cabeza { display: flex; gap: 14px; align-items: center; }
+.sw-ficha-cabeza img { width: 72px; height: 72px; flex: none; object-fit: contain; border-radius: 16px; background: #fff; }
+.sw-ficha dt { font-weight: 600; margin-top: 8px; }
+.sw-ficha dd { margin: 0; white-space: pre-line; }
