@@ -45,12 +45,29 @@
     return el;
   }
 
-  // Mazo mezclado: salen todas antes de repetir y nunca dos veces seguidas la misma
+  // Lo que se decide desde el panel (Landing page): orden, ocultas y textos. Sin respuesta, queda como estaba.
+  const CLAVE = "sb_publishable_8NV1VqnKM6fKALVgSIyCUw_2zN5BGgx"; // pública
+  async function ajustar(lista) {
+    let d = {};
+    try {
+      const r = await fetch("https://rauekiejjkxgfoyicyhy.supabase.co/rest/v1/landing?select=datos&id=eq.portada",
+        { headers: { apikey: CLAVE }, signal: AbortSignal.timeout(2500) });
+      if (r.ok) d = (await r.json())[0]?.datos || {};
+    } catch (e) {}
+    const orden = d.orden || [], ocultos = new Set(d.ocultos || []);
+    const puesto = (s) => { const i = orden.indexOf(s.slug); return i < 0 ? orden.length : i; };
+    enOrden = d.modo === "orden";
+    return lista.filter((s) => !ocultos.has(s.slug)).sort((a, b) => puesto(a) - puesto(b)).map((s) => ({ ...s, ...d.textos?.[s.slug] }));
+  }
+
+  // Al azar (mazo mezclado) o en el orden elegido: salen todas antes de repetir
+  let enOrden = false;
   let todas = [], mazo = [], ultima = null;
   try { ultima = localStorage.getItem("vectyo-slide"); } catch (e) {}
   function proxima() {
     if (!mazo.length) {
       mazo = todas.slice();
+      if (enOrden) return mazo.shift();
       for (let i = mazo.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [mazo[i], mazo[j]] = [mazo[j], mazo[i]];
@@ -82,7 +99,7 @@
   async function arrancar() {
     const r = await fetch(new URL("lista.json", BASE), { cache: "no-cache" });
     if (!r.ok) return;
-    todas = await r.json();
+    todas = await ajustar(await r.json());
     if (!todas.length) return;
     await mostrar();
     seguir();

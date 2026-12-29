@@ -50,7 +50,7 @@ async function encender() {
     if (QUIETO && viva) cuadro(0);
   };
   const color = new THREE.Color(TONOS[actual][0]); let metal = TONOS[actual][1];
-  let giro = QUIETO ? 0 : -Math.PI * 1.6, destino = 0, mx = 0, my = 0, px = 0, py = 0, corre = false, antes = 0;
+  let giro = 0, destino = 0, mx = 0, my = 0, px = 0, py = 0, corre = false, antes = 0;
   function cuadro(ms) {
     const s = ms / 1000, dt = Math.min(.05, s - antes || .016); antes = s;
     const k = QUIETO ? 1 : 1 - Math.exp(-dt * 3.2);

@@ -64,7 +64,7 @@ h3 { letter-spacing: -.02em; }
 .portada { position: relative; isolation: isolate; overflow: hidden; min-height: min(100svh, 980px); display: grid; align-items: end; padding: calc(var(--isla) + 24px) 0 clamp(36px, 5vw, 64px); }
 .portada__3d { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 .portada__3d canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .5s; }
-.portada__3d img { position: absolute; right: 2%; top: 14%; width: min(54vw, 860px); transition: opacity .4s; }
+.portada__3d img { position: absolute; right: 2%; top: 14%; width: min(54vw, 860px); height: auto; transition: opacity .4s; }
 .portada__3d.is-viva canvas { opacity: 1; }
 .portada__3d.is-viva img { opacity: 0; }
 .portada h1 { max-width: 7.3em; font-size: clamp(44px, min(6.3vw, 11.4svh), 108px); margin-bottom: 26px; }

@@ -567,12 +567,13 @@ function vigilarInactividad() {
 // Marco y rutas
 // ------------------------------------------------------------------
 let $main;
-let mapaFueraDeTabbar = false;
+let mapaFueraDeTabbar = false, landingFueraDeTabbar = false;
 const puedeCrear = () => esAdmin() || yo?.rol === 'equipo';
 function secciones() {
   if (esCliente()) return [['#/empresa', 'Mi empresa', 'clientes'], ['#/chat', 'Chat con Vectyo', 'enviar']];
   const l = [['#/clientes', 'Clientes', 'clientes'], ['#/work', 'Work Now', 'agenda']];
   l.push(['#/finanzas', 'Finanzas', 'finanzas']);
+  if (esAdmin()) l.push(['#/software', 'Software', 'terminal'], ['#/landing', 'Landing page', 'web']);
   if (esAdmin()) l.push(['#/mapa', 'Mapa', 'mapa'], ['#/registro', 'Registro', 'registro']);
   // Secciones exclusivas de una cuenta (SQL 23 y 24): el organigrama es solo de Juan Manuel.
   if (tieneExclusivo('organigrama')) l.push(['#/organigrama', 'Organigrama', 'organigrama']);
@@ -591,9 +592,10 @@ function entrarAlPanel(destino) {
 function armarMarco() {
   const links = secciones();
   const nav = h('nav', { class: 'nav', 'aria-label': 'Secciones' }, links.map(([href, t, ic]) => h('a', { href, title: t }, icono(ic), h('span', { class: 'nav-txt', text: t }))));
-  // En el celular entran hasta 6: si sobran, se van Registro y después Mapa (quedan en el menú de la foto).
+  // En el celular entran hasta 6: si sobran, se van Registro, Mapa y Landing page (quedan en el menú de la foto).
   let enTabbar = links;
-  for (const fuera of ['#/registro', '#/mapa']) if (enTabbar.length > 6) enTabbar = enTabbar.filter(([href]) => href !== fuera);
+  for (const fuera of ['#/registro', '#/mapa', '#/landing']) if (enTabbar.length > 6) enTabbar = enTabbar.filter(([href]) => href !== fuera);
+  landingFueraDeTabbar = links.some(([href]) => href === '#/landing') && !enTabbar.some(([href]) => href === '#/landing');
   mapaFueraDeTabbar = links.some(([href]) => href === '#/mapa') && !enTabbar.some(([href]) => href === '#/mapa');
   const tabbar = h('nav', { class: 'tabbar', 'aria-label': 'Secciones' }, enTabbar.map(([href, t, ic]) => h('a', { href, title: t }, icono(ic), h('span', { class: 'tab-txt', text: t }))));
   $main = h('main', { id: 'contenido' });
@@ -616,6 +618,7 @@ function menuUsuario() {
       : h('a', { href: '#/perfil', role: 'menuitem' }, icono('perfil'), 'Mi perfil'),
     esAdmin() ? h('a', { href: '#/registro', role: 'menuitem', class: 'solo-celu' }, icono('registro'), 'Registro') : null,
     mapaFueraDeTabbar ? h('a', { href: '#/mapa', role: 'menuitem', class: 'solo-celu' }, icono('mapa'), 'Mapa') : null,
+    landingFueraDeTabbar ? h('a', { href: '#/landing', role: 'menuitem', class: 'solo-celu' }, icono('web'), 'Landing page') : null,
     h('button', { type: 'button', role: 'menuitem', class: 'salir', onclick: () => salir() }, icono('salir'), 'Salir'),
   ].filter(Boolean);
   const menu = h('div', { class: 'menu-usuario', role: 'menu', hidden: true },
@@ -763,6 +766,8 @@ async function ruta() {
     else if (['finanzas', 'plata', 'analytics'].includes(seccion)) await vistaFinanzas();
     else if (seccion === 'mapa' && esAdmin()) await vistaMapa();
     else if (seccion === 'registro' && esAdmin()) await vistaRegistro();
+    else if (seccion === 'software' && esAdmin()) { const { vistaSoftware } = await import('./software.js'); await vistaSoftware({ h, poner, aviso, main: $main, software: datos.software, hoja: id }); }
+    else if (seccion === 'landing' && esAdmin()) { const { vistaLanding } = await import('./landing.js'); await vistaLanding({ h, poner, aviso, main: $main, api: datos }); }
     else if (seccion === 'organigrama' && tieneExclusivo('organigrama')) await vistaOrganigrama();
     else if (seccion === 'perfil') await vistaPerfil();
     else if (seccion === 'red' && id === 'chat' && id2) await vistaRed(decodeURIComponent(id2));
@@ -4666,7 +4671,6 @@ function pestanasWork(actual) {
     'aria-selected': String(actual === id) }, icono(ic), h('span', { text: txt }));
   return h('nav', { class: 'work-pestanas', role: 'tablist', 'aria-label': 'Work Now' },
     p('yo', esAdmin() ? 'Rendimiento' : 'Mi Vectyo', 'perfil'),
-    esAdmin() ? p('software', 'Software', 'clientes') : null,
     p('misiones', 'Misiones', 'trofeo'), p('pipeline', 'Pipeline', 'clientes'), p('academia', 'Academia', 'chispa'), p('tareas', 'Tareas y chat', 'agenda'));
 }
 
@@ -4840,10 +4844,7 @@ async function vistaWork(sub, id) {
   if (sub === 'yo') { localStorage.setItem(claveWork(), 'yo'); return vistaMiVectyo(id); }
   if (sub === 'tareas') { localStorage.setItem(claveWork(), 'tareas'); return vistaWorkNow(); }
   if (sub === 'misiones') { localStorage.setItem(claveWork(), 'misiones'); return vistaMisiones(); }
-  if (sub === 'software' && esAdmin()) {
-    const { vistaSoftware } = await import('./software.js');
-    return vistaSoftware({ h, poner, aviso, main: $main, pestanas: pestanasWork('software'), software: datos.software });
-  }
+  if (sub === 'software') { location.replace('#/software'); return; } // links viejos
   if (sub === 'pipeline') { localStorage.setItem(claveWork(), 'pipeline'); return vistaPipeline(); }
   if (sub === 'mision' && id) return vistaMision(id, extra);
   if (sub === 'plan') return vistaPlan(); // el plan completo; el paso a paso está en Misiones

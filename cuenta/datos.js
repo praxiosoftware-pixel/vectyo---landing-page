@@ -110,6 +110,9 @@ function crearSupabase() {
   return {
     // El software (CRM) vive en el mismo proyecto, en el apartado "software": se pide con la sesión del panel.
     software: (fn, args) => sb.schema('software').rpc(fn, args),
+    // Lo que se decide de la portada de la web (SQL 34)
+    async landing() { return (await sel(sb.from('landing').select('datos').eq('id', 'portada').maybeSingle()))?.datos || {}; },
+    async guardarLanding(datos) { await sel(sb.from('landing').upsert({ id: 'portada', datos, actualizado: new Date().toISOString() }).select().single()); },
     async sesion() {
       const { data } = await sb.auth.getSession();
       return data.session;
@@ -1052,6 +1055,8 @@ function crearDemo() {
     },
 
     // Tareas designadas (demo): Juan y Tomás hacen de equipo.
+    landing: () => espera(JSON.parse(localStorage.getItem('vy-demo-landing') || '{}')),
+    guardarLanding: (d) => { localStorage.setItem('vy-demo-landing', JSON.stringify(d)); return espera(null); },
     equipoParaTareas: () => espera(perfilesDemo.filter((x) => x.id !== yo.id && ['demo-juan', 'demo-tomas'].includes(x.id)).map(({ id, nombre, usuario, foto_path }) => ({ id, nombre, usuario, foto_path }))),
     listarTareasDesignadas() {
       if (!db.tdes) { // una tarea de ejemplo, designada por Luciano a Juan
