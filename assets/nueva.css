@@ -23,9 +23,9 @@ html .hero--page, html .notfound { background: #f3f1ec; }
 html main > .hero--page.hero--page:not(.doble-pagina)::before, html .notfound.notfound::before { background: url(flecha-colores.svg) right center / contain no-repeat; width: min(48vw, 820px); aspect-ratio: 1200 / 880; bottom: auto; top: calc(var(--isla) + 2vh); right: 0; }
 .hero--page h1, .notfound h1 { font-weight: 700; letter-spacing: -.045em; }
 @media (max-width: 860px) {
-  html main > .hero--page.hero--page:not(.doble-pagina)::before, html .notfound.notfound::before { width: 92vw; top: calc(var(--isla) - 6px); }
-  html main > .hero--page.hero--page:not(.doble-pagina) { padding-top: calc(var(--isla) + 70vw) !important; }
-  html .notfound { padding-top: calc(var(--isla) + 70vw) !important; }
+  html main > .hero--page.hero--page:not(.doble-pagina)::before, html .notfound.notfound::before { width: min(92vw, 520px); top: calc(var(--isla) - 6px); }
+  html main > .hero--page.hero--page:not(.doble-pagina) { padding-top: calc(var(--isla) + min(70vw, 396px)) !important; }
+  html .notfound { padding-top: calc(var(--isla) + min(70vw, 396px)) !important; }
 }
 
 /* ---------- Botones de vidrio líquido ---------- */
