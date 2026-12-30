@@ -13,7 +13,7 @@
     setTimeout(function () { intro.remove(); raiz.classList.remove("intro-on", "intro-js"); }, 800);
   }
   (function mirar() {
-    var t = Date.now() - desde, lista = document.querySelector("[data-flecha].is-viva");
+    var t = Date.now() - desde, lista = !document.querySelector("[data-flecha]:not(.is-viva)");
     if (ido) return;
     if (t > 4500 || (t > 2400 && (lista || !window.WebGLRenderingContext))) return salir();
     setTimeout(mirar, 120);
