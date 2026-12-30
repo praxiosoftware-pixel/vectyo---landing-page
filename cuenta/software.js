@@ -59,9 +59,9 @@ function planilla(h, { nombre, columnas, filas, acciones, abrir, vacio = 'Todav�
     h('div', { class: 'sw-tabla', tabindex: '0' }, h('table', {}, h('thead', {}, cabeza), cuerpo)));
 }
 
-const HOJAS = [['cuentas', 'Cuentas'], ['negocios', 'Negocios'], ['rubros', 'Por rubro'], ['vitrina', 'Vitrina'], ['precios', 'Precio y códigos']];
+const HOJAS = [['cuentas', 'Cuentas'], ['negocios', 'Negocios'], ['rubros', 'Por rubro'], ['vitrina', 'Vitrina'], ['globo', 'Globo'], ['precios', 'Precio y códigos']];
 
-export async function vistaSoftware({ h, poner, aviso, main, software, hoja: pedida }) {
+export async function vistaSoftware({ h, poner, aviso, main, software, hoja: pedida, globo }) {
   const inicial = HOJAS.some(([id]) => id === pedida) ? pedida : 'cuentas';
   let actual = inicial, paraRevisar = 0;
   // El menú propio de la sección
@@ -72,8 +72,9 @@ export async function vistaSoftware({ h, poner, aviso, main, software, hoja: ped
   const mostrar = (...algo) => poner(main, ...cabecera(), ...algo);
   const falta = () => mostrar(h('div', { class: 'tarjeta' }, h('h2', { text: 'Falta instalar el software' }),
     h('p', { text: 'Hay que ejecutar una sola vez, en el SQL Editor de Supabase, el archivo instalar-en-el-panel.sql del software.' })));
-  if (!software) return falta(); // modo demo del panel
   rpc = software;
+  if (inicial === 'globo') return tablero('globo');
+  if (!software) return falta(); // modo demo del panel
   return tablero(inicial);
 
   // Las fichas que los negocios mandaron para salir en vectyo.com.
@@ -134,6 +135,7 @@ export async function vistaSoftware({ h, poner, aviso, main, software, hoja: ped
 
   async function tablero(hoja = 'cuentas') {
     actual = hoja;
+    if (hoja === 'globo') { const { vistaGlobo } = await import('./globo.js'); return vistaGlobo({ h, poner, aviso, mostrar, ...globo }); }
     let cuentas, negocios;
     try { [cuentas, negocios] = await Promise.all([pedir('vectyo_cuentas'), pedir('vectyo_negocios')]); }
     catch (e) {

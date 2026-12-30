@@ -110,6 +110,10 @@ function crearSupabase() {
   return {
     // El software (CRM) vive en el mismo proyecto, en el apartado "software": se pide con la sesión del panel.
     software: (fn, args) => sb.schema('software').rpc(fn, args),
+    // El globo de negocios de la web (SQL 35)
+    async globoPanel() { const { data, error } = await sb.rpc('globo_panel'); falla(error); return data; },
+    guardarPunto: (p) => guardarEn('puntos', { ...p, actualizado: new Date().toISOString() }),
+    borrarPunto: (id) => sel(sb.from('puntos').delete().eq('id', id)),
     // Lo que se decide de la portada de la web (SQL 34)
     async landing() { return (await sel(sb.from('landing').select('datos').eq('id', 'portada').maybeSingle()))?.datos || {}; },
     async guardarLanding(datos) { await sel(sb.from('landing').upsert({ id: 'portada', datos, actualizado: new Date().toISOString() }).select().single()); },
@@ -1055,6 +1059,13 @@ function crearDemo() {
     },
 
     // Tareas designadas (demo): Juan y Tomás hacen de equipo.
+    globoPanel: () => espera(structuredClone(db.globo ||= {
+      puntos: [['hecho', true, 'Instituto San Vicente (demo)', 'Juana Koslay', -33.283, -66.233], ['hecho', true, 'Reisim (demo)', 'Potrero de los Funes', -33.232, -66.226], ['negocio', true, 'Panadería La Espiga (demo)', 'San Luis', -33.302, -66.337], ['negocio', false, 'Mecánica Ruiz (demo)', 'Mendoza', -32.89, -68.845]]
+        .map(([tipo, visible, nombre, ciudad, lat, lng], i) => ({ id: uid(), tipo, visible, nombre, ciudad, pais: 'Argentina', lat, lng, servicios: i ? [] : ['webs'], empresa_id: null, cliente_id: null })),
+      software: [{ empresa_id: 'demo-e1', nombre: 'Barbería Sur (demo)', rubro: 'Barbería', plan: 'paga', ficha: 'aprobada', datos: { ciudad: 'Mendoza', lat: '-32.9', lng: '-68.85' }, en_globo: true },
+        { empresa_id: 'demo-e2', nombre: 'Kiosco Sol (demo)', rubro: 'Kiosco', plan: 'en prueba', ficha: null, datos: null, en_globo: false }] })),
+    guardarPunto(p) { const l = db.globo.puntos, v = l.find((x) => x.id === p.id); if (v) Object.assign(v, p); else l.unshift({ ...p, id: uid() }); return espera(v || l[0]); },
+    borrarPunto(id) { db.globo.puntos = db.globo.puntos.filter((x) => x.id !== id); return espera(null); },
     landing: () => espera(JSON.parse(localStorage.getItem('vy-demo-landing') || '{}')),
     guardarLanding: (d) => { localStorage.setItem('vy-demo-landing', JSON.stringify(d)); return espera(null); },
     equipoParaTareas: () => espera(perfilesDemo.filter((x) => x.id !== yo.id && ['demo-juan', 'demo-tomas'].includes(x.id)).map(({ id, nombre, usuario, foto_path }) => ({ id, nombre, usuario, foto_path }))),

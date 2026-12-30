@@ -1666,3 +1666,23 @@ body[data-vista="leccion"] .fab { display: none; }
 .sw-lista { list-style: none; padding: 0; margin: 0 0 22px; max-width: 860px; display: grid; gap: 8px; }
 .sw-lista li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 14px; border: 1px solid rgb(128 128 128 / .28); border-radius: 14px; }
 .sw-lista li > div:first-child { display: grid; overflow-wrap: anywhere; }
+
+/* ---------- Software → Globo (puntos del globo de la web) ---------- */
+.gb-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 14px; }
+.gb-cab p { margin: 0; }
+.gb-nuevo { width: 100%; justify-content: center; margin-bottom: 12px; }
+.gb-filtros { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 150px); gap: 8px; margin: 10px 0 6px; }
+.gb-filtros > * { width: 100%; min-width: 0; }
+.gb-fila { all: unset; box-sizing: border-box; width: 100%; min-height: 44px; display: flex; align-items: center; gap: 12px; cursor: pointer; overflow-wrap: anywhere; }
+.gb-fila:hover strong { text-decoration: underline; }
+.gb-fila:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; border-radius: 6px; }
+.gb-fila small, .gb-ok small { display: block; font-size: var(--t-sm); opacity: .75; }
+.gb-punto { width: 12px; height: 12px; flex: none; border-radius: 50%; background: #8b929c; }
+.gb-hecho { background: #22cfc8; } .gb-negocio { background: #ff3b30; } .gb-software { background: #2f86f6; }
+.gb-form h2 { margin: 0; }
+.gb-form [hidden] { display: none; }
+.gb-form summary { cursor: pointer; font-weight: 600; min-height: 44px; display: list-item; padding: 10px 0; }
+.gb-img img { width: 100%; height: 90px; object-fit: contain; border-radius: var(--r-12); background: rgb(128 128 128 / .16); }
+.gb-color, .gb-ok { display: flex; align-items: flex-start; gap: 10px; }
+.gb-color { align-items: center; } .gb-color input[type=color] { width: 52px; height: 36px; padding: 2px; margin-left: auto; }
+.gb-color input[type=checkbox], .gb-ok input { width: 20px; height: 20px; flex: none; margin: 2px 0 0; }

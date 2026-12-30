@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <script>(function(){try{var h=document.documentElement,L=h.lang.slice(0,2),k='vectyo-idioma',m=location.search.match(/[?&]idioma=(es|en|pt)/);if(m)localStorage.setItem(k,m[1]);if(/bot|crawl|spider|slurp|preview|lighthouse/i.test(navigator.userAgent))return;var d=localStorage.getItem(k);if(!d){var ls=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||''];for(var i=0;i<ls.length&&!d;i++){var c=String(ls[i]).slice(0,2).toLowerCase();if(c==='es'||c==='en'||c==='pt')d=c}d=d||'en'}if(d!==L){var u=h.getAttribute('data-alt-'+d);if(u)location.replace(u+location.search+location.hash)}}catch(e){}})()</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Clientes · Vectyo</title>
-<meta name="description" content="El mapa de clientes de Vectyo: dónde trabajamos y qué servicio damos en cada lugar. Además, piezas diseñadas por Vectyo.">
+<title>Mapa de negocios · Vectyo</title>
+<meta name="description" content="El mapa de negocios de Vectyo: los que hicimos, los que usan nuestro software y los comercios que se suman. Aparecer es gratis.">
 <meta name="theme-color" content="#0b0c0f">
 <link rel="canonical" href="https://www.vectyo.com/trabajos.html">
 <meta property="og:url" content="https://www.vectyo.com/trabajos.html">
@@ -15,15 +15,15 @@
 <link rel="alternate" hreflang="x-default" href="https://www.vectyo.com/trabajos.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Vectyo">
-<meta property="og:title" content="Clientes · Vectyo">
-<meta property="og:description" content="El mapa de clientes de Vectyo: dónde trabajamos y qué servicio damos en cada lugar. Además, piezas diseñadas por Vectyo.">
+<meta property="og:title" content="Mapa de negocios · Vectyo">
+<meta property="og:description" content="El mapa de negocios de Vectyo: los que hicimos, los que usan nuestro software y los comercios que se suman. Aparecer es gratis.">
 <meta property="og:image" content="https://www.vectyo.com/assets/compartir/trabajos.jpg?v=fb069177">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:type" content="image/jpeg">
-<meta property="og:image:alt" content="Vectyo · Clientes">
-<meta name="twitter:title" content="Clientes · Vectyo">
-<meta name="twitter:description" content="El mapa de clientes de Vectyo: dónde trabajamos y qué servicio damos en cada lugar. Además, piezas diseñadas por Vectyo.">
+<meta property="og:image:alt" content="Vectyo · Mapa">
+<meta name="twitter:title" content="Mapa de negocios · Vectyo">
+<meta name="twitter:description" content="El mapa de negocios de Vectyo: los que hicimos, los que usan nuestro software y los comercios que se suman. Aparecer es gratis.">
 <meta property="og:locale" content="es_AR">
 <meta property="og:locale:alternate" content="en_US">
 <meta property="og:locale:alternate" content="pt_BR">
@@ -38,8 +38,8 @@
 <link rel="stylesheet" href="assets/styles.css?v=2e865254">
 <script src="assets/main.js?v=08e34fc5" defer></script>
 <script src="/_vercel/insights/script.js" defer></script>
-<link rel="stylesheet" href="assets/clientes.css?v=ad891252">
-<script src="assets/clientes.js?v=9b88ab1c" defer></script>
+<link rel="stylesheet" href="assets/globo.css?v=952a22fb">
+<script src="assets/globo.js?v=b8619381" defer></script>
 <link rel="stylesheet" href="assets/identidad.css?v=3354d417">
 </head>
 <body>
@@ -49,7 +49,7 @@
   <div class="isla">
     <nav id="nav" class="nav" aria-label="Principal">
       <span class="isla__indicador" aria-hidden="true"></span>
-      <a href="trabajos.html" aria-current="page">Clientes</a>
+      <a href="trabajos.html" aria-current="page">Mapa</a>
       <a href="nosotros.html">Comunidad</a>
       <a href="software/#/portada">Software Vectyo</a>
       <div class="idiomas nav__idiomas" role="group" aria-label="Idioma"><span class="idiomas__actual" lang="es" title="Español" aria-current="true">ES</span><a href="en/trabajos.html" hreflang="en" lang="en" title="English" data-idioma="en">EN</a><a href="pt/trabajos.html" hreflang="pt" lang="pt" title="Português" data-idioma="pt">PT</a></div>
@@ -68,38 +68,22 @@
   Cuando haya casos de clientes: sumarlos a TRABAJOS en miniaturas.py con su categoría (webs, ia, redes, marca).
   Regla: solo trabajos reales y, si son de clientes, con su permiso. Los conceptos o demos se marcan como tales en "tipo".
 -->
-<section class="mapa" aria-label="Mapa de clientes de Vectyo">
-  <h1 class="sr-only">Clientes de Vectyo en el mapa</h1>
-  <div class="mapa__lienzo" id="mapa" role="application" aria-label="Mapa interactivo: arrastrá para mover, tocá un punto para ver el cliente"></div>
-
-  <div class="mapa__lugar" aria-live="polite">
-    <span class="mapa__lugar-etiqueta" data-lugar-etiqueta>Clientes</span>
-    <span class="mapa__lugar-nombre" data-lugar-nombre>Vectyo en el mundo</span>
-  </div>
-
-  <p class="mapa__vacio" data-mapa-vacio hidden>Muy pronto vas a ver acá cada negocio que trabaja con Vectyo.</p>
-
-  <div class="mapa__controles" role="group" aria-label="Controles del mapa">
-    <button type="button" data-zoom="1" aria-label="Acercar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
-    <button type="button" data-zoom="-1" aria-label="Alejar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
-    <button type="button" data-zoom="0" aria-label="Ver el mundo entero"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.6 2.6 14.4 0 17M12 3.5c-2.6 2.6-2.6 14.4 0 17"/></svg></button>
-    <button type="button" data-recorrido aria-pressed="true" aria-label="Pausar el recorrido automático"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-pausa" d="M9 6v12M15 6v12"/><path class="i-play" d="M8 5.5l11 6.5-11 6.5z"/></svg></button>
-  </div>
-
-  <a class="mapa__bajar" href="#hecho-en-vectyo">Ver trabajos <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></a>
-</section>
-
-<section class="section mapa-lista" data-mapa-lista hidden>
-  <div class="container">
-    <div class="section-head reveal">
-      <p class="eyebrow">Todos los puntos</p>
-      <h2>Clientes de Vectyo</h2>
-    </div>
-    <ul class="mapa-lista__grilla" data-lista-clientes></ul>
+<section class="viaje" aria-label="Negocios en el mapa">
+  <div class="viaje__escena">
+    <div id="mapa"></div><div class="viaje__velo"></div>
+    <article data-en="0"><h1>Cada punto es un negocio</h1><p>Bajá y mirá cómo se llena el mapa.</p></article>
+    <article data-en=".19" data-si="hechos"><h2>Estos ya los hicimos</h2><p>Webs, sistemas y marcas que salieron de Vectyo.</p></article>
+    <article data-en=".38" data-si="suman"><h2>Estos se están sumando</h2><p>Comercios de todos los rubros, cada uno con su lugar en el mapa.</p></article>
+    <article data-en=".67"><h2>Ciudad por ciudad</h2><p>Acercate y encontrá cada negocio en su lugar.</p></article>
+    <article data-en="1"><h2>Falta el tuyo</h2><p>Aparecer es gratis. Nos pasás tus fotos y te ponemos en el mapa.</p>
+      <div class="viaje__acciones"><a class="boton" href="contacto.html" data-wa="Hola Vectyo! Quiero que mi negocio aparezca en el mapa.">Quiero aparecer</a><button class="boton boton--linea explorar" type="button">Explorar el mapa</button></div>
+      <a class="viaje__trabajos" href="#hecho-en-vectyo">Ver nuestros trabajos</a></article>
+    <ul class="leyenda"><li class="es-hecho">Hechos en Vectyo</li><li class="es-negocio">Se están sumando</li><li class="es-software">Usan el software</li></ul>
+    <div class="viaje__barra" hidden><div class="viaje__busca"><input type="search" placeholder="Buscar negocio, rubro o ciudad" aria-label="Buscar negocio, rubro o ciudad" autocomplete="off"><ul aria-live="polite"></ul></div><button class="boton volver" type="button">Volver al recorrido</button></div>
   </div>
 </section>
 
-<script type="application/json" id="clientes-datos">{"banners": {"Cep Cuyo": "cep-cuyo.webp", "Luciano Rinaldi": "luciano-rinaldi.webp", "Instituto San Vicente": "instituto-san-vicente.webp", "Obraspuntocom": "obraspuntocom.webp", "420 Drugstore": "420-drugstore.webp", "Reisim": "reisim.webp", "RPM Simuladores": "rpm-simuladores.webp", "Distribuidora de alimentos": "distribuidora-alimentos.webp", "Ferretería Los Tamarindos": "los-tamarindos.webp", "Vidal Ribas": "vidal-rivas.webp"}, "logos": {"420 Drugstore": "420-drugstore.webp", "CEP Cuyo": "cep-cuyo.webp", "Instituto San Vicente": "san-vicente.webp", "Obraspuntocom": "obraspuntocom.webp", "Reisim": "reisim.webp", "Vidal Ribas": "vidal-rivas.webp", "Vidal Rivas": "vidal-rivas.webp"}, "clientes": [{"negocio": "Ejemplo · Escuela de moda", "ciudad": "San Luis", "pais": "Argentina", "lat": -33.3017, "lng": -66.3378, "servicios": ["webs", "redes"], "estado": "en marcha", "web": "https://www.vectyo.com", "responsable": "Equipo Vectyo", "ejemplo": true}, {"negocio": "Ejemplo · Estudio contable", "ciudad": "Córdoba", "pais": "Argentina", "lat": -31.4201, "lng": -64.1888, "servicios": ["ia"], "estado": "entregado", "ejemplo": true}, {"negocio": "Ejemplo · Bodega", "ciudad": "Mendoza", "pais": "Argentina", "lat": -32.8895, "lng": -68.8458, "servicios": ["marca", "webs"], "estado": "entregado", "ejemplo": true}, {"negocio": "Ejemplo · Gimnasio", "ciudad": "Rosario", "pais": "Argentina", "lat": -32.9442, "lng": -60.6505, "servicios": ["redes"], "estado": "en marcha", "ejemplo": true}, {"negocio": "Ejemplo · Inmobiliaria", "ciudad": "Montevideo", "pais": "Uruguay", "lat": -34.9011, "lng": -56.1645, "servicios": ["webs", "ia"], "estado": "en marcha", "ejemplo": true}, {"negocio": "Ejemplo · Clínica dental", "ciudad": "Santiago", "pais": "Chile", "lat": -33.4489, "lng": -70.6693, "servicios": ["ia", "redes"], "estado": "entregado", "ejemplo": true}, {"negocio": "Ejemplo · Tienda de ropa", "ciudad": "Ciudad de México", "pais": "México", "lat": 19.4326, "lng": -99.1332, "servicios": ["webs", "marca"], "estado": "en marcha", "ejemplo": true}, {"negocio": "Ejemplo · Cafetería", "ciudad": "Bogotá", "pais": "Colombia", "lat": 4.711, "lng": -74.0721, "servicios": ["redes", "marca"], "estado": "entregado", "ejemplo": true}, {"negocio": "Ejemplo · Consultora", "ciudad": "Madrid", "pais": "España", "lat": 40.4168, "lng": -3.7038, "servicios": ["ia", "webs"], "estado": "en marcha", "ejemplo": true}]}</script>
+<script type="application/json" id="clientes-datos">{"banners": {"Cep Cuyo": "cep-cuyo.webp", "Luciano Rinaldi": "luciano-rinaldi.webp", "Instituto San Vicente": "instituto-san-vicente.webp", "Obraspuntocom": "obraspuntocom.webp", "420 Drugstore": "420-drugstore.webp", "Reisim": "reisim.webp", "RPM Simuladores": "rpm-simuladores.webp", "Distribuidora de alimentos": "distribuidora-alimentos.webp", "Ferretería Los Tamarindos": "los-tamarindos.webp", "Vidal Ribas": "vidal-rivas.webp"}, "logos": {"420 Drugstore": "420-drugstore.webp", "CEP Cuyo": "cep-cuyo.webp", "Instituto San Vicente": "san-vicente.webp", "Obraspuntocom": "obraspuntocom.webp", "Reisim": "reisim.webp", "Vidal Ribas": "vidal-rivas.webp", "Vidal Rivas": "vidal-rivas.webp"}}</script>
 
 <section class="section section--gris" id="hecho-en-vectyo" style="padding-bottom:0">
   <div class="container">
@@ -254,7 +238,7 @@
       <div>
         <h4>Vectyo</h4>
         <ul>
-          <li><a href="trabajos.html">Clientes</a></li>
+          <li><a href="trabajos.html">Mapa</a></li>
           <li><a href="servicios.html">Servicios</a></li>
           <li><a href="nosotros.html">Comunidad</a></li>
         </ul>
