@@ -1,1 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Vectyo"><rect width="512" height="512" rx="96" fill="#542F3C"/><g transform="translate(74.24 105.12) scale(3.35)"><path fill="#FFFFFF" fill-rule="evenodd" d="M0 0 L40 0 L77 45 L40 90 L0 90 L37 45 Z M51.5 45 L22.72 80 L33.72 80 L62.5 45 L33.72 10 L22.72 10 Z M52 0 L76 0 L113 45 L76 90 L52 90 L89 45 Z"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="512" height="512">
+<rect width="128" height="128" rx="28" fill="#f3f1ec"/>
+<defs><clipPath id="a"><path d="M0 0H40L77 45L40 90H0L37 45Z"/></clipPath><clipPath id="b"><path d="M52 0H76L113 45L76 90H52L89 45Z"/></clipPath></defs>
+<g transform="translate(9.5 20.6) scale(.965)">
+<g clip-path="url(#a)"><path fill="#f96012" d="M0 0H90V45H0Z"/><path fill="#03ddca" d="M0 45H90V90H0Z"/>
+<path fill="#e5097f" d="M19 0H40L77 45H56Z"/><path fill="#fdd507" d="M56 45H77L40 90H19Z"/></g>
+<g clip-path="url(#b)"><path fill="#003fe6" d="M50 0H115V90H50Z"/><path fill="#b7e31b" d="M50 0H66L103 45L66 90H50L87 45L50 0Z"/></g>
+</g></svg>

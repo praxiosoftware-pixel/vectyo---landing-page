@@ -1,0 +1,87 @@
+/* ==========================================================
+   Vectyo · estética de la portada nueva (2026-12-30): fondo hueso, tinta negra, seis colores planos
+   y botones de vidrio. Va después de identidad.css. No se usa en Clientes ni en Comunidad.
+   ========================================================== */
+html, html[class*="t-"] {
+  --fondo: #f3f1ec; --superficie: #ebe8e1; --superficie-2: #fff; --linea: rgb(13 13 16 / .13);
+  --texto: #0d0d10; --titulos: #0d0d10; --suave: #3c3f47; --meta: #5f6570;
+  --tema: #003fe6; --tema-claro: #003fe6; --tema-hondo: #0034c2; --sobre-tema: #fff;
+  --acento-texto: #0034c2;
+  --c1: #f3f1ec; --c2: #f3f1ec; --c3: #f3f1ec; --sobre-c: #0d0d10; --contra-c: #fff;
+  color-scheme: light;
+}
+
+/* ---------- Encabezado: la isla de siempre; logo e idioma en negro ---------- */
+html .header:not(.is-scrolled) .isla { background: linear-gradient(180deg, rgb(255 255 255 / .07), rgb(255 255 255 / .02)), rgb(12 13 17 / .76); }
+html .header { --texto: #fff; --titulos: #fff; --suave: #d5d8de; --meta: #a4a9b3; --tema-claro: #a9c3ff; }
+html .header:not(.is-scrolled) .header__logo { color: #0d0d10; filter: none; }
+html .header:not(.is-scrolled) .idioma-menu summary { color: #0d0d10; filter: none; }
+html .header.is-scrolled .header__logo { color: #fff; }
+
+/* ---------- Portadas interiores: la flecha de colores ---------- */
+html .hero--page, html .notfound { background: #f3f1ec; }
+html main > .hero--page.hero--page:not(.doble-pagina)::before, html .notfound.notfound::before { background: url(flecha-colores.svg) right center / contain no-repeat; width: min(48vw, 820px); aspect-ratio: 1200 / 880; bottom: auto; top: calc(var(--isla) + 2vh); right: 0; }
+.hero--page h1, .notfound h1 { font-weight: 700; letter-spacing: -.045em; }
+@media (max-width: 860px) {
+  html main > .hero--page.hero--page:not(.doble-pagina)::before, html .notfound.notfound::before { width: 92vw; top: calc(var(--isla) - 6px); }
+  html main > .hero--page.hero--page:not(.doble-pagina) { padding-top: calc(var(--isla) + 70vw) !important; }
+  html .notfound { padding-top: calc(var(--isla) + 70vw) !important; }
+}
+
+/* ---------- Botones de vidrio líquido ---------- */
+html main .btn, html .visor .btn {
+  border: 0; border-radius: 999px; color: #fff;
+  background: linear-gradient(180deg, rgb(255 255 255 / .12), rgb(255 255 255 / .02)), rgb(12 13 17 / .9);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .28), inset 0 -10px 18px -10px rgb(255 255 255 / .22), 0 16px 34px -14px rgb(12 13 17 / .55), 0 2px 6px rgb(12 13 17 / .16);
+  -webkit-backdrop-filter: blur(16px) saturate(190%); backdrop-filter: blur(16px) saturate(190%);
+}
+html main .btn:hover, html .visor .btn:hover { color: #fff; background: linear-gradient(180deg, rgb(255 255 255 / .16), rgb(255 255 255 / .04)), rgb(0 63 230 / .9); transform: translateY(-2px); }
+html main .btn--ghost {
+  color: #0d0d10; background: linear-gradient(180deg, rgb(255 255 255 / .8), rgb(255 255 255 / .35));
+  box-shadow: inset 0 1px 0 #fff, inset 0 -10px 18px -10px rgb(12 13 17 / .14), 0 0 0 1px rgb(12 13 17 / .12), 0 16px 34px -16px rgb(12 13 17 / .38);
+}
+html main .btn--ghost:hover { color: #0d0d10; background: #fff; }
+
+/* ---------- Piezas que venían pensadas para fondo oscuro ---------- */
+html .eyebrow::before { content: none; }
+html .pain-close strong, html .pain { color: var(--titulos) !important; }
+html .chip:hover { color: #0d0d10; }
+html .chip[aria-pressed="true"] { color: #fff; }
+html .field input, html .field select, html .field textarea { color: #0d0d10; }
+html .field input::placeholder, html .field textarea::placeholder { color: rgb(13 13 16 / .42); }
+html .field input:hover, html .field select:hover, html .field textarea:hover { border-color: rgb(13 13 16 / .3); }
+html .field select option { color: #0d0d10; background: #fff; }
+html .step::after { background: repeating-linear-gradient(90deg, rgb(13 13 16 / .25) 0 6px, transparent 6px 12px); }
+
+/* ---------- Secciones que eran bloques oscuros o de un solo color ---------- */
+html .apila, html .section.color, html .section.origen { background: #f3f1ec; }
+html .origen__cap { background: #fff; border-color: var(--linea); }
+html .origen__pie span, html .origen__chevron { color: #0d0d10; }
+
+/* ---------- Servicios: cada uno con un color de la portada, plano ---------- */
+html .serv.t-rojo { --c1: #e5097f; --c2: #e5097f; --c3: #e5097f; --sobre-c: #fff; }
+html .serv.t-cobalto { --c1: #003fe6; --c2: #003fe6; --c3: #003fe6; --sobre-c: #fff; }
+html .serv.t-petroleo { --c1: #03ddca; --c2: #03ddca; --c3: #03ddca; --sobre-c: #04211f; }
+html .serv.t-naranja { --c1: #f96012; --c2: #f96012; --c3: #f96012; --sobre-c: #180a02; }
+html .serv.t-lima { --c1: #b7e31b; --c2: #b7e31b; --c3: #b7e31b; --sobre-c: #10200a; }
+
+/* ---------- Cierre ---------- */
+html .cta-band__inner { background: #fff; color: #0d0d10; }
+html .cta-band__inner::before, html[class*="t-"] .cta-band__inner::before { background: url(flecha-colores.svg) right center / contain no-repeat; aspect-ratio: 1200 / 880; right: 0; top: 6%; width: min(50vw, 820px); }
+html .cta-band h2, html .cta-band .lead, html .cta-band p, html .cta-band .eyebrow { color: #0d0d10; }
+@media (max-width: 760px) { html .cta-band__inner::before, html[class*="t-"] .cta-band__inner::before { width: 94vw; right: 0; top: 3%; } }
+
+/* ---------- Pie: queda en tinta, como base de la página ---------- */
+html .footer { --texto: #fff; --titulos: #fff; --suave: #c9cdd4; --meta: #9298a2; --linea: rgb(255 255 255 / .1); --acento-texto: #a9c3ff; background: #0b0c0f; color: #fff; }
+
+/* ---------- Dominio ---------- */
+html .dom-barra { box-shadow: 0 30px 70px -40px rgb(12 13 17 / .45), 0 0 0 1px rgb(13 13 16 / .08); }
+html .dom-con { color: #0d0d10; }
+html .dom-exts, html .dom-switch { background: rgb(13 13 16 / .08); }
+html .dom-exts button:hover, html .dom-switch button:hover { color: #0d0d10; }
+html .dom-exts [aria-pressed="true"], html .dom-switch [aria-pressed="true"], html .dom-exts [aria-pressed="true"]:hover, html .dom-switch [aria-pressed="true"]:hover { background: #0d0d10; color: #fff; }
+
+/* ---------- Cómo trabajamos (Servicios): queda como bloque en tinta, con el azul de la portada ---------- */
+html .proceso { --texto: #fff; --titulos: #fff; --suave: #c9cdd4; --meta: #9298a2; --tema-claro: #a9c3ff; --acento-texto: #a9c3ff; background: #0b0c0f; color: #fff; }
+
+html .dom { --tinta: #0d0d10; }
