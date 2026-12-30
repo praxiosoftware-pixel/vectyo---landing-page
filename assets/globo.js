@@ -1,11 +1,11 @@
 /* Vectyo · el globo de negocios (trabajos.html, en/ y pt/). Los puntos se cargan desde el panel: Software → Globo (SQL 35).
-   Turquesa = hechos en Vectyo. Rojo = comercios que se suman. Azul = usan el software. Los que se suman aparecen al bajar.
+   Los puntos recorren sin parar los seis colores de la marca, como los botones de Comunidad; los que se suman aparecen al bajar.
    Entra la lista liviana de todos los puntos y la ficha de cada uno se pide recién al tocarlo. */
 (() => {
   const viaje = document.querySelector(".viaje"); if (!viaje) return;
   const raiz = document.documentElement, $ = s => viaje.querySelector(s), BASE = raiz.getAttribute("data-raiz") || "";
   const movil = matchMedia("(max-width: 760px)").matches, quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const HECHO = "#22cfc8", SUMA = "#ff3b30", USA = "#2f86f6", z = movil ? -.9 : 0;
+  const z = movil ? -.9 : 0;
   const T = {
     es: { hecho: "Hecho en Vectyo", negocio: "Comercio", software: "Usa el software de Vectyo", ia: "Automatización", webs: "Web", redes: "Redes", marca: "Marca", web: "Ver la web", llegar: "Cómo llegar", por: "Creado por ", cerrar: "Cerrar", nada: "No encontramos ese negocio.", error: "No pudimos cargar su ficha. Probá de nuevo." },
     en: { hecho: "Made by Vectyo", negocio: "Business", software: "Uses Vectyo software", ia: "Automation", webs: "Website", redes: "Social media", marca: "Brand", web: "Visit website", llegar: "Get directions", por: "Created by ", cerrar: "Close", nada: "We couldn't find that business.", error: "We couldn't load its details. Please try again." },
@@ -92,16 +92,37 @@
     return e;
   }
 
-  // Pin con las flechas de Vectyo, dibujado una vez por color
-  function pin(color, tinta) {
-    const c = document.createElement("canvas"); c.width = 92; c.height = 112; const x = c.getContext("2d");
-    x.beginPath(); x.arc(46, 44, 38, Math.PI * .82, Math.PI * .18); x.quadraticCurveTo(68, 84, 46, 108); x.quadraticCurveTo(24, 84, 46 + 38 * Math.cos(Math.PI * .82), 44 + 38 * Math.sin(Math.PI * .82));
-    x.fillStyle = color; x.fill(); x.lineWidth = 4; x.strokeStyle = "#fff"; x.stroke();
-    x.translate(24, 26); x.scale(.4, .4); x.fillStyle = tinta;
-    x.fill(new Path2D("M0 0 L40 0 L77 45 L40 90 L0 90 L37 45 Z M51.5 45 L22.72 80 L33.72 80 L62.5 45 L33.72 10 L22.72 10 Z M52 0 L76 0 L113 45 L76 90 L52 90 L89 45 Z"), "evenodd");
-    return x.getImageData(0, 0, 92, 112);
+  // Los colores de los botones de Comunidad (cm-multi-fondo): 12 s por vuelta, con la flecha en blanco u oscuro según el fondo
+  const PALETA = [[220, 36, 54], [255, 106, 31], [255, 191, 18], [180, 236, 58], [34, 207, 200], [37, 96, 245]], FASES = PALETA.length, VUELTA = 12000;
+  const momento = fase => ((quieto ? 0 : performance.now() / VUELTA) + fase / FASES) % 1;
+  function color(fase) {
+    const x = momento(fase) * FASES, i = Math.floor(x), a = PALETA[i], b = PALETA[(i + 1) % FASES];
+    return `rgb(${a.map((n, k) => Math.round(n + (b[k] - n) * (x - i))).join()})`;
   }
-  const geo = l => ({ type: "FeatureCollection", features: l.map((n, i) => ({ type: "Feature", id: i, properties: { id: n.id, tipo: n.tipo, nombre: n.nombre }, geometry: { type: "Point", coordinates: [n.lng, n.lat] } })) });
+  // Pin con las flechas de Vectyo: uno por fase, que se vuelve a pintar solo
+  const GOTA = new Path2D(), FLECHAS = new Path2D("M0 0 L40 0 L77 45 L40 90 L0 90 L37 45 Z M51.5 45 L22.72 80 L33.72 80 L62.5 45 L33.72 10 L22.72 10 Z M52 0 L76 0 L113 45 L76 90 L52 90 L89 45 Z");
+  GOTA.arc(46, 44, 38, Math.PI * .82, Math.PI * .18); GOTA.quadraticCurveTo(68, 84, 46, 108); GOTA.quadraticCurveTo(24, 84, 46 + 38 * Math.cos(Math.PI * .82), 44 + 38 * Math.sin(Math.PI * .82));
+  // Imagen que se vuelve a pintar sola. Cambiar colores por estilo obligaba al mapa a recalcular todos los puntos.
+  let pulso = 0;
+  function viva(w, h, fase, dibujar) {
+    const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d", { willReadFrequently: true });
+    let visto = -1;
+    return { width: w, height: h, data: new Uint8Array(w * h * 4), render() {
+      if (visto === pulso) return false; visto = pulso;
+      x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, w, h); dibujar(x, color(fase), momento(fase));
+      this.data = x.getImageData(0, 0, w, h).data; return true;
+    } };
+  }
+  const pin = fase => viva(92, 112, fase, (x, tono, m) => {
+    x.fillStyle = tono; x.fill(GOTA); x.lineWidth = 4; x.strokeStyle = "#fff"; x.stroke(GOTA);
+    x.translate(24, 26); x.scale(.4, .4); x.fillStyle = m > .08 && m < .75 ? "#10131c" : "#fff"; x.fill(FLECHAS, "evenodd");
+  });
+  const redondel = fase => viva(48, 48, fase, (x, tono) => {
+    x.fillStyle = tono; x.globalAlpha = .24; x.beginPath(); x.arc(24, 24, 23, 0, 7); x.fill();
+    x.globalAlpha = 1; x.beginPath(); x.arc(24, 24, 11, 0, 7); x.fill();
+  });
+
+  const geo = l => ({ type: "FeatureCollection", features: l.map((n, i) => ({ type: "Feature", id: i, properties: { nombre: n.nombre, fase: i % FASES }, geometry: { type: "Point", coordinates: [n.lng, n.lat] } })) });
 
   let mapa, ml, todos = [], suman = [], tam = [], textos = [], listo = false, meta = 0, va = 0, explorando = false, ultimo = -1, popup = null;
   // Cada punto guarda su tamaño (0 a 1, con un "pop" en el medio) y solo se toca mientras aparece o desaparece
@@ -117,7 +138,6 @@
   function pintar(p) {
     let cual = 0; textos.forEach((t, i) => { if (i && p >= (+t.dataset.en + +textos[i - 1].dataset.en) / 2) cual = i; });
     textos.forEach((t, i) => t.classList.toggle("va", i === cual && !explorando));
-    viaje.classList.toggle("hay-suman", p > .285);
     if (listo) { mapa.jumpTo({ ...camara(p), padding: movil ? { bottom: innerHeight * .34, top: 0, left: 0, right: 0 } : { left: innerWidth * .42, top: 0, bottom: 0, right: 0 } }); aparecer(p); }
   }
   function cuadro() {
@@ -160,7 +180,7 @@
     const wa = /^\+?\d{8,15}$/.test(f.whatsapp || ""), ig = /^[\w.]{1,30}$/.test(f.instagram || ""), quien = f.responsable && el("img", { alt: "", hidden: true, width: 28, height: 28 });
     caja.replaceChildren(...[
       img && el("img", { className: "punto__foto", src: img, alt: "", onerror: e => e.target.remove() }), logo && el("img", { className: "punto__logo", src: logo, alt: "", onerror: e => e.target.remove() }),
-      el("span", { className: "punto__tipo es-" + f.tipo, textContent: T[f.tipo] }), el("strong", { textContent: f.nombre }),
+      el("span", { className: "punto__tipo", textContent: T[f.tipo] }), el("strong", { textContent: f.nombre }),
       el("p", { textContent: [f.rubro, f.ciudad].filter(Boolean).join(" · ") }),
       f.tipo === "hecho" && f.usa_software && el("p", { textContent: T.software }),
       f.servicios?.length && el("p", { textContent: f.servicios.map(s => T[s]).filter(Boolean).join(", ") }),
@@ -180,8 +200,7 @@
   const iniciar = Promise.all([PUNTOS, fetch("https://tiles.openfreemap.org/styles/dark").then(r => r.json()), cargar(LIB + "js"), cargar(LIB + "css", true)]);
   PUNTOS.then(l => {
     const zonas = paradas(l); RUTA = ruta(zonas); todos = l; suman = ordenar(l.filter(n => n.tipo !== "hecho"), zonas); tam = suman.map(() => 0);
-    // La leyenda y los textos hablan solo de lo que hay
-    for (const t of ["hecho", "negocio", "software"]) if (!l.some(n => n.tipo === t)) viaje.querySelector(`.leyenda .es-${t}`)?.remove();
+    // Los textos hablan solo de lo que hay
     if (!suman.length) viaje.querySelectorAll("[data-si=suman]").forEach(x => x.remove());
     if (l.length === suman.length) viaje.querySelectorAll("[data-si=hechos]").forEach(x => x.remove());
     textos = [...viaje.querySelectorAll("article[data-en]")]; ultimo = -1;
@@ -198,20 +217,19 @@
     MANOS.forEach(m => mapa[m].disable()); mapa.getCanvas().tabIndex = -1;
     mapa.addControl(new ml.AttributionControl({ compact: true }), "bottom-right");
     mapa.once("style.load", () => {
-      const COLOR = ["match", ["get", "tipo"], "software", USA, SUMA];
-      mapa.addImage("pin-hecho", pin(HECHO, "#03201f"), { pixelRatio: 2 }); mapa.addImage("pin-negocio", pin(SUMA, "#fff"), { pixelRatio: 2 }); mapa.addImage("pin-software", pin(USA, "#fff"), { pixelRatio: 2 });
+      for (let f = 0; f < FASES; f++) { mapa.addImage("pin-" + f, pin(f), { pixelRatio: 2 }); mapa.addImage("punto-" + f, redondel(f), { pixelRatio: 2 }); }
       const hechos = todos.filter(n => n.tipo === "hecho"), LETRA = { "text-font": ["Noto Sans Bold"], "text-size": 14, "text-offset": [0, .5], "text-anchor": "top", "text-optional": true }, TINTA = { "text-color": "#fff", "text-halo-color": "#050608", "text-halo-width": 1.6 };
       mapa.addSource("hechos", { type: "geojson", data: geo(hechos) }); mapa.addSource("suman", { type: "geojson", data: geo(suman) });
-      mapa.addLayer({ id: "suma-halo", type: "circle", source: "suman", paint: { "circle-color": COLOR, "circle-opacity": .24, "circle-blur": .5, "circle-radius": radio([2, 9], [4, 15], [6, 16], [11, 16], [12.4, 24]) } });
-      mapa.addLayer({ id: "suma", type: "circle", source: "suman", paint: { "circle-color": COLOR, "circle-radius": radio([2, 4], [4, 6], [6, 6.5], [11, 7], [12.4, 5]) } });
-      mapa.addLayer({ id: "hecho", type: "symbol", source: "hechos", layout: { "icon-image": "pin-hecho", "icon-anchor": "bottom", "icon-allow-overlap": true, "icon-size": ["interpolate", ["linear"], ["zoom"], 1, .42, 6, .8, 12, 1], "text-field": ["step", ["zoom"], "", 5.6 + z, ["get", "nombre"]], ...LETRA }, paint: TINTA });
-      mapa.addLayer({ id: "suma-pin", type: "symbol", source: "suman", minzoom: 11.2, layout: { "icon-image": ["concat", "pin-", ["get", "tipo"]], "icon-anchor": "bottom", "icon-allow-overlap": true, "icon-size": .84, "text-field": ["get", "nombre"], ...LETRA }, paint: { "icon-opacity": ["min", 1, TAM], "text-opacity": ["min", 1, TAM], ...TINTA } });
+      mapa.addLayer({ id: "suma", type: "symbol", source: "suman", maxzoom: 11.8, layout: { "icon-image": ["concat", "punto-", ["get", "fase"]], "icon-allow-overlap": true, "icon-ignore-placement": true, "icon-size": ["interpolate", ["linear"], ["zoom"], 2, .7, 4, 1.1, 11, 1.3] }, paint: { "icon-opacity": ["min", 1, TAM] } });
+      mapa.addLayer({ id: "hecho", type: "symbol", source: "hechos", layout: { "icon-image": ["concat", "pin-", ["get", "fase"]], "icon-anchor": "bottom", "icon-allow-overlap": true, "icon-size": ["interpolate", ["linear"], ["zoom"], 1, .42, 6, .8, 12, 1], "text-field": ["step", ["zoom"], "", 5.6 + z, ["get", "nombre"]], ...LETRA }, paint: TINTA });
+      mapa.addLayer({ id: "suma-pin", type: "symbol", source: "suman", minzoom: 11.2, layout: { "icon-image": ["concat", "pin-", ["get", "fase"]], "icon-anchor": "bottom", "icon-allow-overlap": true, "icon-size": .84, "text-field": ["get", "nombre"], ...LETRA }, paint: { "icon-opacity": ["min", 1, TAM], "text-opacity": ["min", 1, TAM], ...TINTA } });
       const CAPAS = ["hecho", "suma-pin", "suma"], cerca = e => mapa.queryRenderedFeatures([[e.point.x - 5, e.point.y - 5], [e.point.x + 5, e.point.y + 5]], { layers: CAPAS }).find(f => f.source === "hechos" || tam[f.id] > 0);
       mapa.on("click", e => { const f = cerca(e); if (f) ficha((f.source === "hechos" ? hechos : suman)[f.id]); });
       mapa.on("mousemove", e => mapa.getCanvas().style.cursor = cerca(e) ? "pointer" : explorando ? "grab" : "");
       const plegar = () => viaje.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show");
       plegar(); mapa.once("load", plegar); mapa.once("idle", plegar);
       listo = true; ultimo = -1; viaje.classList.add("listo");
+      if (!quieto) setInterval(() => { const r = viaje.getBoundingClientRect(); if (!document.hidden && r.top < innerHeight && r.bottom > 0) { pulso++; mapa.triggerRepaint(); } }, 100);   // diez veces por segundo alcanza; si no se ve, descansa
     });
   }).catch(() => viaje.classList.add("sin-mapa"));
 })();

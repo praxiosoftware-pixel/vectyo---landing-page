@@ -5,11 +5,6 @@
 .viaje.listo #mapa { opacity: 1; }
 .viaje canvas:focus { outline: none; }
 .viaje__velo { position: absolute; inset: 0; pointer-events: none; transition: opacity .4s; background: linear-gradient(90deg, rgb(5 6 8 / .86), rgb(5 6 8 / .5) 32%, transparent 58%), linear-gradient(rgb(5 6 8 / .7), transparent 18%); }
-.viaje .leyenda { position: absolute; right: calc(var(--g) + 62px); bottom: 26px; display: flex; gap: 26px; margin: 0; padding: 0; list-style: none; font-size: 16px; font-weight: 600; text-shadow: 0 1px 8px #000; pointer-events: none; }
-.viaje .leyenda li { transition: opacity .4s; }
-.viaje .leyenda li::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 9px; background: var(--c); }
-.viaje .es-hecho { --c: #22cfc8; } .viaje .es-negocio { --c: #ff3b30; } .viaje .es-software { --c: #2f86f6; }
-.viaje .leyenda li:not(.es-hecho) { opacity: 0; } .viaje.hay-suman .leyenda li, .explorando .viaje .leyenda li { opacity: 1; }
 .viaje article { position: absolute; z-index: 2; left: var(--g); top: 50%; width: min(38vw, 600px); translate: 0 calc(-50% + 26px); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .4s, translate .5s cubic-bezier(.2, .8, .2, 1), visibility .4s; }
 .viaje article.va { opacity: 1; visibility: visible; translate: 0 -50%; }
 .viaje article.va :is(a, button) { pointer-events: auto; }
@@ -44,22 +39,19 @@
 .punto__foto { display: block; width: calc(100% + 36px); max-width: none; margin: -16px -18px 14px; aspect-ratio: 16 / 10; object-fit: cover; }
 .punto__logo { display: block; width: 64px; height: 64px; margin-bottom: 10px; object-fit: contain; border-radius: 6px; }
 .punto__tipo { display: block; padding-right: 26px; margin-bottom: 4px; font-size: 14px; font-weight: 600; }
-.punto__tipo::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 7px; border-radius: 50%; background: var(--c); }
 .punto.con-marca { margin: -16px -18px; padding: 16px 18px; border-top: 10px solid var(--marca); }
 .punto__historia { white-space: pre-line; }
 .punto__links { display: flex; flex-wrap: wrap; gap: 0 18px; } .punto__links:empty { display: none; }
 .punto__links a { display: inline-flex; align-items: center; min-height: 44px; color: #0b0c0f; font-weight: 700; text-underline-offset: 4px; }
 .punto__quien { display: flex; align-items: center; gap: 8px; } .punto__quien img { border-radius: 50%; object-fit: cover; } .punto__quien img[hidden] { display: none; }
-.viaje .maplibregl-ctrl-bottom-right { right: calc(var(--g) + 52px); bottom: 54px; }
+.viaje .maplibregl-ctrl-bottom-right { right: calc(var(--g) + 52px); bottom: 20px; }
 
 @media (max-width: 760px) {
   .viaje__velo { background: linear-gradient(0deg, #050608 6%, rgb(5 6 8 / .86) 34%, transparent 60%), linear-gradient(rgb(5 6 8 / .9) 8%, transparent 20%); }
   .viaje article { right: var(--g); width: auto; top: auto; bottom: 34px; translate: 0 26px; } .viaje article.va { translate: 0 0; }
   .viaje :is(h1, h2) { font-size: clamp(42px, 12.4vw, 60px); } .viaje article p { margin-top: 14px; } .viaje article:not(:has(.viaje__acciones)) p { padding-right: 72px; }
   .viaje__acciones { margin-top: 20px; } .viaje__acciones .boton { flex: 1 1 100%; }
-  .viaje .leyenda { top: 88px; bottom: auto; left: var(--g); right: var(--g); flex-wrap: wrap; gap: 4px 18px; font-size: 15px; }
-  .explorando .viaje .leyenda { top: auto; bottom: 20px; }
-  .viaje .maplibregl-ctrl-bottom-right { right: calc(var(--g) - 10px); bottom: auto; top: 124px; } .explorando .viaje .maplibregl-ctrl-bottom-right { top: auto; bottom: 44px; }
+  .viaje .maplibregl-ctrl-bottom-right { right: calc(var(--g) - 10px); bottom: auto; top: 88px; } .explorando .viaje .maplibregl-ctrl-bottom-right { top: auto; bottom: 14px; }
   .viaje__barra { flex-wrap: wrap; gap: 8px; } .viaje .volver { min-height: 48px; }
 }
 @media (prefers-reduced-motion: reduce) { .viaje * { transition: none !important; } }
