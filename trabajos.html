@@ -38,8 +38,8 @@
 <link rel="stylesheet" href="assets/styles.css?v=2e865254">
 <script src="assets/main.js?v=08e34fc5" defer></script>
 <script src="/_vercel/insights/script.js" defer></script>
-<link rel="stylesheet" href="assets/globo.css?v=b3a9e684">
-<script src="assets/globo.js?v=7877e7ab" defer></script>
+<link rel="stylesheet" href="assets/globo.css?v=b19cc842">
+<script src="assets/globo.js?v=c925e1c9" defer></script>
 <link rel="stylesheet" href="assets/identidad.css?v=3354d417">
 </head>
 <body>
@@ -68,17 +68,21 @@
   Cuando haya casos de clientes: sumarlos a TRABAJOS en miniaturas.py con su categoría (webs, ia, redes, marca).
   Regla: solo trabajos reales y, si son de clientes, con su permiso. Los conceptos o demos se marcan como tales en "tipo".
 -->
-<section class="viaje" aria-label="Negocios en el mapa">
+<section class="viaje pocos" aria-label="Negocios en el mapa">
+  <h1 class="sr-only">Cada punto es un negocio</h1>
   <div class="viaje__escena">
-    <div id="mapa"></div><div class="viaje__velo"></div>
-    <article data-en="0"><h1>Cada punto es un negocio</h1><p>Bajá y mirá cómo se llena el mapa.</p></article>
-    <article data-en=".19" data-si="hechos"><h2>Estos ya los hicimos</h2><p>Webs, sistemas y marcas que salieron de Vectyo.</p></article>
-    <article data-en=".38" data-si="suman"><h2>Estos se están sumando</h2><p>Comercios de todos los rubros, cada uno con su lugar en el mapa.</p></article>
-    <article data-en=".67"><h2>Ciudad por ciudad</h2><p>Acercate y encontrá cada negocio en su lugar.</p></article>
-    <article data-en="1"><h2>Falta el tuyo</h2><p>Aparecer es gratis. Nos pasás tus fotos y te ponemos en el mapa.</p>
-      <div class="viaje__acciones"><a class="boton" href="contacto.html" data-wa="Hola Vectyo! Quiero que mi negocio aparezca en el mapa.">Quiero aparecer</a><button class="boton boton--linea explorar" type="button">Explorar el mapa</button></div>
-      <a class="viaje__trabajos" href="#hecho-en-vectyo">Ver nuestros trabajos</a></article>
-    <div class="viaje__barra" hidden><div class="viaje__busca"><input type="search" placeholder="Buscar negocio, rubro o ciudad" aria-label="Buscar negocio, rubro o ciudad" autocomplete="off"><ul aria-live="polite"></ul></div><button class="boton volver" type="button">Volver al recorrido</button></div>
+    <div id="mapa"></div>
+    <div class="viaje__busca"><input type="search" placeholder="Buscar negocio, rubro o ciudad" aria-label="Buscar negocio, rubro o ciudad" autocomplete="off"><ul aria-live="polite"></ul></div>
+  </div>
+</section>
+
+<section class="section section--gris" style="padding-bottom:0">
+  <div class="container">
+    <div class="section-head reveal">
+      <h2>Falta el <span class="hl">tuyo</span></h2>
+      <p class="lead">Aparecer es gratis. Nos pasás tus fotos y te ponemos en el mapa.</p>
+      <p><a class="btn btn--acento" href="contacto.html" data-wa="Hola Vectyo! Quiero que mi negocio aparezca en el mapa.">Quiero aparecer</a></p>
+    </div>
   </div>
 </section>
 

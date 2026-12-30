@@ -1,38 +1,21 @@
 /* Vectyo · el globo de negocios (ver globo.js). Todo cuelga de .viaje para no tocar el resto del sitio. */
-.viaje { --g: clamp(20px, 4.4vw, 72px); --suma: #ff3b30; position: relative; height: 760vh; height: 760svh; background: #050608; color: #fff; }
-.viaje__escena { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; isolation: isolate; }
+.viaje { --g: clamp(20px, 4.4vw, 72px); position: relative; background: #050608; color: #fff; }
+.viaje__escena { position: relative; height: 100vh; height: 100svh; overflow: hidden; isolation: isolate; }
 .viaje #mapa { position: absolute !important; inset: 0; opacity: 0; transition: opacity 1s; }
 .viaje.listo #mapa { opacity: 1; }
-.viaje canvas:focus { outline: none; }
-.viaje__velo { position: absolute; inset: 0; pointer-events: none; transition: opacity .4s; background: linear-gradient(90deg, rgb(5 6 8 / .86), rgb(5 6 8 / .5) 32%, transparent 58%), linear-gradient(rgb(5 6 8 / .7), transparent 18%); }
-.viaje article { position: absolute; z-index: 2; left: var(--g); top: 50%; width: min(38vw, 600px); translate: 0 calc(-50% + 26px); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .4s, translate .5s cubic-bezier(.2, .8, .2, 1), visibility .4s; }
-.viaje article.va { opacity: 1; visibility: visible; translate: 0 -50%; }
-.viaje article.va :is(a, button) { pointer-events: auto; }
-.viaje :is(h1, h2) { margin: 0; max-width: none; color: #fff; font-family: "Inter Tight", system-ui, sans-serif; font-weight: 600; font-size: clamp(44px, 5.7vw, 92px); line-height: .96; letter-spacing: -.045em; text-wrap: balance; }
-.viaje article p { margin: 22px 0 0; max-width: 30ch; font-size: clamp(18px, 1.6vw, 24px); line-height: 1.45; color: #e6e9ee; }
-.viaje__acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 30px; }
-.viaje .boton { display: inline-flex; align-items: center; justify-content: center; min-height: 56px; padding: 0 28px; border: 2px solid var(--suma); border-radius: 6px; background: var(--suma); color: #160201; font: 700 18px "Inter Tight", sans-serif; text-decoration: none; cursor: pointer; }
-.viaje .boton:hover { background: #fff; border-color: #fff; color: #0b0c0f; }
-.viaje .boton--linea { background: rgb(5 6 8 / .5); border-color: #fff; color: #fff; }
-.viaje__trabajos { display: inline-flex; align-items: center; min-height: 44px; margin-top: 12px; color: #fff; font-weight: 600; text-underline-offset: 5px; }
+.viaje canvas:focus { outline: none; } .viaje canvas:focus-visible { outline: 3px solid #fff; outline-offset: -6px; }
+.viaje .sin-mapa { position: absolute; inset: 0; display: grid; place-content: center; margin: 0; padding: 20px; max-width: none; color: #fff; font-size: 18px; text-align: center; }
 .viaje :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
-.viaje__barra { position: absolute; z-index: 5; left: var(--g); right: var(--g); top: 104px; display: flex; align-items: flex-start; gap: 12px; pointer-events: none; }
-.viaje__barra[hidden] { display: none; }
-.viaje__barra > * { pointer-events: auto; }
-.viaje__busca { position: relative; width: min(380px, 100%); }
+.viaje__busca { position: absolute; z-index: 5; left: var(--g); bottom: 24px; width: min(340px, calc(100% - var(--g) * 2 - 70px)); }
+.pocos .viaje__busca:not(:focus-within) { opacity: 0; pointer-events: none; }
 .viaje__busca input { width: 100%; height: 56px; padding: 0 18px; border: 0; border-radius: 6px; background: #fff; color: #0b0c0f; font: 500 17px "Inter Tight", sans-serif; }
 .viaje__busca input::placeholder { color: #5b6068; opacity: 1; }
-.viaje__busca ul { position: absolute; inset: calc(100% + 6px) 0 auto; margin: 0; padding: 0; list-style: none; border-radius: 6px; overflow: hidden; background: #fff; color: #0b0c0f; }
+.viaje__busca ul { position: absolute; inset: auto 0 calc(100% + 6px); margin: 0; padding: 0; list-style: none; border-radius: 6px; overflow: hidden; background: #fff; color: #0b0c0f; }
 .viaje__busca li button { width: 100%; min-height: 52px; padding: 9px 18px; border: 0; background: none; color: inherit; font: 500 16px/1.3 "Inter Tight", sans-serif; text-align: left; cursor: pointer; }
 .viaje__busca li button:is(:hover, :focus-visible) { background: #e7ebf0; outline-offset: -3px; outline-color: #0b0c0f; }
 .viaje__busca small { display: block; font-size: 14px; color: #5b6068; } .viaje__busca .nada { padding: 16px 18px; }
-.viaje .volver { background: #fff; border-color: #fff; color: #0b0c0f; white-space: nowrap; }
-.explorando { overflow: hidden; } .explorando .viaje__velo, .explorando .viaje article { opacity: 0; visibility: hidden; } .explorando .viaje article * { pointer-events: none; }
-.explorando .header, .explorando .wa-float { opacity: 0; visibility: hidden; }
-.explorando .viaje__barra { top: 24px; }
-
-.viaje .maplibregl-popup-content { max-height: min(62vh, 520px); overflow: auto; padding: 16px 18px; border-radius: 6px; background: #fff; color: #0b0c0f; font: 500 16px/1.4 "Inter Tight", sans-serif; }
+.viaje .maplibregl-popup-content { max-height: min(56vh, 520px); overflow: auto; padding: 16px 18px; border-radius: 6px; background: #fff; color: #0b0c0f; font: 500 16px/1.4 "Inter Tight", sans-serif; }
 .viaje .maplibregl-popup-close-button { z-index: 1; width: 40px; height: 40px; border-radius: 0 6px 0 6px; background: #fff; color: #0b0c0f; font-size: 24px; }
 .punto { overflow-wrap: anywhere; } .punto > strong { display: block; padding-right: 26px; font-size: 21px; line-height: 1.15; letter-spacing: -.02em; }
 .viaje .punto p { margin: 6px 0 0; max-width: none; font-size: 15px; line-height: 1.4; color: #33383f; }
@@ -47,11 +30,7 @@
 .viaje .maplibregl-ctrl-bottom-right { right: calc(var(--g) + 52px); bottom: 20px; }
 
 @media (max-width: 760px) {
-  .viaje__velo { background: linear-gradient(0deg, #050608 6%, rgb(5 6 8 / .86) 34%, transparent 60%), linear-gradient(rgb(5 6 8 / .9) 8%, transparent 20%); }
-  .viaje article { right: var(--g); width: auto; top: auto; bottom: 34px; translate: 0 26px; } .viaje article.va { translate: 0 0; }
-  .viaje :is(h1, h2) { font-size: clamp(42px, 12.4vw, 60px); } .viaje article p { margin-top: 14px; } .viaje article:not(:has(.viaje__acciones)) p { padding-right: 72px; }
-  .viaje__acciones { margin-top: 20px; } .viaje__acciones .boton { flex: 1 1 100%; }
-  .viaje .maplibregl-ctrl-bottom-right { right: calc(var(--g) - 10px); bottom: auto; top: 88px; } .explorando .viaje .maplibregl-ctrl-bottom-right { top: auto; bottom: 14px; }
-  .viaje__barra { flex-wrap: wrap; gap: 8px; } .viaje .volver { min-height: 48px; }
+  .viaje__escena { height: 86vh; height: 86svh; }   /* asoma lo que sigue: desde ahí se baja con el dedo */
+  .viaje .maplibregl-ctrl-bottom-right { right: calc(var(--g) - 10px); bottom: auto; top: 88px; }
 }
 @media (prefers-reduced-motion: reduce) { .viaje * { transition: none !important; } }

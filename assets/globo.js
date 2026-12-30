@@ -1,5 +1,6 @@
 /* Vectyo · el globo de negocios (trabajos.html, en/ y pt/). Los puntos se cargan desde el panel: Software → Globo (SQL 35).
-   Los puntos recorren sin parar los seis colores de la marca, como los botones de Comunidad; los que se suman aparecen al bajar.
+   Los puntos recorren sin parar los seis colores de la marca, como los botones de Comunidad.
+   Es un globo para mover con la mano: al acercarse, la cámara se inclina sola. Con el globo entero, la rueda hacia abajo sigue con la página.
    Entra la lista liviana de todos los puntos y la ficha de cada uno se pide recién al tocarlo. */
 (() => {
   const viaje = document.querySelector(".viaje"); if (!viaje) return;
@@ -7,9 +8,9 @@
   const movil = matchMedia("(max-width: 760px)").matches, quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const z = movil ? -.9 : 0;
   const T = {
-    es: { hecho: "Hecho en Vectyo", negocio: "Comercio", software: "Usa el software de Vectyo", ia: "Automatización", webs: "Web", redes: "Redes", marca: "Marca", web: "Ver la web", llegar: "Cómo llegar", por: "Creado por ", cerrar: "Cerrar", nada: "No encontramos ese negocio.", error: "No pudimos cargar su ficha. Probá de nuevo." },
-    en: { hecho: "Made by Vectyo", negocio: "Business", software: "Uses Vectyo software", ia: "Automation", webs: "Website", redes: "Social media", marca: "Brand", web: "Visit website", llegar: "Get directions", por: "Created by ", cerrar: "Close", nada: "We couldn't find that business.", error: "We couldn't load its details. Please try again." },
-    pt: { hecho: "Feito na Vectyo", negocio: "Comércio", software: "Usa o software da Vectyo", ia: "Automação", webs: "Site", redes: "Redes", marca: "Marca", web: "Ver o site", llegar: "Como chegar", por: "Criado por ", cerrar: "Fechar", nada: "Não encontramos esse negócio.", error: "Não conseguimos carregar a ficha. Tente de novo." }
+    es: { hecho: "Hecho en Vectyo", negocio: "Comercio", software: "Usa el software de Vectyo", ia: "Automatización", webs: "Web", redes: "Redes", marca: "Marca", web: "Ver la web", llegar: "Cómo llegar", por: "Creado por ", cerrar: "Cerrar", nada: "No encontramos ese negocio.", error: "No pudimos cargar su ficha. Probá de nuevo.", mapa: "No pudimos cargar el mapa. Recargá la página." },
+    en: { hecho: "Made by Vectyo", negocio: "Business", software: "Uses Vectyo software", ia: "Automation", webs: "Website", redes: "Social media", marca: "Brand", web: "Visit website", llegar: "Get directions", por: "Created by ", cerrar: "Close", nada: "We couldn't find that business.", error: "We couldn't load its details. Please try again.", mapa: "We couldn't load the map. Please reload the page." },
+    pt: { hecho: "Feito na Vectyo", negocio: "Comércio", software: "Usa o software da Vectyo", ia: "Automação", webs: "Site", redes: "Redes", marca: "Marca", web: "Ver o site", llegar: "Como chegar", por: "Criado por ", cerrar: "Fechar", nada: "Não encontramos esse negócio.", error: "Não conseguimos carregar a ficha. Tente de novo.", mapa: "Não conseguimos carregar o mapa. Recarregue a página." }
   }[(raiz.lang || "es").slice(0, 2)];
 
   /* ---------- datos ---------- */
@@ -21,44 +22,29 @@
     .then(l => l.map((c, i) => ({ ...c, id: "m" + i, tipo: "hecho", nombre: c.negocio, completo: true })));
   const PUNTOS = pedir("/rest/v1/rpc/globo", {}).catch(anterior).catch(() => []);
   const plano = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  const km = (a, lng, lat) => Math.hypot((a.lng - lng) * 93, (a.lat - lat) * 111);
-  // Dónde bajar: la zona con más negocios y, a más de 60 km, la segunda. Sale de los puntos, así acompaña a medida que se suman.
-  function paradas(l) {
-    const zona = l => {
-      let mejor = null; const salto = Math.ceil(l.length / 500);
-      for (let i = 0; i < l.length; i += salto) { const v = l.filter(n => km(n, l[i].lng, l[i].lat) < 5); if (!mejor || v.length > mejor.length) mejor = v; }
-      return mejor && [mejor.reduce((t, n) => t + n.lng, 0) / mejor.length, mejor.reduce((t, n) => t + n.lat, 0) / mejor.length];
-    };
-    const a = zona(l) || [-68.845, -32.89]; return [a, zona(l.filter(n => km(n, ...a) > 60)) || a];
-  }
-  // Cada uno aparece cuando la cámara pasa por su zona; al final, el resto
-  function ordenar(l, [a, b]) {
-    const tandas = [[], [], []];
-    l.forEach(n => { const x = km(n, ...a), y = km(n, ...b); n.d = Math.min(x, y); tandas[x < 60 ? 0 : y < 60 ? 1 : 2].push(n); });
-    [[.3, .46], [.585, .72], [.77, .95]].forEach(([a, b], i) => tandas[i].sort((x, y) => x.d - y.d).forEach((n, k, t) => n.orden = a + (b - a) * k / t.length));
-    return l;
-  }
 
-  // Recorrido de la cámara: [momento, lng, lat, zoom, inclinación, giro]
-  function ruta([a, b]) {
-    const d = km({ lng: a[0], lat: a[1] }, ...b), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], lejos = Math.max(3.2, Math.min(7, 7 - Math.log2(Math.max(d, 230) / 230)));
-    return [[0, -62, -22, 2.85 + z, 0, 0], [.05, -62, -22, 2.85 + z, 0, 0],
-      [.17, ...m, lejos - .7 + z, 0, 0], [.22, ...m, lejos - .6 + z, 0, 0],
-      [.31, ...a, 12.2 + z, 52, -18], [.47, a[0] + .003, a[1] + .003, 12.8 + z, 58, 14],
-      [.535, ...m, lejos + z, 10, 0],
-      [.61, ...b, 12.4 + z, 52, 20], [.73, b[0] + .002, b[1] + .003, 13 + z, 58, -12],
-      [.83, -64, -36.5, 4.25 + z, 0, 0], [1, -64, -36.5, 4.15 + z, 0, 0]];
+  /* ---------- cámara ---------- */
+  // Zoom con el que el globo entra entero. En un globo el mismo zoom se ve más grande lejos del ecuador: "alto" lo compensa.
+  const caja = $(".viaje__escena"), alto = lat => Math.log2(Math.cos(Math.min(80, Math.abs(lat)) * Math.PI / 180));
+  let entero = 0;
+  const medir = () => entero = Math.log2(Math.min(caja.clientWidth * (movil ? 1.08 : 1.1), (caja.clientHeight - 90) * 1.16) * Math.PI / 512);
+  // De frente con el globo entero; se va recostando hasta ver las calles en perspectiva
+  const inclinar = zoom => { const x = Math.min(1, Math.max(0, (zoom - entero - .4) / 10.5)); return 60 * x * x * (3 - 2 * x); };
+  // Al inclinarse, lo que está bajo el cursor (o entre los dedos) se correría: "ancla" lo deja clavado en su lugar
+  let ancla = null;
+  function anclar(x, y) {
+    const r = mapa.getCanvas().getBoundingClientRect(), p = new ml.Point(x - r.left, y - r.top), lugar = mapa.unproject(p);
+    const pin = viaje.classList.contains("listo") && mapa.queryRenderedFeatures(p, { layers: ["hecho", "suma-pin", "suma"] })[0];
+    if (pin) { const suyo = ml.LngLat.convert(pin.geometry.coordinates); ancla = { p: mapa.project(suyo), lugar: suyo }; return; }   // apuntando a un negocio, se va derecho a él
+    ancla = mapa.project(lugar).dist(p) < 3 ? { p, lugar } : null;   // fuera del globo no hay de dónde agarrarse
   }
-  let RUTA = ruta([[-68.845, -32.89], [-66.336, -33.3]]);
-  const suave = t => t * t * (3 - 2 * t);
-  function camara(p) {
-    let i = 1; while (i < RUTA.length - 1 && p > RUTA[i][0]) i++;
-    const a = RUTA[i - 1], b = RUTA[i], f = suave(Math.min(1, Math.max(0, (p - a[0]) / (b[0] - a[0]))));
-    const zoom = a[3] + (b[3] - a[3]) * f, dz = b[3] - a[3];
-    // El centro se mueve al ritmo del zoom: el destino queda siempre a la vista
-    const c = Math.abs(dz) > .8 ? (1 - 2 ** (a[3] - zoom)) / (1 - 2 ** -dz) : f;
-    const m = (n, k) => a[n] + (b[n] - a[n]) * k;
-    return { center: [m(1, c), m(2, c)], zoom, pitch: m(4, f), bearing: m(5, f) };
+  function camara(t) {
+    let zoom = Math.max(t.zoom, entero + alto(t.center.lat)), center = t.center;
+    if (ancla) {
+      const antes = center.lat; t.setZoom(zoom); t.setPitch(inclinar(zoom)); t.setLocationAtPoint(ancla.lugar, ancla.p);
+      if (Math.abs(t.center.lat) < 78) { center = t.center; zoom = Math.max(zoom + (alto(center.lat) - alto(antes)) * Math.min(1, Math.max(0, (7 - zoom) / 2)), entero + alto(center.lat)); }
+    }
+    return { center, zoom, pitch: inclinar(zoom) };
   }
 
   function estilo(base) {
@@ -124,40 +110,13 @@
 
   const geo = l => ({ type: "FeatureCollection", features: l.map((n, i) => ({ type: "Feature", id: i, properties: { nombre: n.nombre, fase: i % FASES }, geometry: { type: "Point", coordinates: [n.lng, n.lat] } })) });
 
-  let mapa, ml, todos = [], suman = [], tam = [], textos = [], listo = false, meta = 0, va = 0, explorando = false, ultimo = -1, popup = null;
-  // Cada punto guarda su tamaño (0 a 1, con un "pop" en el medio) y solo se toca mientras aparece o desaparece
-  const TAM = ["coalesce", ["feature-state", "t"], 0];
-  const radio = (...pares) => ["interpolate", ["linear"], ["zoom"], ...pares.flatMap(([zz, r]) => [zz, ["*", r, TAM]])];
-  function aparecer(p) {
-    suman.forEach((n, id) => {
-      const d = p - n.orden, k = d <= 0 ? 0 : d < .006 ? d / .006 * 1.7 : d < .014 ? 1.7 - (d - .006) / .008 * .7 : 1;
-      if (k !== tam[id]) { tam[id] = k; mapa.setFeatureState({ source: "suman", id }, { t: k }); }
-    });
-  }
-  function medir() { const h = viaje.offsetHeight - innerHeight; meta = Math.min(1, Math.max(0, (scrollY - viaje.offsetTop) / h)); if (quieto) va = meta; }
-  function pintar(p) {
-    let cual = 0; textos.forEach((t, i) => { if (i && p >= (+t.dataset.en + +textos[i - 1].dataset.en) / 2) cual = i; });
-    textos.forEach((t, i) => t.classList.toggle("va", i === cual && !explorando));
-    if (listo) { mapa.jumpTo({ ...camara(p), padding: movil ? { bottom: innerHeight * .34, top: 0, left: 0, right: 0 } : { left: innerWidth * .42, top: 0, bottom: 0, right: 0 } }); aparecer(p); }
-  }
-  function cuadro() {
-    if (!explorando) { va += (meta - va) * .11; if (Math.abs(meta - va) < .00005) va = meta; if (va !== ultimo) { ultimo = va; pintar(va); } }
-    requestAnimationFrame(cuadro);
-  }
-
-  /* ---------- explorar a mano: se sueltan los controles del mapa y se frena la página ---------- */
-  const MANOS = ["scrollZoom", "dragPan", "dragRotate", "touchZoomRotate", "doubleClickZoom", "keyboard"], barra = $(".viaje__barra"), busca = $(".viaje__busca input"), res = $(".viaje__busca ul");
-  function explorar(si) {
-    if (!listo) return;
-    explorando = si; raiz.classList.toggle("explorando", si); barra.hidden = !si; ultimo = -1;
-    MANOS.forEach(m => mapa[m][si ? "enable" : "disable"]());
-    if (si) { suman.forEach((n, id) => { tam[id] = 1; mapa.setFeatureState({ source: "suman", id }, { t: 1 }); }); mapa.easeTo({ padding: { top: 0, left: 0, right: 0, bottom: 0 }, duration: quieto ? 0 : 700 }); busca.focus({ preventScroll: true }); }
-    else { popup?.remove(); busca.value = ""; res.replaceChildren(); $(".explorar").focus({ preventScroll: true }); }
-  }
+  let mapa, ml, todos = [], popup = null;
+  /* ---------- buscador ---------- */
+  const busca = $(".viaje__busca input"), res = $(".viaje__busca ul");
   busca.addEventListener("input", () => {
     const q = plano(busca.value.trim());
     const l = q ? todos.filter(n => plano([n.nombre, n.rubro, n.ciudad].join(" ")).includes(q)).slice(0, 6) : [];
-    res.replaceChildren(...l.map(n => el("li", {}, el("button", { type: "button", onclick: () => { res.replaceChildren(); busca.value = n.nombre; mapa.once("moveend", () => ficha(n)); mapa.flyTo({ center: [n.lng, n.lat], zoom: 14, pitch: movil ? 0 : 45, duration: quieto ? 0 : 1800 }); } },
+    res.replaceChildren(...l.map(n => el("li", {}, el("button", { type: "button", onclick: () => { res.replaceChildren(); busca.value = n.nombre; popup?.remove(); mapa.stop(); ancla = null; mapa.once("moveend", () => ficha(n)); mapa.flyTo({ center: [n.lng, n.lat], zoom: 14, duration: quieto ? 0 : 2400 }); } },
       el("b", { textContent: n.nombre }), el("small", { textContent: [n.rubro, n.ciudad].filter(Boolean).join(" · ") })))), ...(q && !l.length ? [el("li", { className: "nada", textContent: T.nada })] : []));
   });
 
@@ -171,7 +130,7 @@
   async function ficha(n) {
     popup?.remove();
     const caja = el("div", { className: "punto" }, el("strong", { textContent: n.nombre }));
-    const mio = popup = new ml.Popup({ offset: 16, maxWidth: "320px", focusAfterOpen: explorando, locale: { "Popup.Close": T.cerrar } }).setLngLat([n.lng, n.lat]).setDOMContent(caja).addTo(mapa);
+    const mio = popup = new ml.Popup({ offset: 16, maxWidth: "320px", locale: { "Popup.Close": T.cerrar } }).setLngLat([n.lng, n.lat]).setDOMContent(caja).addTo(mapa);
     let f = n;
     if (!n.completo) try { f = await pedir("/rest/v1/rpc/globo_ficha", { p_id: n.id }); if (!f) throw 0; Object.assign(n, f, { completo: true }); } catch { caja.append(el("p", { textContent: T.error })); return; }
     if (mio !== popup) return;
@@ -190,7 +149,7 @@
       quien && el("p", { className: "punto__quien" }, quien, T.por + f.responsable)].filter(Boolean));
     if (quien && f.responsable_foto) foto(quien, f.responsable_foto);
     // Con la foto y la historia la ficha crece: el mapa se corre para que entre entera
-    if (explorando) setTimeout(() => { if (mio !== popup) return; const r = caja.getBoundingClientRect(), a = r.top - 150; if (a < 0) mapa.panBy([0, a], { duration: quieto ? 0 : 350 }); }, 350);
+    setTimeout(() => { if (mio !== popup) return; const r = caja.getBoundingClientRect(), a = r.top - $(".viaje__escena").getBoundingClientRect().top - 110; if (a < 0) mapa.panBy([0, a], { duration: quieto ? 0 : 350 }); }, 350);
   }
 
   function cargar(url, css) {
@@ -198,38 +157,49 @@
   }
   const LIB = "https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.";
   const iniciar = Promise.all([PUNTOS, fetch("https://tiles.openfreemap.org/styles/dark").then(r => r.json()), cargar(LIB + "js"), cargar(LIB + "css", true)]);
-  PUNTOS.then(l => {
-    const zonas = paradas(l); RUTA = ruta(zonas); todos = l; suman = ordenar(l.filter(n => n.tipo !== "hecho"), zonas); tam = suman.map(() => 0);
-    // Los textos hablan solo de lo que hay
-    if (!suman.length) viaje.querySelectorAll("[data-si=suman]").forEach(x => x.remove());
-    if (l.length === suman.length) viaje.querySelectorAll("[data-si=hechos]").forEach(x => x.remove());
-    textos = [...viaje.querySelectorAll("article[data-en]")]; ultimo = -1;
-  });
-  textos = [...viaje.querySelectorAll("article[data-en]")];
-  addEventListener("scroll", medir, { passive: true }); addEventListener("resize", () => { medir(); ultimo = -1; });
-  medir(); va = meta; cuadro();
-  $(".explorar").addEventListener("click", () => explorar(true)); $(".volver").addEventListener("click", () => explorar(false));
-  addEventListener("keydown", e => e.key === "Escape" && explorando && explorar(false));
+  PUNTOS.then(l => { todos = l; viaje.classList.toggle("pocos", l.length < 30); });   // con pocos puntos el buscador solo aparece al llegar con el teclado
+
+  // Rueda: acerca y aleja. Si el globo ya está entero (o la página está a mitad de camino), baja la página.
+  let ultima = 0, pasa = true;
+  viaje.addEventListener("wheel", e => {
+    if (!mapa || e.ctrlKey || e.target.closest(".maplibregl-popup-content, .viaje__busca")) return;
+    if (e.timeStamp - ultima > 220) pasa = Math.abs(viaje.getBoundingClientRect().top) > 4 || (e.deltaY > 0 && mapa.getZoom() - alto(mapa.getCenter().lat) < entero + .03);
+    else if (e.deltaY < 0 && Math.abs(viaje.getBoundingClientRect().top) <= 4) pasa = false;
+    ultima = e.timeStamp; if (pasa) { e.stopPropagation(); return; }
+    e.preventDefault(); if (!ancla) anclar(e.clientX, e.clientY);
+  }, { capture: true, passive: false });
+  const dedos = e => {
+    if (!mapa) return; if (e.touches.length !== 2) { ancla = null; return; }
+    const [a, b] = e.touches, x = (a.clientX + b.clientX) / 2, y = (a.clientY + b.clientY) / 2, r = mapa.getCanvas().getBoundingClientRect();
+    if (e.type === "touchstart") anclar(x, y); else if (ancla) ancla.p = new ml.Point(x - r.left, y - r.top);
+  };
+  for (const t of ["touchstart", "touchmove", "touchend", "touchcancel"]) $("#mapa").addEventListener(t, dedos, { capture: true, passive: true });
+  $("#mapa").addEventListener("mousedown", () => ancla = null, true);
+  $("#mapa").addEventListener("dblclick", e => mapa && anclar(e.clientX, e.clientY), true);
+
 
   iniciar.then(([, base]) => {
     ml = window.maplibregl;
-    mapa = new ml.Map({ container: $("#mapa"), style: estilo(base), ...camara(va), maxPitch: 75, maxZoom: 18, attributionControl: false, fadeDuration: 150 });
-    MANOS.forEach(m => mapa[m].disable()); mapa.getCanvas().tabIndex = -1;
+    mapa = new ml.Map({ container: $("#mapa"), style: estilo(base), center: [-62, -22], zoom: medir() + alto(-22), minZoom: -2, maxPitch: 75, maxZoom: 18, transformCameraUpdate: camara, attributionControl: false, fadeDuration: 150 });
+    mapa.getCanvas().setAttribute("aria-label", viaje.getAttribute("aria-label"));
+    mapa.on("move", () => mapa._requestedCameraState?.apply(mapa.transform, true));   // el gesto sigue desde lo que se ve (MapLibre 5.24, versión fija)
+    mapa.on("moveend", () => ancla = null);
+    mapa.on("resize", () => { const e = mapa.getZoom() - alto(mapa.getCenter().lat) < entero + .03; medir(); if (e) mapa.jumpTo({ zoom: entero + alto(mapa.getCenter().lat) }); });
     mapa.addControl(new ml.AttributionControl({ compact: true }), "bottom-right");
     mapa.once("style.load", () => {
       for (let f = 0; f < FASES; f++) { mapa.addImage("pin-" + f, pin(f), { pixelRatio: 2 }); mapa.addImage("punto-" + f, redondel(f), { pixelRatio: 2 }); }
-      const hechos = todos.filter(n => n.tipo === "hecho"), LETRA = { "text-font": ["Noto Sans Bold"], "text-size": 14, "text-offset": [0, .5], "text-anchor": "top", "text-optional": true }, TINTA = { "text-color": "#fff", "text-halo-color": "#050608", "text-halo-width": 1.6 };
+      const hechos = todos.filter(n => n.tipo === "hecho"), suman = todos.filter(n => n.tipo !== "hecho"), LETRA = { "text-font": ["Noto Sans Bold"], "text-size": 14, "text-offset": [0, .5], "text-anchor": "top", "text-optional": true }, TINTA = { "text-color": "#fff", "text-halo-color": "#050608", "text-halo-width": 1.6 };
       mapa.addSource("hechos", { type: "geojson", data: geo(hechos) }); mapa.addSource("suman", { type: "geojson", data: geo(suman) });
-      mapa.addLayer({ id: "suma", type: "symbol", source: "suman", maxzoom: 11.8, layout: { "icon-image": ["concat", "punto-", ["get", "fase"]], "icon-allow-overlap": true, "icon-ignore-placement": true, "icon-size": ["interpolate", ["linear"], ["zoom"], 2, .7, 4, 1.1, 11, 1.3] }, paint: { "icon-opacity": ["min", 1, TAM] } });
+      mapa.addLayer({ id: "suma", type: "symbol", source: "suman", maxzoom: 11.8, layout: { "icon-image": ["concat", "punto-", ["get", "fase"]], "icon-allow-overlap": true, "icon-ignore-placement": true, "icon-size": ["interpolate", ["linear"], ["zoom"], 2, .7, 4, 1.1, 11, 1.3] } });
       mapa.addLayer({ id: "hecho", type: "symbol", source: "hechos", layout: { "icon-image": ["concat", "pin-", ["get", "fase"]], "icon-anchor": "bottom", "icon-allow-overlap": true, "icon-size": ["interpolate", ["linear"], ["zoom"], 1, .42, 6, .8, 12, 1], "text-field": ["step", ["zoom"], "", 5.6 + z, ["get", "nombre"]], ...LETRA }, paint: TINTA });
-      mapa.addLayer({ id: "suma-pin", type: "symbol", source: "suman", minzoom: 11.2, layout: { "icon-image": ["concat", "pin-", ["get", "fase"]], "icon-anchor": "bottom", "icon-allow-overlap": true, "icon-size": .84, "text-field": ["get", "nombre"], ...LETRA }, paint: { "icon-opacity": ["min", 1, TAM], "text-opacity": ["min", 1, TAM], ...TINTA } });
-      const CAPAS = ["hecho", "suma-pin", "suma"], cerca = e => mapa.queryRenderedFeatures([[e.point.x - 5, e.point.y - 5], [e.point.x + 5, e.point.y + 5]], { layers: CAPAS }).find(f => f.source === "hechos" || tam[f.id] > 0);
+      mapa.addLayer({ id: "suma-pin", type: "symbol", source: "suman", minzoom: 11.2, layout: { "icon-image": ["concat", "pin-", ["get", "fase"]], "icon-anchor": "bottom", "icon-allow-overlap": true, "icon-size": .84, "text-field": ["get", "nombre"], ...LETRA }, paint: TINTA });
+      const CAPAS = ["hecho", "suma-pin", "suma"], cerca = e => mapa.queryRenderedFeatures([[e.point.x - 5, e.point.y - 5], [e.point.x + 5, e.point.y + 5]], { layers: CAPAS })[0];
       mapa.on("click", e => { const f = cerca(e); if (f) ficha((f.source === "hechos" ? hechos : suman)[f.id]); });
-      mapa.on("mousemove", e => mapa.getCanvas().style.cursor = cerca(e) ? "pointer" : explorando ? "grab" : "");
+      mapa.on("mousemove", e => mapa.getCanvas().style.cursor = cerca(e) ? "pointer" : "");
       const plegar = () => viaje.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show");
       plegar(); mapa.once("load", plegar); mapa.once("idle", plegar);
-      listo = true; ultimo = -1; viaje.classList.add("listo");
+      viaje.classList.add("listo");
       if (!quieto) setInterval(() => { const r = viaje.getBoundingClientRect(); if (!document.hidden && r.top < innerHeight && r.bottom > 0) { pulso++; mapa.triggerRepaint(); } }, 100);   // diez veces por segundo alcanza; si no se ve, descansa
     });
-  }).catch(() => viaje.classList.add("sin-mapa"));
+  }).catch(() => caja.append(el("p", { className: "sin-mapa", textContent: T.mapa })));
 })();
