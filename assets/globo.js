@@ -68,6 +68,9 @@
         pinta(l, { "text-color": "#b9c0ca", "text-halo-color": "#12151a", "text-halo-width": 1.2 });
       }
     }
+    // Los nombres van en una fuente aparte: MapLibre no dibuja nada de una fuente hasta tener sus letras, y así el globo no las espera
+    e.sources.nombres = { ...e.sources.openmaptiles, attribution: "" };
+    for (const l of e.layers) if (l.type === "symbol" && l.source === "openmaptiles") l.source = "nombres";
     const iTexto = e.layers.findIndex(l => l.type === "symbol");
     e.layers.splice(iTexto, 0, { id: "edificios-3d", type: "fill-extrusion", source: "openmaptiles", "source-layer": "building", minzoom: 12.5, paint: {
       "fill-extrusion-color": "#303843", "fill-extrusion-height": ["coalesce", ["get", "render_height"], 8], "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0], "fill-extrusion-opacity": .85 } });
@@ -149,14 +152,21 @@
       quien && el("p", { className: "punto__quien" }, quien, T.por + f.responsable)].filter(Boolean));
     if (quien && f.responsable_foto) foto(quien, f.responsable_foto);
     // Con la foto y la historia la ficha crece: el mapa se corre para que entre entera
-    setTimeout(() => { if (mio !== popup) return; const r = caja.getBoundingClientRect(), a = r.top - $(".viaje__escena").getBoundingClientRect().top - 110; if (a < 0) mapa.panBy([0, a], { duration: quieto ? 0 : 350 }); }, 350);
+    setTimeout(() => { if (mio !== popup) return; const r = caja.getBoundingClientRect(), a = r.top - Math.max(0, $(".viaje__escena").getBoundingClientRect().top) - 110; if (a < 0) mapa.panBy([0, a], { duration: quieto ? 0 : 350 }); }, 350);
   }
 
   function cargar(url, css) {
     return new Promise((ok, no) => { const e = css ? el("link", { rel: "stylesheet", href: url }) : el("script", { src: url }); e.onload = ok; e.onerror = no; document.head.append(e); });
   }
   const LIB = "https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.";
-  const iniciar = Promise.all([PUNTOS, fetch("https://tiles.openfreemap.org/styles/dark").then(r => r.json()), cargar(LIB + "js"), cargar(LIB + "css", true)]);
+  // El dibujo del mundo se pide desde el arranque, sin esperar a la librería: así el globo no queda liso
+  const MAPA = "https://tiles.openfreemap.org/", json = r => r.json();
+  const mundo = fetch(MAPA + "planet").then(json).then(t => {
+    for (const p of movil ? ["1/0/0", "1/0/1", "1/1/0", "1/1/1"] : ["2/1/1", "2/1/2"]) fetch(t.tiles[0].replace("{z}/{x}/{y}", p)).catch(() => {});
+    return t;
+  }).catch(() => null);
+  const base = Promise.all([fetch(MAPA + "styles/dark").then(json), mundo]).then(([e, t]) => { if (t) e.sources.openmaptiles = { type: "vector", tiles: t.tiles, minzoom: t.minzoom, maxzoom: t.maxzoom, attribution: t.attribution }; return e; });
+  const iniciar = Promise.all([PUNTOS, base, cargar(LIB + "js"), cargar(LIB + "css", true)]);
   PUNTOS.then(l => { todos = l; viaje.classList.toggle("pocos", l.length < 30); });   // con pocos puntos el buscador solo aparece al llegar con el teclado
 
   // Rueda: acerca y aleja. Si el globo ya está entero (o la página está a mitad de camino), baja la página.
@@ -188,11 +198,15 @@
     mapa.addControl(new ml.AttributionControl({ compact: true }), "bottom-right");
     mapa.once("style.load", () => {
       for (let f = 0; f < FASES; f++) { mapa.addImage("pin-" + f, pin(f), { pixelRatio: 2 }); mapa.addImage("punto-" + f, redondel(f), { pixelRatio: 2 }); }
-      const hechos = todos.filter(n => n.tipo === "hecho"), suman = todos.filter(n => n.tipo !== "hecho"), LETRA = { "text-font": ["Noto Sans Bold"], "text-size": 14, "text-offset": [0, .5], "text-anchor": "top", "text-optional": true }, TINTA = { "text-color": "#fff", "text-halo-color": "#050608", "text-halo-width": 1.6 };
+      const hechos = todos.filter(n => n.tipo === "hecho"), suman = todos.filter(n => n.tipo !== "hecho"), LETRA = { "text-font": ["Noto Sans Bold"], "text-size": 14, "text-offset": [0, .5], "text-anchor": "top" }, TINTA = { "text-color": "#fff", "text-halo-color": "#050608", "text-halo-width": 1.6 };
       mapa.addSource("hechos", { type: "geojson", data: geo(hechos) }); mapa.addSource("suman", { type: "geojson", data: geo(suman) });
+      mapa.addSource("hechos-nombres", { type: "geojson", data: geo(hechos) }); mapa.addSource("suman-nombres", { type: "geojson", data: geo(suman) });
       mapa.addLayer({ id: "suma", type: "symbol", source: "suman", maxzoom: 11.8, layout: { "icon-image": ["concat", "punto-", ["get", "fase"]], "icon-allow-overlap": true, "icon-ignore-placement": true, "icon-size": ["interpolate", ["linear"], ["zoom"], 2, .7, 4, 1.1, 11, 1.3] } });
-      mapa.addLayer({ id: "hecho", type: "symbol", source: "hechos", layout: { "icon-image": ["concat", "pin-", ["get", "fase"]], "icon-anchor": "bottom", "icon-allow-overlap": true, "icon-size": ["interpolate", ["linear"], ["zoom"], 1, .42, 6, .8, 12, 1], "text-field": ["step", ["zoom"], "", 5.6 + z, ["get", "nombre"]], ...LETRA }, paint: TINTA });
-      mapa.addLayer({ id: "suma-pin", type: "symbol", source: "suman", minzoom: 11.2, layout: { "icon-image": ["concat", "pin-", ["get", "fase"]], "icon-anchor": "bottom", "icon-allow-overlap": true, "icon-size": .84, "text-field": ["get", "nombre"], ...LETRA }, paint: TINTA });
+      mapa.addLayer({ id: "hecho", type: "symbol", source: "hechos", layout: { "icon-image": ["concat", "pin-", ["get", "fase"]], "icon-anchor": "bottom", "icon-allow-overlap": true, "icon-size": ["interpolate", ["linear"], ["zoom"], 1, .42, 6, .8, 12, 1] } });
+      mapa.addLayer({ id: "suma-pin", type: "symbol", source: "suman", minzoom: 11.2, layout: { "icon-image": ["concat", "pin-", ["get", "fase"]], "icon-anchor": "bottom", "icon-allow-overlap": true, "icon-size": .84 } });
+      // Los nombres van aparte: si las letras tardan en bajar, los pines salen igual
+      mapa.addLayer({ id: "hecho-nombre", type: "symbol", source: "hechos-nombres", minzoom: 5.6 + z, layout: { "text-field": ["get", "nombre"], ...LETRA }, paint: TINTA });
+      mapa.addLayer({ id: "suma-nombre", type: "symbol", source: "suman-nombres", minzoom: 11.2, layout: { "text-field": ["get", "nombre"], ...LETRA }, paint: TINTA });
       const CAPAS = ["hecho", "suma-pin", "suma"], cerca = e => mapa.queryRenderedFeatures([[e.point.x - 5, e.point.y - 5], [e.point.x + 5, e.point.y + 5]], { layers: CAPAS })[0];
       mapa.on("click", e => { const f = cerca(e); if (f) ficha((f.source === "hechos" ? hechos : suman)[f.id]); });
       mapa.on("mousemove", e => mapa.getCanvas().style.cursor = cerca(e) ? "pointer" : "");
