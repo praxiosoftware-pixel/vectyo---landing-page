@@ -235,3 +235,28 @@ html.js .cm-relato:not(.cm-relato--quieto) .cm-relato__progreso {
   .cm-recorrido.is-fuera { translate: 0 12px; }
   .cm-rec-l { display: none; } .cm-rec-c { display: inline; }
 }
+
+/* ---------- Botones multicolor (2026-12-30) ----------
+   Los botones de color de Comunidad recorren sin parar los seis colores de la marca (identidad.css).
+   Cada uno arranca desfasado, así nunca están todos del mismo color. */
+.header .isla__cta, .cm-hero .btn--acento, .cm-puerta .btn--acento {
+  animation: cm-multi-fondo 12s linear infinite, cm-multi-texto 12s linear infinite;
+}
+.cm-hero .btn--acento { animation-delay: -4s; }
+.cm-puerta .btn--acento { animation-delay: -8s; }
+/* el color no cambia al pasar el mouse: se levanta y brilla */
+.header .isla__cta:hover, .cm-hero .btn--acento:hover, .cm-puerta .btn--acento:hover { transform: translateY(-2px); filter: brightness(1.12); }
+@keyframes cm-multi-fondo {
+  0%, 100% { background-color: #dc2436; border-color: #dc2436; }  /* rojo */
+  16.66%   { background-color: #ff6a1f; border-color: #ff6a1f; }  /* naranja */
+  33.33%   { background-color: #ffbf12; border-color: #ffbf12; }  /* amarillo */
+  50%      { background-color: #b4ec3a; border-color: #b4ec3a; }  /* lima */
+  66.66%   { background-color: #22cfc8; border-color: #22cfc8; }  /* petróleo */
+  83.33%   { background-color: #2560f5; border-color: #2560f5; }  /* cobalto */
+}
+/* el texto salta de blanco a oscuro (sin fundido) para que siempre se lea */
+@keyframes cm-multi-texto {
+  0%, 8% { color: #fff; }
+  8.01%, 75% { color: #10131c; }
+  75.01%, 100% { color: #fff; }
+}
