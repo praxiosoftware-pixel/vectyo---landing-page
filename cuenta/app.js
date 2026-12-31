@@ -3462,7 +3462,7 @@ async function vistaWorkNow() {
 // Work Now · Alerta dorada "¿Cómo trabaja Vectyo?": la carpeta "Como trabaja Vectyo" (Drive) y el super prompt,
 // para que la IA de cada integrante arranque del mismo contexto de marca.
 // Se cierra con la X y se guarda (con animación) en la píldora dorada del encabezado; de ahí se vuelve a abrir.
-// La carpeta se baja del panel (descargas/Como-trabaja-Vectyo.zip).
+// La descarga de la carpeta está en pausa (ver botonDescarga).
 // PROMPT_MAESTRO NO se edita a mano: es una copia de "Como trabaja Vectyo/SUPER_PROMPT.md"
 // que escribe `python "Como trabaja Vectyo/_mantenimiento/actualizar.py"`.
 // ------------------------------------------------------------------
@@ -5265,16 +5265,14 @@ function pintarResultados(ctx) {
         esAdmin() ? h('button', { class: 'btn sec mini', type: 'button', onclick: (e) => { e.currentTarget.closest('.mis-cerrado').replaceWith(form); } }, 'Cerrar igual (admin)') : null)) : form);
 }
 
-// Botón para bajar un ZIP de la academia. Los dos viajan con el panel en descargas/ (los copian
-// academia/armar_paquete.py y "Como trabaja Vectyo/_mantenimiento/actualizar.py --zip").
+// Descargas de la academia: en pausa hasta que se sirvan con sesión iniciada (ver panel/INSTALACION.md).
 const DESCARGAS = {
-  kit: { url: 'descargas/Como-trabaja-Vectyo.zip', nombre: 'Como trabaja Vectyo.zip', txt: 'Bajar "Como trabaja Vectyo"', ico: 'carpeta' },
-  skills: { url: 'descargas/Skills-de-Vectyo.zip', nombre: 'Skills de Vectyo.zip', txt: 'Bajar "Skills de Vectyo"', ico: 'descargar' },
+  kit: { txt: '"Como trabaja Vectyo": descarga en pausa', ico: 'carpeta' },
+  skills: { txt: '"Skills de Vectyo": descarga en pausa', ico: 'descargar' },
 };
 function botonDescarga(tipo, chico) {
   const d = DESCARGAS[tipo];
-  // Link absoluto: enlaceSeguro() cambia por '#' cualquier link relativo (y entonces se bajaba la página).
-  return h('a', { class: 'btn btn-oro' + (chico ? ' mini' : ''), href: new URL(d.url, location.href).href, download: d.nombre }, icono(d.ico), d.txt);
+  return h('button', { class: 'btn btn-oro' + (chico ? ' mini' : ''), type: 'button', disabled: true, title: 'Pedile el archivo a Luciano por ahora' }, icono(d.ico), d.txt);
 }
 function bloqueCodigo(txt, etiqueta) {
   return h('div', { class: 'acad-bloque' },

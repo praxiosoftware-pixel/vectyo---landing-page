@@ -191,32 +191,6 @@
       ]
     },
     {
-      "source": "/cuenta/descargas/Skills-de-Vectyo.zip",
-      "headers": [
-        {
-          "key": "Content-Disposition",
-          "value": "attachment; filename=\"Skills de Vectyo.zip\""
-        },
-        {
-          "key": "Content-Type",
-          "value": "application/zip"
-        }
-      ]
-    },
-    {
-      "source": "/cuenta/descargas/Como-trabaja-Vectyo.zip",
-      "headers": [
-        {
-          "key": "Content-Disposition",
-          "value": "attachment; filename=\"Como trabaja Vectyo.zip\""
-        },
-        {
-          "key": "Content-Type",
-          "value": "application/zip"
-        }
-      ]
-    },
-    {
       "source": "/sector-propuestas/(.*)",
       "headers": [
         {
